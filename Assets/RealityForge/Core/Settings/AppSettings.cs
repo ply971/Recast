@@ -49,6 +49,11 @@ namespace RealityForge.Core
         public AiVisionMode aiVisionMode = AiVisionMode.Off;
         public DetectorModel detectorModel = DetectorModel.Nano;
         public bool debugOverlayEnabled;
+
+        /// <summary>Developer switches to correct a mirrored or upside-down camera mapping on a device (test D22).</summary>
+        public bool debugFlipImageX;
+
+        public bool debugFlipImageY;
         public DepthOcclusionMode depthOcclusion = DepthOcclusionMode.Auto;
         public bool handTrackingEnabled;
 

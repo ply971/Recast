@@ -85,6 +85,6 @@ Fill in the table in [MODEL_CARD.md](MODEL_CARD.md) (decision record) and add th
 | `Detector failed: Model could not be loaded` | The runtime could not load the ONNX file | Send the exported log to the agent |
 | `Detector failed: Inference could not start` | GPU compute is not usable on the device | Send the log. A CPU fallback will be added if needed |
 | No boxes but the log says `Running` | Nothing detected, or overlay off | Check AI Vision is Full and the light is good |
-| Boxes are drawn in the wrong place, or rotated | The camera display matrix was mapped wrongly | Do device test D22 and send a screen recording |
+| Boxes are drawn in the wrong place, mirrored or upside down | The camera display mapping is wrong for this phone | Do device test D22. Debug overlay on, then use the Flip X and Flip Y buttons |
 | `stalls` above zero | The GPU is being starved | Close other apps. Report the log |
 | Very low `hz` with high `infer_ms` | The model is too slow at this resolution | That result is the benchmark. Record it |

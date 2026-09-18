@@ -40,7 +40,7 @@ namespace RealityForge.AR
                 LastCameraTimestamp = image.timestamp;
 
                 var size = _inputSize;
-                var scale = Mathf.Min(size / (float)image.width, size / (float)image.height);
+                var scale = Mathf.Min(1f, Mathf.Min(size / (float)image.width, size / (float)image.height));
                 var contentWidth = Mathf.Max(1, Mathf.RoundToInt(image.width * scale));
                 var contentHeight = Mathf.Max(1, Mathf.RoundToInt(image.height * scale));
                 EnsureTextures(size, contentWidth, contentHeight);

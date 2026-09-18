@@ -17,6 +17,17 @@ namespace RealityForge.Perception
         Matrix4x4 _inverseProjection = Matrix4x4.identity;
         bool _valid;
 
+        /// <summary>
+        /// Debug switches for mapping problems seen on a device. Flipping mirrors the image point before it is used,
+        /// so a picture that appears upside down or reversed can be corrected while looking at it (device test D22).
+        /// </summary>
+        public bool FlipX { get; set; }
+
+        public bool FlipY { get; set; }
+
+        /// <summary>True when the display matrix was accepted as given, false when its transpose had to be used.</summary>
+        public bool UsedTranspose { get; private set; }
+
         public DeviceViewProjector(PoseHistory poses)
         {
             _poses = poses ?? throw new ArgumentNullException(nameof(poses));
@@ -25,21 +36,55 @@ namespace RealityForge.Perception
         /// <summary>Display: viewport to image UV. Projection: the camera's projection matrix, aligned with the picture.</summary>
         public void SetMatrices(Matrix4x4 display, Matrix4x4 projection)
         {
-            if (Mathf.Abs(display.determinant) < 1e-9f || Mathf.Abs(projection.determinant) < 1e-12f)
+            if (Mathf.Abs(projection.determinant) < 1e-12f)
             {
                 _valid = false;
                 return;
             }
 
-            _displayInverse = display.inverse;
+            // A display transform maps the unit square (the screen) onto the unit square (the image). Shaders use it as a
+            // row vector times a matrix, and C# code as a matrix times a column vector, so the two conventions are
+            // transposes of each other. Take whichever one really maps the screen corners onto the image corners.
+            Matrix4x4 chosen;
+            if (MapsUnitSquareToItself(display)) chosen = display;
+            else if (MapsUnitSquareToItself(display.transpose)) chosen = display.transpose;
+            else
+            {
+                _valid = false;
+                return;
+            }
+
+            UsedTranspose = !MapsUnitSquareToItself(display);
+            _displayInverse = chosen.inverse;
             _inverseProjection = projection.inverse;
             _valid = true;
         }
+
+        static bool MapsUnitSquareToItself(Matrix4x4 m)
+        {
+            if (Mathf.Abs(m.determinant) < 1e-9f) return false;
+            var seen = 0;
+            for (var i = 0; i < 4; i++)
+            {
+                var corner = new Vector3(i & 1, (i >> 1) & 1, 0f);
+                var p = m.MultiplyPoint3x4(corner);
+                var x = Mathf.Round(p.x);
+                var y = Mathf.Round(p.y);
+                if (Mathf.Abs(p.x - x) > 1e-3f || Mathf.Abs(p.y - y) > 1e-3f) return false;
+                if (x < 0f || x > 1f || y < 0f || y > 1f) return false;
+                seen |= 1 << ((int)x + 2 * (int)y);
+            }
+
+            return seen == 0b1111;
+        }
+
+        Vector2 Flipped(Vector2 uv) => new Vector2(FlipX ? 1f - uv.x : uv.x, FlipY ? 1f - uv.y : uv.y);
 
         public bool TryImageUvToViewport(Vector2 imageUv, out Vector2 viewport)
         {
             viewport = default;
             if (!_valid) return false;
+            imageUv = Flipped(imageUv);
             var p = _displayInverse.MultiplyPoint3x4(new Vector3(imageUv.x, imageUv.y, 0f));
             viewport = new Vector2(p.x, p.y);
             return true;

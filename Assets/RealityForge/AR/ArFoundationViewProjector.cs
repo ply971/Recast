@@ -16,6 +16,7 @@ namespace RealityForge.AR
 
         readonly PoseHistory _poses = new PoseHistory(180);
         DeviceViewProjector _projector;
+        SettingsService _settings;
         Matrix4x4 _display = Matrix4x4.identity;
         bool _haveDisplay;
 
@@ -23,6 +24,7 @@ namespace RealityForge.AR
 
         void OnEnable()
         {
+            Services.Current.TryGet(out _settings);
             if (_cameraManager != null) _cameraManager.frameReceived += OnFrame;
         }
 
@@ -42,6 +44,12 @@ namespace RealityForge.AR
         {
             if (_camera == null) return;
             _poses.Record(Time.realtimeSinceStartupAsDouble, _camera.transform.position, _camera.transform.rotation);
+            if (_settings != null)
+            {
+                _projector.FlipX = _settings.Current.debugFlipImageX;
+                _projector.FlipY = _settings.Current.debugFlipImageY;
+            }
+
             if (_haveDisplay) _projector.SetMatrices(_display, _camera.projectionMatrix);
         }
 

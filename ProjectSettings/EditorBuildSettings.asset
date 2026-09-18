@@ -25,5 +25,6 @@ EditorBuildSettings:
     guid: b53971f8669a31a448870301261c94d3
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 80d0692c5eb4e3f409496898b2842eb6, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 3585f87ee0d4f504389a71278e3875e4, type: 2}
   m_UseUCBPForAssetBundles: 0

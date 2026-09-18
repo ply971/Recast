@@ -1,6 +1,7 @@
 using System.Text;
 using RealityForge.Core;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Profiling;
 using UnityEngine.UI;
 
@@ -16,9 +17,14 @@ namespace RealityForge.Debugging
         [SerializeField] GameObject _root;
         [SerializeField] Text _text;
         [SerializeField, Min(0.1f)] float _refreshSeconds = 0.5f;
+        [SerializeField] Button _flipX;
+        [SerializeField] Button _flipY;
+        [SerializeField] Text _flipXLabel;
+        [SerializeField] Text _flipYLabel;
 
         readonly StringBuilder _sb = new StringBuilder(512);
         SettingsService _settings;
+        UnityAction _onFlipX, _onFlipY;
         float _nextRefresh;
 
         public bool IsShown => _root != null && _root.activeSelf;
@@ -29,6 +35,14 @@ namespace RealityForge.Debugging
             if (_settings != null)
             {
                 _settings.Changed += OnSettingsChanged;
+                if (_flipX != null)
+                {
+                    _onFlipX = () => _settings.Update(s => s.debugFlipImageX = !s.debugFlipImageX);
+                    _onFlipY = () => _settings.Update(s => s.debugFlipImageY = !s.debugFlipImageY);
+                    _flipX.onClick.AddListener(_onFlipX);
+                    _flipY.onClick.AddListener(_onFlipY);
+                }
+
                 Show(_settings.Current.debugOverlayEnabled);
             }
             else
@@ -39,11 +53,25 @@ namespace RealityForge.Debugging
 
         void OnDisable()
         {
-            if (_settings != null) _settings.Changed -= OnSettingsChanged;
+            if (_settings != null)
+            {
+                _settings.Changed -= OnSettingsChanged;
+                if (_flipX != null)
+                {
+                    _flipX.onClick.RemoveListener(_onFlipX);
+                    _flipY.onClick.RemoveListener(_onFlipY);
+                }
+            }
+
             _settings = null;
         }
 
-        void OnSettingsChanged(AppSettings s) => Show(s.debugOverlayEnabled);
+        void OnSettingsChanged(AppSettings s)
+        {
+            Show(s.debugOverlayEnabled);
+            if (_flipXLabel != null) _flipXLabel.text = "Flip X: " + (s.debugFlipImageX ? "on" : "off");
+            if (_flipYLabel != null) _flipYLabel.text = "Flip Y: " + (s.debugFlipImageY ? "on" : "off");
+        }
 
         void Show(bool visible)
         {
@@ -51,8 +79,15 @@ namespace RealityForge.Debugging
             if (visible)
             {
                 _nextRefresh = 0f;
+                if (_settings != null) OnSettingsChangedLabels(_settings.Current);
                 Refresh();
             }
+        }
+
+        void OnSettingsChangedLabels(AppSettings s)
+        {
+            if (_flipXLabel != null) _flipXLabel.text = "Flip X: " + (s.debugFlipImageX ? "on" : "off");
+            if (_flipYLabel != null) _flipYLabel.text = "Flip Y: " + (s.debugFlipImageY ? "on" : "off");
         }
 
         void Update()
