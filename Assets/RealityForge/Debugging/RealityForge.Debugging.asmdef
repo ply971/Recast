@@ -1,0 +1,17 @@
+{
+    "name": "RealityForge.Debugging",
+    "rootNamespace": "RealityForge.Debugging",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.WorldModel"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

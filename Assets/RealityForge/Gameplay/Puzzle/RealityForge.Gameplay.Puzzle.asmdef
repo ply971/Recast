@@ -1,0 +1,23 @@
+{
+    "name": "RealityForge.Gameplay.Puzzle",
+    "rootNamespace": "RealityForge.Gameplay.Puzzle",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.WorldModel",
+        "RealityForge.PhysicsProxies",
+        "RealityForge.Navigation",
+        "RealityForge.Interaction",
+        "RealityForge.UI",
+        "RealityForge.Audio",
+        "RealityForge.Debugging"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

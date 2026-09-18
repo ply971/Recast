@@ -1,0 +1,16 @@
+{
+    "name": "RealityForge.Audio",
+    "rootNamespace": "RealityForge.Audio",
+    "references": [
+        "RealityForge.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
