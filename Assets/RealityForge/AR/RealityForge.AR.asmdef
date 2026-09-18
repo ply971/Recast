@@ -3,6 +3,7 @@
     "rootNamespace": "RealityForge.AR",
     "references": [
         "RealityForge.Core",
+        "RealityForge.Perception",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",
         "Unity.XR.CoreUtils"

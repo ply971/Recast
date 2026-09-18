@@ -84,6 +84,12 @@ namespace RealityForge.Core
 
         /// <summary>Casts from a screen point onto detected horizontal planes.</summary>
         bool TryRaycast(Vector2 screenPoint, out PlaneHit hit);
+
+        /// <summary>
+        /// The infinite plane of the largest detected horizontal surface, taken to be the desk that objects rest on.
+        /// Returns false when no horizontal plane is known yet.
+        /// </summary>
+        bool TryGetSupportPlane(out Plane plane);
     }
 
     public interface ICameraProvider

@@ -1,0 +1,223 @@
+using System.Diagnostics;
+using RealityForge.Core;
+using UnityEngine;
+
+namespace RealityForge.Perception
+{
+    /// <summary>
+    /// Runs perception inside a mode scene: detector, tracker and 3D fusion (S2-T01, T03, T04).
+    /// It waits for the AR session, then starts on the device path. In the editor, when there is no AR device,
+    /// it runs a simulated scene so AI Vision can be seen without a phone. It stays idle unless AI Vision or
+    /// another consumer needs it. Only confirmed, currently seen objects are re-placed in 3D. Occluded objects
+    /// keep their last position instead of being measured against whatever hides them.
+    /// </summary>
+    [DefaultExecutionOrder(60)]
+    public sealed class PerceptionDriver : MonoBehaviour, IPerceptionStatus
+    {
+        enum Mode
+        {
+            Waiting,
+            Device,
+            Simulated,
+        }
+
+        [SerializeField] bool _simulateInEditor = true;
+
+        readonly Stopwatch _clock = new Stopwatch();
+        Mode _mode = Mode.Waiting;
+        ObjectTracker _tracker;
+        PerceptionPipeline _pipeline;
+        DepthFusion _fusion;
+        ObservationStore _store;
+        PerceptionDemand _demand;
+        IObjectDetector _detector;
+        IFrameSource _frames;
+        IViewProjector _projector;
+        IDepthProvider _depth;
+        IPlaneProvider _planes;
+        ISessionProvider _session;
+        ICameraProvider _camera;
+        PerformanceCounters _counters;
+        SettingsService _settings;
+        PoseHistory _simPoses;
+        int _fusionMs;
+        double _nextFusion;
+        bool _registered;
+        bool _ownsProjector;
+
+        // ---- IPerceptionStatus ----
+
+        public PerceptionState State => _pipeline?.State ?? PerceptionState.Idle;
+        public string Message => _pipeline?.Message ?? (_mode == Mode.Waiting ? "Waiting for the camera." : string.Empty);
+        public string ModelName => _pipeline?.ModelName ?? "none";
+        public float DetectorHz => _pipeline?.DetectorHz ?? 0f;
+        public float MeasuredDetectorHz => _pipeline?.MeasuredDetectorHz ?? 0f;
+        public long FramesSubmitted => _pipeline?.FramesSubmitted ?? 0;
+        public long ResultsCollected => _pipeline?.ResultsCollected ?? 0;
+        public long FramesDropped => _pipeline?.FramesDropped ?? 0;
+        public long Stalls => _pipeline?.Stalls ?? 0;
+
+        public bool IsSimulated => _mode == Mode.Simulated;
+
+        void OnEnable()
+        {
+            var services = Services.Current;
+            services.TryGet(out _session);
+            services.TryGet(out _camera);
+            services.TryGet(out _counters);
+            services.TryGet(out _settings);
+            services.TryGet(out _planes);
+
+            if (!services.TryGet(out _demand))
+            {
+                _demand = new PerceptionDemand();
+                services.Register(_demand);
+            }
+
+            _tracker = new ObjectTracker();
+            _store = new ObservationStore();
+            _tracker.Changed += OnTrackChanged;
+            if (_counters != null) _fusionMs = _counters.Register("fusion_ms");
+
+            services.Unregister<IObjectTracker>();
+            services.Unregister<ObservationStore>();
+            services.Unregister<IPerceptionStatus>();
+            services.Register<IObjectTracker>(_tracker);
+            services.Register(_store);
+            services.Register<IPerceptionStatus>(this);
+            _registered = true;
+
+            _clock.Restart();
+            _mode = Mode.Waiting;
+        }
+
+        void OnDisable()
+        {
+            if (_tracker != null) _tracker.Changed -= OnTrackChanged;
+
+            if (_registered)
+            {
+                var services = Services.Current;
+                if (services.TryGet<IObjectTracker>(out var t) && ReferenceEquals(t, _tracker)) services.Unregister<IObjectTracker>();
+                if (services.TryGet<ObservationStore>(out var s) && ReferenceEquals(s, _store)) services.Unregister<ObservationStore>();
+                if (services.TryGet<IPerceptionStatus>(out var p) && ReferenceEquals(p, this)) services.Unregister<IPerceptionStatus>();
+                _registered = false;
+            }
+
+            if (_ownsProjector)
+            {
+                var services = Services.Current;
+                if (services.TryGet<IViewProjector>(out var vp) && ReferenceEquals(vp, _projector)) services.Unregister<IViewProjector>();
+                _ownsProjector = false;
+            }
+
+            _detector?.Dispose();
+            _detector = null;
+            _pipeline = null;
+            _fusion = null;
+            _mode = Mode.Waiting;
+        }
+
+        double Now => _clock.Elapsed.TotalSeconds;
+
+        void Update()
+        {
+            if (!Wanted())
+            {
+                return;
+            }
+
+            if (_mode == Mode.Waiting) TryStart();
+            if (_mode == Mode.Waiting) return;
+
+            var now = Now;
+            if (_mode == Mode.Simulated && _camera != null && _camera.HasCamera)
+                _simPoses.Record(now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
+
+            var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
+            _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
+            _pipeline.Tick(now);
+
+            if (_pipeline.State == PerceptionState.Running && now >= _nextFusion)
+            {
+                _nextFusion = now + 1.0 / PerformancePresets.FusionHz(preset);
+                Fuse(now);
+            }
+        }
+
+        bool Wanted()
+        {
+            var aiVision = _settings != null && _settings.Current.aiVisionMode != AiVisionMode.Off;
+            return aiVision || (_demand != null && _demand.Any);
+        }
+
+        void TryStart()
+        {
+            if (_session == null) return;
+
+            if (_session.Status == SessionStatus.Tracking && Services.Current.TryGet(out _frames) && Services.Current.TryGet(out _projector))
+            {
+                Services.Current.TryGet(out _depth);
+                _detector = DetectorFactory.CreateForDevice();
+                Build(Mode.Device);
+                return;
+            }
+
+            var noDevice = _session.Status == SessionStatus.Unsupported || _session.Status == SessionStatus.Failed;
+            if (Application.isEditor && _simulateInEditor && noDevice) StartSimulated();
+        }
+
+        void StartSimulated()
+        {
+            var cam = Camera.main;
+            _simPoses = new PoseHistory(120);
+            var clock = (System.Func<double>)(() => Now);
+            _projector = new PinholeProjector(_simPoses, cam != null ? cam.fieldOfView : 60f, cam != null ? cam.aspect : 16f / 9f);
+            _depth = new FunctionDepth(_ => 1.4f);
+            _frames = new SyntheticFrameSource(clock);
+            _detector = new SyntheticDetector(SyntheticScene.CreateDemo(), clock);
+            if (_camera != null && _camera.HasCamera) _simPoses.Record(Now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
+            Build(Mode.Simulated);
+        }
+
+        void Build(Mode mode)
+        {
+            _fusion = new DepthFusion(_projector, _depth);
+            _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
+            _mode = mode;
+            Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);
+
+            if (mode != Mode.Simulated) return;
+
+            // The simulated camera has its own projector. Replace the AR rig's, which has no real matrices in the editor.
+            var services = Services.Current;
+            services.Unregister<IViewProjector>();
+            services.Register(_projector);
+            _ownsProjector = true;
+        }
+
+        void Fuse(double now)
+        {
+            var ticks = Stopwatch.GetTimestamp();
+            Plane? support = null;
+            if (_planes != null && _planes.TryGetSupportPlane(out var plane)) support = plane;
+
+            var tracks = _tracker.Tracks;
+            for (var i = 0; i < tracks.Count; i++)
+            {
+                var t = tracks[i];
+                if (t.State != TrackState.Tracked) continue;
+                if (_fusion.TryFuse(t, now, support, out var obs)) _store.Set(obs);
+            }
+
+            if (_counters != null)
+                _counters.Record(_fusionMs, (float)((Stopwatch.GetTimestamp() - ticks) * 1000.0 / Stopwatch.Frequency));
+        }
+
+        void OnTrackChanged(TrackEvent e)
+        {
+            if (e.Change == TrackChange.Lost) _store.Remove(e.Track.TrackId);
+            Log.Trace(LogCategory.ML, "track " + e.Track.TrackId + " " + e.Change);
+        }
+    }
+}

@@ -39,6 +39,12 @@ namespace RealityForge.Core
         /// gives the distance along the ray.
         /// </summary>
         bool TryImageUvToRay(Vector2 imageUv, double timestamp, out Ray ray, out float forwardDot);
+
+        /// <summary>
+        /// Where an image point appears on screen, as a viewport point (0 to 1, origin bottom left).
+        /// Used to draw overlays that line up with the camera picture whatever the screen rotation.
+        /// </summary>
+        bool TryImageUvToViewport(Vector2 imageUv, out Vector2 viewport);
     }
 
     /// <summary>A tracked object placed in world space.</summary>

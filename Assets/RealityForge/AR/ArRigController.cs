@@ -13,6 +13,9 @@ namespace RealityForge.AR
         [SerializeField] ArFoundationSession _session;
         [SerializeField] ArFoundationPlanes _planes;
         [SerializeField] ArFoundationCamera _camera;
+        [SerializeField] ArFoundationFrameSource _frames;
+        [SerializeField] ArFoundationDepth _depth;
+        [SerializeField] ArFoundationViewProjector _projector;
 
         readonly CameraPermission _permission = new CameraPermission();
 
@@ -23,6 +26,9 @@ namespace RealityForge.AR
             Replace<IPlaneProvider>(services, _planes);
             Replace<ICameraProvider>(services, _camera);
             Replace<ICameraPermission>(services, _permission);
+            Replace<IFrameSource>(services, _frames);
+            Replace<IDepthProvider>(services, _depth);
+            Replace<IViewProjector>(services, _projector);
         }
 
         void OnDisable()
@@ -32,6 +38,9 @@ namespace RealityForge.AR
             Remove<IPlaneProvider>(services, _planes);
             Remove<ICameraProvider>(services, _camera);
             Remove<ICameraPermission>(services, _permission);
+            Remove<IFrameSource>(services, _frames);
+            Remove<IDepthProvider>(services, _depth);
+            Remove<IViewProjector>(services, _projector);
         }
 
         static void Replace<T>(ServiceRegistry services, T instance) where T : class

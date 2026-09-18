@@ -1,5 +1,6 @@
 using System.IO;
 using RealityForge.AR;
+using RealityForge.Perception;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEngine;
@@ -47,7 +48,8 @@ namespace RealityForge.Editor
 
         static void BuildRigPrefab(GameObject planePrefab)
         {
-            var root = new GameObject("ArRig", typeof(ArRigController), typeof(ArFoundationSession), typeof(ArFoundationPlanes), typeof(ArFoundationCamera));
+            var root = new GameObject("ArRig", typeof(ArRigController), typeof(ArFoundationSession), typeof(ArFoundationPlanes), typeof(ArFoundationCamera),
+                typeof(ArFoundationFrameSource), typeof(ArFoundationDepth), typeof(ArFoundationViewProjector), typeof(PerceptionDriver));
 
             // AR Session stays disabled until the shell has camera permission and starts it.
             var sessionGo = new GameObject("AR Session", typeof(ARSession), typeof(ARInputManager));
@@ -60,7 +62,7 @@ namespace RealityForge.Editor
             var offset = new GameObject("Camera Offset");
             offset.transform.SetParent(originGo.transform, false);
 
-            var cameraGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(ARCameraManager), typeof(ARCameraBackground), typeof(TrackedPoseDriver));
+            var cameraGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(ARCameraManager), typeof(ARCameraBackground), typeof(AROcclusionManager), typeof(TrackedPoseDriver));
             cameraGo.transform.SetParent(offset.transform, false);
             cameraGo.tag = "MainCamera";
             var camera = cameraGo.GetComponent<Camera>();
@@ -92,6 +94,21 @@ namespace RealityForge.Editor
             Set(root.GetComponent<ArFoundationPlanes>(), "_planes", planes);
             Set(root.GetComponent<ArFoundationPlanes>(), "_raycasts", originGo.GetComponent<ARRaycastManager>());
             Set(root.GetComponent<ArFoundationCamera>(), "_camera", camera);
+
+            // Environment depth is requested where the device has it. Occlusion rendering stays off: it costs GPU time
+            // and Sprint 2 only needs the depth image for 3D placement.
+            var occlusion = cameraGo.GetComponent<AROcclusionManager>();
+            occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Fastest;
+            occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.NoOcclusion;
+
+            var cameraManager = cameraGo.GetComponent<ARCameraManager>();
+            Set(root.GetComponent<ArFoundationFrameSource>(), "_camera", cameraManager);
+            Set(root.GetComponent<ArFoundationDepth>(), "_occlusion", occlusion);
+            Set(root.GetComponent<ArFoundationViewProjector>(), "_cameraManager", cameraManager);
+            Set(root.GetComponent<ArFoundationViewProjector>(), "_camera", camera);
+            Set(root.GetComponent<ArRigController>(), "_frames", root.GetComponent<ArFoundationFrameSource>());
+            Set(root.GetComponent<ArRigController>(), "_depth", root.GetComponent<ArFoundationDepth>());
+            Set(root.GetComponent<ArRigController>(), "_projector", root.GetComponent<ArFoundationViewProjector>());
 
             Save(root, RigPrefabPath);
         }
