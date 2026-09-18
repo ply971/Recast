@@ -1,0 +1,7 @@
+# Pinned for reproducible evaluation and export (S2-T02). Python 3.10 or newer.
+numpy>=2.0,<3
+pyyaml>=6.0,<7
+pytest>=8.0,<10
+# Only needed to run a real model. The unit tests do not import these.
+onnxruntime>=1.18,<2
+pillow>=10.0,<13

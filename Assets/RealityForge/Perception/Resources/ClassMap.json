@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "classes": [
+    {
+      "id": 24,
+      "label": "backpack",
+      "roles": [
+        "obstacle",
+        "cover",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 39,
+      "label": "bottle",
+      "roles": [
+        "obstacle",
+        "cover",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 41,
+      "label": "cup",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 45,
+      "label": "bowl",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 56,
+      "label": "chair",
+      "roles": [
+        "obstacle",
+        "cover"
+      ]
+    },
+    {
+      "id": 63,
+      "label": "laptop",
+      "roles": [
+        "obstacle",
+        "cover",
+        "platform-anchor"
+      ]
+    },
+    {
+      "id": 64,
+      "label": "mouse",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 65,
+      "label": "remote",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 66,
+      "label": "keyboard",
+      "roles": [
+        "obstacle",
+        "platform-anchor"
+      ]
+    },
+    {
+      "id": 67,
+      "label": "cell phone",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 73,
+      "label": "book",
+      "roles": [
+        "obstacle",
+        "platform-anchor",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 74,
+      "label": "clock",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 75,
+      "label": "vase",
+      "roles": [
+        "obstacle",
+        "cover"
+      ]
+    },
+    {
+      "id": 76,
+      "label": "scissors",
+      "roles": [
+        "puzzle-object"
+      ]
+    },
+    {
+      "id": 77,
+      "label": "teddy bear",
+      "roles": [
+        "obstacle",
+        "puzzle-object"
+      ]
+    }
+  ]
+}

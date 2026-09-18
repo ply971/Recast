@@ -28,6 +28,15 @@ namespace RealityForge.Core
 
         public int Count => classes?.Length ?? 0;
 
+        public const string ResourceName = "ClassMap";
+
+        /// <summary>Loads the label map generated from MLTools/classes.yaml. Returns an empty map when it is missing.</summary>
+        public static ClassMap LoadFromResources()
+        {
+            var asset = Resources.Load<TextAsset>(ResourceName);
+            return asset != null ? Parse(asset.text) : new ClassMap();
+        }
+
         public static ClassMap Parse(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) return new ClassMap();

@@ -57,3 +57,7 @@ Docs/TestResults/
 
 # Android/Gradle/CMake scratch output from player builds
 /.utmp/
+
+# Python tooling
+/MLTools/models/
+.pytest_cache/

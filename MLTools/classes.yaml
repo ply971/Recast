@@ -1,0 +1,30 @@
+# Supported object classes: the single source of truth for Python tools and the Unity label map.
+# Edit this file, then run:  python -m rf_ml.classmap --write
+# Ids are the contiguous 0 to 79 COCO class indices the candidate models output (see Docs/MODEL_CARD.md).
+# They are NOT the sparse 1 to 90 COCO category ids. evaluate.py maps between the two.
+#
+# roles: how a game may treat the object.
+#   obstacle         blocks paths (Tiny World, Reality Defense)
+#   cover            can shield a tower or the core
+#   platform-anchor  can carry a virtual tower or prop
+#   puzzle-object    used by puzzle rules
+#
+# Known gap: "box" is not a COCO class, so it is not here. Add it only by fine-tuning (MODEL_CARD.md).
+
+version: 1
+classes:
+  - {id: 39, label: bottle,     roles: [obstacle, cover, puzzle-object]}
+  - {id: 41, label: cup,        roles: [obstacle, puzzle-object]}
+  - {id: 45, label: bowl,       roles: [obstacle, puzzle-object]}
+  - {id: 73, label: book,       roles: [obstacle, platform-anchor, puzzle-object]}
+  - {id: 56, label: chair,      roles: [obstacle, cover]}
+  - {id: 63, label: laptop,     roles: [obstacle, cover, platform-anchor]}
+  - {id: 24, label: backpack,   roles: [obstacle, cover, puzzle-object]}
+  - {id: 67, label: cell phone, roles: [obstacle, puzzle-object]}
+  - {id: 64, label: mouse,      roles: [obstacle, puzzle-object]}
+  - {id: 66, label: keyboard,   roles: [obstacle, platform-anchor]}
+  - {id: 65, label: remote,     roles: [obstacle, puzzle-object]}
+  - {id: 75, label: vase,       roles: [obstacle, cover]}
+  - {id: 76, label: scissors,   roles: [puzzle-object]}
+  - {id: 74, label: clock,      roles: [obstacle, puzzle-object]}
+  - {id: 77, label: teddy bear, roles: [obstacle, puzzle-object]}
