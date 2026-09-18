@@ -18,6 +18,7 @@ namespace RealityForge.Bootstrap
         SceneModeLoader _loader;
         AppFlow _flow;
         SettingsService _settings;
+        PerformanceCounters _counters;
         IBackInput _back;
 
         public static int LiveInstanceCount { get; private set; }
@@ -37,17 +38,22 @@ namespace RealityForge.Bootstrap
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             var path = Path.Combine(Application.persistentDataPath, "settings.json");
-            _settings = new SettingsService(new FileSettingsStorage(path), w => Debug.LogWarning("[RealityForge] " + w));
+            _settings = new SettingsService(new FileSettingsStorage(path), w => Log.Warning(LogCategory.App, w));
             _settings.Load();
 
             _loader = new SceneModeLoader();
             _flow = new AppFlow(_loader);
             _back = new BackInputSystemAdapter();
             _flow.ExitRequested += OnExitRequested;
+            _flow.StateChanged += OnStateChanged;
+            _counters = new PerformanceCounters();
 
             var registry = Services.Current;
             registry.Register(_settings);
             registry.Register(_flow);
+            registry.Register(_counters);
+
+            Log.Info(LogCategory.App, "RealityForge started. " + BuildMetadata.Current + " on " + LogExporter.DeviceInfo());
         }
 
         void Start()
@@ -57,16 +63,20 @@ namespace RealityForge.Bootstrap
 
         void Update()
         {
-            if (_instance == this && _back.WasPressedThisFrame()) _flow.HandleBack();
+            if (_instance != this) return;
+            _counters.Record(_counters.FrameMs, Time.unscaledDeltaTime * 1000f);
+            if (_back.WasPressedThisFrame()) _flow.HandleBack();
         }
 
         void OnDestroy()
         {
             if (_instance != this) return;
             _flow.ExitRequested -= OnExitRequested;
+            _flow.StateChanged -= OnStateChanged;
             _flow.Dispose();
             Services.Current.Unregister<AppFlow>();
             Services.Current.Unregister<SettingsService>();
+            Services.Current.Unregister<PerformanceCounters>();
             LiveInstanceCount--;
             _instance = null;
         }
@@ -76,6 +86,9 @@ namespace RealityForge.Bootstrap
             // Backgrounding while playing opens the pause menu so the player never returns mid-action.
             if (paused && _instance == this && _flow != null) _flow.Pause();
         }
+
+        void OnStateChanged(AppState from, AppState to) =>
+            Log.Info(LogCategory.App, "state " + from + " -> " + to + " (" + _flow.Mode + ")");
 
         void OnExitRequested()
         {

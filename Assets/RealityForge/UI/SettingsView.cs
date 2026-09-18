@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using RealityForge.Core;
 using UnityEngine;
 using UnityEngine.Events;
@@ -19,12 +20,15 @@ namespace RealityForge.UI
         [SerializeField] Toggle _reduceMotion;
         [SerializeField] Toggle _highContrast;
         [SerializeField] Toggle _haptics;
+        [SerializeField] Toggle _debugOverlay;
+        [SerializeField] Button _exportLog;
+        [SerializeField] Text _exportStatus;
         [SerializeField] Slider _masterVolume;
         [SerializeField] Slider _textScale;
         [SerializeField] Button _reset;
 
-        UnityAction _onClose, _onPreset, _onAiVision, _onReset;
-        UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics;
+        UnityAction _onClose, _onPreset, _onAiVision, _onReset, _onExport;
+        UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics, _onDebug;
         UnityAction<float> _onVolume, _onTextScale;
         bool _refreshing;
 
@@ -38,6 +42,8 @@ namespace RealityForge.UI
             _onMotion = v => Change(s => s.reduceMotion = v);
             _onContrast = v => Change(s => s.highContrast = v);
             _onHaptics = v => Change(s => s.hapticsEnabled = v);
+            _onDebug = v => Change(s => s.debugOverlayEnabled = v);
+            _onExport = ExportLog;
             _onVolume = v => Change(s => s.masterVolume = v);
             _onTextScale = v => Change(s => s.textScale = v);
 
@@ -49,6 +55,8 @@ namespace RealityForge.UI
             _reduceMotion.onValueChanged.AddListener(_onMotion);
             _highContrast.onValueChanged.AddListener(_onContrast);
             _haptics.onValueChanged.AddListener(_onHaptics);
+            _debugOverlay.onValueChanged.AddListener(_onDebug);
+            _exportLog.onClick.AddListener(_onExport);
             _masterVolume.onValueChanged.AddListener(_onVolume);
             _textScale.onValueChanged.AddListener(_onTextScale);
             _textScale.minValue = AppSettings.MinTextScale;
@@ -67,6 +75,8 @@ namespace RealityForge.UI
             _reduceMotion.onValueChanged.RemoveListener(_onMotion);
             _highContrast.onValueChanged.RemoveListener(_onContrast);
             _haptics.onValueChanged.RemoveListener(_onHaptics);
+            _debugOverlay.onValueChanged.RemoveListener(_onDebug);
+            _exportLog.onClick.RemoveListener(_onExport);
             _masterVolume.onValueChanged.RemoveListener(_onVolume);
             _textScale.onValueChanged.RemoveListener(_onTextScale);
             if (Settings != null) Settings.Changed -= OnSettingsChanged;
@@ -85,6 +95,7 @@ namespace RealityForge.UI
             _reduceMotion.isOn = s.reduceMotion;
             _highContrast.isOn = s.highContrast;
             _haptics.isOn = s.hapticsEnabled;
+            _debugOverlay.isOn = s.debugOverlayEnabled;
             _masterVolume.value = s.masterVolume;
             _textScale.value = s.textScale;
             _refreshing = false;
@@ -93,6 +104,24 @@ namespace RealityForge.UI
         protected override void OnUnavailable() => _panel.SetActive(false);
 
         void OnSettingsChanged(AppSettings _) => Refresh();
+
+        void ExportLog()
+        {
+            try
+            {
+                var dir = Path.Combine(Application.persistentDataPath, "logs");
+                var build = BuildMetadata.Current;
+                var path = LogExporter.Export(Log.Ring, dir, build, LogExporter.DeviceInfo());
+                Log.Info(LogCategory.UI, "log exported to " + path);
+                var shared = AndroidShare.IsSupported && AndroidShare.ShareText("RealityForge log " + build.ShortHash, File.ReadAllText(path));
+                _exportStatus.text = "Saved " + Path.GetFileName(path) + (shared ? string.Empty : " (in the app logs folder)");
+            }
+            catch (Exception e)
+            {
+                Log.Error(LogCategory.UI, "log export failed: " + e.Message);
+                _exportStatus.text = "Export failed: " + e.Message;
+            }
+        }
 
         void Change(Action<AppSettings> change)
         {

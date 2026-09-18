@@ -14,6 +14,8 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 | Sprint 1 checklist: back button | S1-T03 | Back closes a dialog, then pauses, then asks before leaving | PENDING | | |
 | Sprint 1 checklist: 20 enter/exit cycles | S1-T03 | No duplicated cameras, managers or event spam on the real device | PENDING | | |
 | Sprint 1 checklist: APK installs from clean build | S1-T02 | Build pipeline output installs and launches | PENDING | | |
+| Debug overlay | S1-T05 | Settings, Debug overlay shows FPS, AR state, planes, memory and the build hash. Off by default on a fresh install | PENDING | | |
+| Log export | S1-T05 | Settings, Export log opens the share sheet and saves a file. The header names the build hash and device. Also readable with `adb pull /sdcard/Android/data/com.realityforge.ar/files/logs/` | PENDING | | |
 
 ## Sprint 1 exit gate
 
