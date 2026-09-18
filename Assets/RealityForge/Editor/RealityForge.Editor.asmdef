@@ -16,7 +16,9 @@
         "RealityForge.Gameplay.TinyWorld",
         "RealityForge.Gameplay.Defense",
         "RealityForge.Gameplay.Puzzle",
-        "RealityForge.Bootstrap"
+        "RealityForge.Bootstrap",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"
