@@ -131,6 +131,7 @@ namespace RealityForge.AR
         {
             if (Status == status) return;
             Status = status;
+            Log.Info(LogCategory.AR, "session " + status + (Reason == LimitedReason.None ? string.Empty : " (" + Reason + ")"));
             StatusChanged?.Invoke(status);
         }
     }

@@ -3,7 +3,8 @@
     "rootNamespace": "RealityForge.Debugging",
     "references": [
         "RealityForge.Core",
-        "RealityForge.WorldModel"
+        "RealityForge.WorldModel",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

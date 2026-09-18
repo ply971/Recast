@@ -17,7 +17,7 @@ namespace RealityForge.UI
         {
             if (!Services.Current.TryGet<AppFlow>(out var flow))
             {
-                Debug.LogWarning($"[RealityForge] {GetType().Name}: app services not found. Start from the Bootstrap scene.");
+                Log.Warning(LogCategory.UI, $"{GetType().Name}: app services not found. Start from the Bootstrap scene.");
                 OnUnavailable();
                 return;
             }

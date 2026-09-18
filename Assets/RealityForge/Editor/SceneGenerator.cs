@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using RealityForge.Bootstrap;
 using RealityForge.Core;
+using RealityForge.Debugging;
 using RealityForge.Shell;
 using RealityForge.UI;
 using UnityEditor;
@@ -95,7 +96,28 @@ namespace RealityForge.Editor
             var view = canvas.gameObject.AddComponent<LoadingView>();
             Set(view, "_panel", panel.gameObject);
 
+            BuildDebugOverlay();
+
             return Save(scene, "Bootstrap");
+        }
+
+        static void BuildDebugOverlay()
+        {
+            var canvas = UiBuilder.CreateCanvas("DebugOverlayCanvas", 90);
+            var panel = UiBuilder.Box(canvas.transform, "DebugPanel", new Vector2(760f, 250f), new Color(0f, 0f, 0f, 0.62f));
+            Anchor(panel, new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(760f, 250f));
+            var text = UiBuilder.Label(panel, "DebugText", "", 28, TextAnchor.UpperLeft);
+            var rt = text.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(16f, 10f);
+            rt.offsetMax = new Vector2(-16f, -10f);
+
+            var view = new GameObject("DebugOverlayHolder").AddComponent<DebugOverlayView>();
+            view.transform.SetParent(canvas.transform, false);
+            Set(view, "_root", panel.gameObject);
+            Set(view, "_text", text);
+            panel.gameObject.SetActive(false);
         }
 
         // ---- Main menu ----
@@ -158,36 +180,42 @@ namespace RealityForge.Editor
         static void BuildSettingsModal(Transform canvas)
         {
             var overlay = UiBuilder.Stretch(canvas, "SettingsOverlay", UiBuilder.Dim);
-            var panel = UiBuilder.Box(overlay, "SettingsPanel", new Vector2(1300f, 940f), UiBuilder.Panel);
-            var title = UiBuilder.Label(panel, "Title", "Settings", 64, TextAnchor.UpperCenter);
+            var panel = UiBuilder.Box(overlay, "SettingsPanel", new Vector2(1300f, 1040f), UiBuilder.Panel);
+            var title = UiBuilder.Label(panel, "Title", "Settings", 60, TextAnchor.UpperCenter);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = new Vector2(1f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);
-            trt.anchoredPosition = new Vector2(0f, -24f);
-            trt.sizeDelta = new Vector2(0f, 90f);
+            trt.anchoredPosition = new Vector2(0f, -16f);
+            trt.sizeDelta = new Vector2(0f, 80f);
 
-            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 720f), 14f, 0);
-            column.anchoredPosition = new Vector2(0f, -40f);
+            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 800f), 10f, 0);
+            column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
+            column.pivot = new Vector2(0.5f, 1f);
+            column.anchoredPosition = new Vector2(0f, -100f);
 
-            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 88f, UiBuilder.Accent, 40);
-            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 88f, UiBuilder.Accent, 40);
-            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 70f);
-            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 70f);
-            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 70f);
-            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 70f);
-            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 70f, out _);
-            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 70f, out _);
+            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 74f, UiBuilder.Accent, 38);
+            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 74f, UiBuilder.Accent, 38);
+            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 62f);
+            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 62f);
+            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 62f);
+            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 62f);
+            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay", 62f);
+            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 62f, out _);
+            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 62f, out _);
+            var export = UiBuilder.Button(column, "ExportLog", "Export log", 74f, UiBuilder.AccentDark, 38);
+            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 40f);
+            exportStatus.color = new Color(1f, 1f, 1f, 0.75f);
 
-            var bottom = UiBuilder.Row(panel, "Bottom", 90f, 24f);
+            var bottom = UiBuilder.Row(panel, "Bottom", 84f, 24f);
             var brt = (RectTransform)bottom;
             brt.anchorMin = new Vector2(0f, 0f);
             brt.anchorMax = new Vector2(1f, 0f);
             brt.pivot = new Vector2(0.5f, 0f);
-            brt.anchoredPosition = new Vector2(0f, 30f);
-            brt.sizeDelta = new Vector2(-100f, 90f);
-            var reset = UiBuilder.Button(bottom, "Reset", "Reset settings", 90f, UiBuilder.Danger, 38);
-            var close = UiBuilder.Button(bottom, "Close", "Close", 90f, UiBuilder.AccentDark, 38);
+            brt.anchoredPosition = new Vector2(0f, 24f);
+            brt.sizeDelta = new Vector2(-100f, 84f);
+            var reset = UiBuilder.Button(bottom, "Reset", "Reset settings", 84f, UiBuilder.Danger, 36);
+            var close = UiBuilder.Button(bottom, "Close", "Close", 84f, UiBuilder.AccentDark, 36);
 
             // The view lives on an always-active holder so it keeps observing the flow while its panel is hidden.
             var view = new GameObject("SettingsViewHolder").AddComponent<SettingsView>();
@@ -202,10 +230,12 @@ namespace RealityForge.Editor
             Set(view, "_reduceMotion", motion);
             Set(view, "_highContrast", contrast);
             Set(view, "_haptics", haptics);
+            Set(view, "_debugOverlay", debug);
+            Set(view, "_exportLog", export);
+            Set(view, "_exportStatus", exportStatus);
             Set(view, "_masterVolume", volume);
             Set(view, "_textScale", textScale);
             Set(view, "_reset", reset);
-
             overlay.gameObject.SetActive(false);
         }
 

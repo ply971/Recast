@@ -100,7 +100,7 @@ namespace RealityForge.Bootstrap
         void Fail(int request, GameMode mode, string error)
         {
             if (request != _requestId) return;
-            Debug.LogError("[RealityForge] " + error);
+            Log.Error(LogCategory.App, error);
             if (mode != GameMode.None) Failed?.Invoke(mode, error);
         }
     }

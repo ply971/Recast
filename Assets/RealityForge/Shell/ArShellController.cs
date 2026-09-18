@@ -62,7 +62,7 @@ namespace RealityForge.Shell
 
             if (!services.TryGet(out _session) || !services.TryGet<ICameraPermission>(out var permission))
             {
-                Debug.LogWarning("[RealityForge] ArShellController: AR providers not found. The mode has no AR rig.");
+                Log.Warning(LogCategory.AR, "ArShellController: AR providers not found. The mode has no AR rig.");
                 ShowUnavailable();
                 return;
             }
@@ -115,7 +115,11 @@ namespace RealityForge.Shell
             }
         }
 
-        void OnScreenChanged(ShellScreen screen) => ShowScreen(screen);
+        void OnScreenChanged(ShellScreen screen)
+        {
+            Log.Info(LogCategory.AR, "shell screen " + screen);
+            ShowScreen(screen);
+        }
 
         void ShowScreen(ShellScreen screen)
         {

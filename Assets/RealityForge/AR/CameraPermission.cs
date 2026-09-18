@@ -54,7 +54,7 @@ namespace RealityForge.AR
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[RealityForge] Could not open app settings: " + e.Message);
+                Log.Warning(LogCategory.AR, "Could not open app settings: " + e.Message);
             }
         }
 #else
@@ -66,12 +66,13 @@ namespace RealityForge.AR
             done?.Invoke(State);
         }
 
-        public void OpenAppSettings() => Debug.Log("[RealityForge] Open app settings is only available on a device.");
+        public void OpenAppSettings() => Log.Info(LogCategory.AR, "Open app settings is only available on a device.");
 #endif
 
         void Finish(CameraPermissionState state, Action<CameraPermissionState> done)
         {
             State = state;
+            Log.Info(LogCategory.AR, "camera permission " + state);
             done?.Invoke(state);
         }
     }
