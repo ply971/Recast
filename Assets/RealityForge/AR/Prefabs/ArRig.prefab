@@ -158,6 +158,7 @@ GameObject:
   - component: {fileID: 8197865572524273078}
   - component: {fileID: 404018364847429555}
   - component: {fileID: 4304693386210018831}
+  - component: {fileID: 3233657058311002730}
   - component: {fileID: 551064938445570924}
   m_Layer: 0
   m_Name: Main Camera
@@ -273,6 +274,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.XR.ARFoundation::UnityEngine.XR.ARFoundation.ARCameraBackground
   m_UseCustomMaterial: 0
   m_CustomMaterial: {fileID: 0}
+--- !u!114 &3233657058311002730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4957045564382558173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b15f82cc229284894964d2d30806969d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.ARFoundation::UnityEngine.XR.ARFoundation.AROcclusionManager
+  m_HumanSegmentationStencilMode: 0
+  m_HumanSegmentationDepthMode: 0
+  m_EnvironmentDepthMode: 1
+  m_EnvironmentDepthTemporalSmoothing: 1
+  m_OcclusionPreferenceMode: 2
 --- !u!114 &551064938445570924
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294,12 +312,12 @@ MonoBehaviour:
       m_Name: Position
       m_Type: 0
       m_ExpectedControlType: Vector3
-      m_Id: 7d6feed5-7c3c-43a3-af9d-384b4a5cf41f
+      m_Id: 4287dbdc-3ffd-4360-a9b8-6d065821ae85
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: b272653b-dd2e-4f67-838d-59ac56982fba
+        m_Id: 662170d7-2d39-4977-9d25-9abc62d581a2
         m_Path: <XRHMD>/centerEyePosition
         m_Interactions: 
         m_Processors: 
@@ -307,7 +325,7 @@ MonoBehaviour:
         m_Action: Position
         m_Flags: 0
       - m_Name: 
-        m_Id: 175df9f4-9aae-4595-8d16-6f18cd69e374
+        m_Id: e57e1c08-3d78-4f28-8eb7-3d1069c32c89
         m_Path: <HandheldARInputDevice>/devicePosition
         m_Interactions: 
         m_Processors: 
@@ -323,12 +341,12 @@ MonoBehaviour:
       m_Name: Rotation
       m_Type: 0
       m_ExpectedControlType: Quaternion
-      m_Id: 2d34c787-3074-4ca1-858e-6429908eba9a
+      m_Id: 17171246-aae6-4057-8b7c-fa8857e3fe20
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: 46b15813-5923-46cc-864a-8b465e44bfed
+        m_Id: 1d8ff14b-d266-479d-a554-7946e895bbcc
         m_Path: <XRHMD>/centerEyeRotation
         m_Interactions: 
         m_Processors: 
@@ -336,7 +354,7 @@ MonoBehaviour:
         m_Action: Rotation
         m_Flags: 0
       - m_Name: 
-        m_Id: 40292408-f257-4222-a70b-64724d7c23d4
+        m_Id: 3f75b727-c45d-4338-aa6d-f6e4bfc4e3ba
         m_Path: <HandheldARInputDevice>/deviceRotation
         m_Interactions: 
         m_Processors: 
@@ -352,7 +370,7 @@ MonoBehaviour:
       m_Name: Tracking State
       m_Type: 0
       m_ExpectedControlType: Integer
-      m_Id: 213f1ea8-a03b-4f86-8cfc-b9a00895e9e5
+      m_Id: a3cb9073-60b2-4a74-88a1-181ba183c2fe
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings: []
@@ -363,7 +381,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: d514db6e-db3e-4ca7-8748-3139d286dd96
+    m_Id: 34125fcd-d4a1-4253-8f88-eb149b7d4e1a
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -373,7 +391,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: f04ce232-5f32-45ee-8432-cdca70b79f05
+    m_Id: 9c703e80-b21b-43a1-9b6d-93e09408322a
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -424,6 +442,10 @@ GameObject:
   - component: {fileID: 286710834907424498}
   - component: {fileID: 2063579579540244939}
   - component: {fileID: 7772459555647502198}
+  - component: {fileID: 2274155042336350593}
+  - component: {fileID: 259318374213797488}
+  - component: {fileID: 2164773511852620643}
+  - component: {fileID: 7508507563515856360}
   m_Layer: 0
   m_Name: ArRig
   m_TagString: Untagged
@@ -463,6 +485,9 @@ MonoBehaviour:
   _session: {fileID: 286710834907424498}
   _planes: {fileID: 2063579579540244939}
   _camera: {fileID: 7772459555647502198}
+  _frames: {fileID: 2274155042336350593}
+  _depth: {fileID: 259318374213797488}
+  _projector: {fileID: 2164773511852620643}
 --- !u!114 &286710834907424498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -503,3 +528,58 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationCamera
   _camera: {fileID: 6760402196026121666}
+--- !u!114 &2274155042336350593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712280260317985809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3768c7d073ef6640ab76479a22a49c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationFrameSource
+  _camera: {fileID: 404018364847429555}
+  _inputSize: 320
+--- !u!114 &259318374213797488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712280260317985809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d37ebac0382d70149af0f1e83bdb0ad3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationDepth
+  _occlusion: {fileID: 3233657058311002730}
+  _refreshSeconds: 0.1
+--- !u!114 &2164773511852620643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712280260317985809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534ad57a7a12de845bd684b9f3f9686b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationViewProjector
+  _cameraManager: {fileID: 404018364847429555}
+  _camera: {fileID: 6760402196026121666}
+--- !u!114 &7508507563515856360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712280260317985809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05e98d5a3dcc4f245810bae5d3ff38ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RealityForge.Perception::RealityForge.Perception.PerceptionDriver
+  _simulateInEditor: 1

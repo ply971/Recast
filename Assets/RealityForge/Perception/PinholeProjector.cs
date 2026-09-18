@@ -37,6 +37,12 @@ namespace RealityForge.Perception
             forwardDot = 1f / length;
             return true;
         }
+
+        public bool TryImageUvToViewport(Vector2 imageUv, out Vector2 viewport)
+        {
+            viewport = imageUv;
+            return true;
+        }
     }
 
     /// <summary>Depth image defined by a function of image UV. For tests and the editor demo.</summary>

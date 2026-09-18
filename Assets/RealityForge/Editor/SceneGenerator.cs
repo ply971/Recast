@@ -96,9 +96,39 @@ namespace RealityForge.Editor
             var view = canvas.gameObject.AddComponent<LoadingView>();
             Set(view, "_panel", panel.gameObject);
 
+            BuildAiVision();
             BuildDebugOverlay();
 
             return Save(scene, "Bootstrap");
+        }
+
+        static void BuildAiVision()
+        {
+            var canvas = UiBuilder.CreateCanvas("AiVisionCanvas", 80);
+            var boxRoot = UiBuilder.Stretch(canvas.transform, "Boxes", Color.clear);
+            boxRoot.GetComponent<Image>().raycastTarget = false;
+
+            // Timing panel, shown in Full mode only. Sits under the mode title, top left.
+            var panel = UiBuilder.Box(canvas.transform, "TimingPanel", new Vector2(860f, 170f), new Color(0f, 0f, 0f, 0.55f));
+            Anchor(panel, new Vector2(0f, 1f), new Vector2(30f, -150f), new Vector2(860f, 170f));
+            var timing = UiBuilder.Label(panel, "TimingText", "", 27, TextAnchor.UpperLeft);
+            var trt = timing.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(16f, 8f);
+            trt.offsetMax = new Vector2(-16f, -8f);
+            panel.GetComponent<Image>().raycastTarget = false;
+            panel.gameObject.SetActive(false);
+
+            var gizmoRoot = new GameObject("AiVisionGizmos").AddComponent<AiVisionGizmos>();
+            Set(gizmoRoot, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/AR/Materials/ArPlane.mat"));
+
+            var view = new GameObject("AiVisionHolder").AddComponent<AiVisionView>();
+            view.transform.SetParent(canvas.transform, false);
+            Set(view, "_boxRoot", boxRoot);
+            Set(view, "_panelRoot", panel.gameObject);
+            Set(view, "_timingText", timing);
+            Set(view, "_gizmos", gizmoRoot);
         }
 
         static void BuildDebugOverlay()

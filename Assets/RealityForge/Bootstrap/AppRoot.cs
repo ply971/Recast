@@ -52,6 +52,7 @@ namespace RealityForge.Bootstrap
             registry.Register(_settings);
             registry.Register(_flow);
             registry.Register(_counters);
+            registry.Register(new PerceptionDemand());
 
             Log.Info(LogCategory.App, "RealityForge started. " + BuildMetadata.Current + " on " + LogExporter.DeviceInfo());
         }

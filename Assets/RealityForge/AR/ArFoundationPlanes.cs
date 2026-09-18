@@ -55,6 +55,29 @@ namespace RealityForge.AR
             return false;
         }
 
+        public bool TryGetSupportPlane(out Plane plane)
+        {
+            plane = default;
+            if (_planes == null || !_planes.enabled) return false;
+
+            ARPlane best = null;
+            var bestArea = 0f;
+            foreach (var p in _planes.trackables)
+            {
+                if (p.alignment != PlaneAlignment.HorizontalUp || p.subsumedBy != null) continue;
+                var area = p.size.x * p.size.y;
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    best = p;
+                }
+            }
+
+            if (best == null) return false;
+            plane = new Plane(best.transform.up, best.transform.position);
+            return true;
+        }
+
         int CountHorizontal()
         {
             var n = 0;
