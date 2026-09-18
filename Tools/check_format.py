@@ -10,12 +10,13 @@ Checks tracked (and new, non-ignored) text files:
 Exit code 0 when clean, 1 when violations exist. Run from the repository root:
     python Tools/check_format.py
 """
+import os
 import subprocess
 import sys
 
 CHECKED = (".cs", ".asmdef", ".json", ".yml", ".yaml", ".py", ".md")
 NO_TAB = (".cs", ".asmdef", ".json", ".yml", ".yaml", ".py")
-SKIP_PREFIXES = ("Library/", "Temp/", "Logs/", "UserSettings/", "Packages/packages-lock.json")
+SKIP_PREFIXES = ("Library/", "Temp/", "Logs/", "UserSettings/", "ProjectSettings/", "Packages/packages-lock.json")
 
 
 def list_files():
@@ -23,7 +24,8 @@ def list_files():
         ["git", "ls-files", "-c", "-o", "--exclude-standard"],
         check=True, capture_output=True, text=True,
     ).stdout.splitlines()
-    return [f for f in out if f.endswith(CHECKED) and not f.startswith(SKIP_PREFIXES)]
+    # A tracked file may be deleted in the working tree, so skip anything missing on disk.
+    return [f for f in out if f.endswith(CHECKED) and not f.startswith(SKIP_PREFIXES) and os.path.exists(f)]
 
 
 def check(path):

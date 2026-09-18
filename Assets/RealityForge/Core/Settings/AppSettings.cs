@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RealityForge.Core
+{
+    public enum PerformancePreset
+    {
+        BatterySaver,
+        Balanced,
+        Quality,
+    }
+
+    public enum AiVisionMode
+    {
+        Off,
+        Labels,
+        LabelsAndIds,
+        Full,
+    }
+
+    public enum DepthOcclusionMode
+    {
+        Auto,
+        On,
+        Off,
+    }
+
+    /// <summary>
+    /// Persisted user settings (PROJECT_SPEC.md section 2.13). Versioned. All debug options default to off.
+    /// Some fields are not wired to behavior yet. They exist so save files stay stable as features land.
+    /// </summary>
+    [Serializable]
+    public sealed class AppSettings
+    {
+        public const int CurrentSchema = 1;
+
+        public int schemaVersion = CurrentSchema;
+
+        public PerformancePreset performancePreset = PerformancePreset.Balanced;
+        public float mlConfidenceThreshold = 0.5f;
+        public AiVisionMode aiVisionMode = AiVisionMode.Off;
+        public bool debugOverlayEnabled;
+        public DepthOcclusionMode depthOcclusion = DepthOcclusionMode.Auto;
+        public bool handTrackingEnabled;
+
+        public float masterVolume = 1f;
+        public float sfxVolume = 1f;
+        public float musicVolume = 0.7f;
+
+        public float textScale = 1f;
+        public bool reduceMotion;
+        public bool highContrast;
+        public bool hapticsEnabled = true;
+
+        public List<string> completedTutorials = new List<string>();
+
+        public const float MinTextScale = 0.8f;
+        public const float MaxTextScale = 1.6f;
+
+        /// <summary>Clamps every value into its valid range and repairs nulls. Safe on any deserialized data.</summary>
+        public void Sanitize()
+        {
+            schemaVersion = CurrentSchema;
+            if (!Enum.IsDefined(typeof(PerformancePreset), performancePreset)) performancePreset = PerformancePreset.Balanced;
+            if (!Enum.IsDefined(typeof(AiVisionMode), aiVisionMode)) aiVisionMode = AiVisionMode.Off;
+            if (!Enum.IsDefined(typeof(DepthOcclusionMode), depthOcclusion)) depthOcclusion = DepthOcclusionMode.Auto;
+            mlConfidenceThreshold = Clamp01(mlConfidenceThreshold, 0.5f);
+            masterVolume = Clamp01(masterVolume, 1f);
+            sfxVolume = Clamp01(sfxVolume, 1f);
+            musicVolume = Clamp01(musicVolume, 0.7f);
+            textScale = float.IsNaN(textScale) ? 1f : Mathf.Clamp(textScale, MinTextScale, MaxTextScale);
+            if (completedTutorials == null) completedTutorials = new List<string>();
+        }
+
+        static float Clamp01(float v, float fallback) => float.IsNaN(v) ? fallback : Mathf.Clamp01(v);
+    }
+}

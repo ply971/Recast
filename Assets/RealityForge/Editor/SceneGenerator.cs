@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using RealityForge.Bootstrap;
+using RealityForge.Core;
+using RealityForge.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace RealityForge.Editor
+{
+    /// <summary>
+    /// Generates every scene from code so the project can be rebuilt without manual editor work.
+    /// Menu: RealityForge > Setup > Generate Scenes.
+    /// Batch: Unity -batchmode -quit -projectPath . -executeMethod RealityForge.Editor.SceneGenerator.GenerateScenesBatch
+    /// </summary>
+    public static class SceneGenerator
+    {
+        public const string SceneDir = "Assets/RealityForge/Scenes";
+
+        struct ModeScene
+        {
+            public GameMode Mode;
+            public string SceneName;
+            public int Sprint;
+        }
+
+        static readonly ModeScene[] Modes =
+        {
+            new ModeScene { Mode = GameMode.FreeBuilder, SceneName = "Mode_FreeBuilder", Sprint = 4 },
+            new ModeScene { Mode = GameMode.TinyWorld, SceneName = "Mode_TinyWorld", Sprint = 4 },
+            new ModeScene { Mode = GameMode.RealityDefense, SceneName = "Mode_RealityDefense", Sprint = 5 },
+            new ModeScene { Mode = GameMode.RealityPuzzle, SceneName = "Mode_RealityPuzzle", Sprint = 5 },
+        };
+
+        [MenuItem("RealityForge/Setup/Generate Scenes")]
+        public static void GenerateScenes()
+        {
+            Directory.CreateDirectory(SceneDir);
+            var paths = new List<string>();
+
+            paths.Add(BuildBootstrap());
+            paths.Add(BuildMainMenu());
+            foreach (var m in Modes) paths.Add(BuildModeShell(m));
+
+            var settings = new List<EditorBuildSettingsScene>();
+            foreach (var p in paths) settings.Add(new EditorBuildSettingsScene(p, true));
+            EditorBuildSettings.scenes = settings.ToArray();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[RealityForge] Generated {paths.Count} scenes.");
+        }
+
+        public static void GenerateScenesBatch()
+        {
+            try
+            {
+                GenerateScenes();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[RealityForge] Scene generation failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        // ---- Bootstrap: persistent services, event system and loading cover ----
+
+        static string BuildBootstrap()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            new GameObject("AppRoot").AddComponent<AppRoot>();
+
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+
+            var canvas = UiBuilder.CreateCanvas("LoadingCanvas", 100);
+            var panel = UiBuilder.Stretch(canvas.transform, "LoadingPanel", UiBuilder.Background);
+            var label = UiBuilder.Label(panel, "Text", "Loading...", 64, TextAnchor.MiddleCenter);
+            Stretch(label.rectTransform);
+            panel.gameObject.SetActive(false);
+
+            var view = canvas.gameObject.AddComponent<LoadingView>();
+            Set(view, "_panel", panel.gameObject);
+
+            return Save(scene, "Bootstrap");
+        }
+
+        // ---- Main menu ----
+
+        static string BuildMainMenu()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AddCamera();
+
+            var canvas = UiBuilder.CreateCanvas("MenuCanvas", 0);
+            var view = canvas.gameObject.AddComponent<MainMenuView>();
+
+            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 96, TextAnchor.UpperCenter, 0f);
+            var titleRt = canvas.transform.Find("Title") as RectTransform;
+            titleRt.anchorMin = new Vector2(0f, 1f);
+            titleRt.anchorMax = new Vector2(1f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -60f);
+            titleRt.sizeDelta = new Vector2(0f, 140f);
+
+            var column = UiBuilder.Column(canvas.transform, "Buttons", new Vector2(900f, 780f), 22f, 0);
+            column.anchoredPosition = new Vector2(0f, -40f);
+
+            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 110f, UiBuilder.Accent);
+            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 110f, UiBuilder.Accent);
+            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 110f, UiBuilder.Accent);
+            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 110f, UiBuilder.Accent);
+            var row = UiBuilder.Row(column, "SecondaryRow", 100f, 22f);
+            var settings = UiBuilder.Button(row, "Settings", "Settings", 100f, UiBuilder.AccentDark);
+            var exit = UiBuilder.Button(row, "Exit", "Exit", 100f, UiBuilder.AccentDark);
+
+            var error = UiBuilder.Label(canvas.transform, "Error", string.Empty, 36, TextAnchor.LowerCenter);
+            error.color = new Color(1f, 0.6f, 0.5f);
+            PlaceBottom(error.rectTransform, 90f, 70f);
+            error.gameObject.SetActive(false);
+
+            var build = UiBuilder.Label(canvas.transform, "Build", "dev-local", 28, TextAnchor.LowerRight);
+            build.color = new Color(1f, 1f, 1f, 0.55f);
+            var brt = build.rectTransform;
+            brt.anchorMin = brt.anchorMax = new Vector2(1f, 0f);
+            brt.pivot = new Vector2(1f, 0f);
+            brt.anchoredPosition = new Vector2(-30f, 20f);
+            brt.sizeDelta = new Vector2(900f, 50f);
+
+            Set(view, "_freeBuilder", free);
+            Set(view, "_tinyWorld", tiny);
+            Set(view, "_defense", defense);
+            Set(view, "_puzzle", puzzle);
+            Set(view, "_settings", settings);
+            Set(view, "_exit", exit);
+            Set(view, "_errorText", error);
+            Set(view, "_buildText", build);
+
+            BuildSettingsModal(canvas.transform);
+            BuildConfirm(canvas.transform, Modal.ExitConfirm, "ExitDialog", "Exit RealityForge?", "Exit", "Stay");
+
+            return Save(scene, SceneModeLoader.MenuScene);
+        }
+
+        static void BuildSettingsModal(Transform canvas)
+        {
+            var overlay = UiBuilder.Stretch(canvas, "SettingsOverlay", UiBuilder.Dim);
+            var panel = UiBuilder.Box(overlay, "SettingsPanel", new Vector2(1300f, 940f), UiBuilder.Panel);
+            var title = UiBuilder.Label(panel, "Title", "Settings", 64, TextAnchor.UpperCenter);
+            var trt = title.rectTransform;
+            trt.anchorMin = new Vector2(0f, 1f);
+            trt.anchorMax = new Vector2(1f, 1f);
+            trt.pivot = new Vector2(0.5f, 1f);
+            trt.anchoredPosition = new Vector2(0f, -24f);
+            trt.sizeDelta = new Vector2(0f, 90f);
+
+            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 720f), 14f, 0);
+            column.anchoredPosition = new Vector2(0f, -40f);
+
+            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 88f, UiBuilder.Accent, 40);
+            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 88f, UiBuilder.Accent, 40);
+            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 70f);
+            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 70f);
+            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 70f);
+            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 70f);
+            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 70f, out _);
+            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 70f, out _);
+
+            var bottom = UiBuilder.Row(panel, "Bottom", 90f, 24f);
+            var brt = (RectTransform)bottom;
+            brt.anchorMin = new Vector2(0f, 0f);
+            brt.anchorMax = new Vector2(1f, 0f);
+            brt.pivot = new Vector2(0.5f, 0f);
+            brt.anchoredPosition = new Vector2(0f, 30f);
+            brt.sizeDelta = new Vector2(-100f, 90f);
+            var reset = UiBuilder.Button(bottom, "Reset", "Reset settings", 90f, UiBuilder.Danger, 38);
+            var close = UiBuilder.Button(bottom, "Close", "Close", 90f, UiBuilder.AccentDark, 38);
+
+            // The view lives on an always-active holder so it keeps observing the flow while its panel is hidden.
+            var view = new GameObject("SettingsViewHolder").AddComponent<SettingsView>();
+            view.transform.SetParent(canvas, false);
+            Set(view, "_panel", overlay.gameObject);
+            Set(view, "_close", close);
+            Set(view, "_preset", preset);
+            Set(view, "_presetLabel", preset.GetComponentInChildren<Text>());
+            Set(view, "_aiVision", ai);
+            Set(view, "_aiVisionLabel", ai.GetComponentInChildren<Text>());
+            Set(view, "_handTracking", hand);
+            Set(view, "_reduceMotion", motion);
+            Set(view, "_highContrast", contrast);
+            Set(view, "_haptics", haptics);
+            Set(view, "_masterVolume", volume);
+            Set(view, "_textScale", textScale);
+            Set(view, "_reset", reset);
+
+            overlay.gameObject.SetActive(false);
+        }
+
+        static void BuildConfirm(Transform canvas, Modal modal, string name, string message, string yesLabel, string noLabel)
+        {
+            var overlay = UiBuilder.Stretch(canvas, name + "Overlay", UiBuilder.Dim);
+            var panel = UiBuilder.Box(overlay, name, new Vector2(1000f, 460f), UiBuilder.Panel);
+            var text = UiBuilder.Label(panel, "Message", message, 56, TextAnchor.MiddleCenter);
+            var trt = text.rectTransform;
+            trt.anchorMin = new Vector2(0f, 0.45f);
+            trt.anchorMax = new Vector2(1f, 1f);
+            trt.offsetMin = new Vector2(30f, 0f);
+            trt.offsetMax = new Vector2(-30f, -20f);
+
+            var row = UiBuilder.Row(panel, "Buttons", 110f, 30f);
+            var rrt = (RectTransform)row;
+            rrt.anchorMin = new Vector2(0f, 0f);
+            rrt.anchorMax = new Vector2(1f, 0f);
+            rrt.pivot = new Vector2(0.5f, 0f);
+            rrt.anchoredPosition = new Vector2(0f, 40f);
+            rrt.sizeDelta = new Vector2(-80f, 110f);
+            var yes = UiBuilder.Button(row, "Yes", yesLabel, 110f, UiBuilder.Danger);
+            var no = UiBuilder.Button(row, "No", noLabel, 110f, UiBuilder.AccentDark);
+
+            var view = new GameObject(name + "Holder").AddComponent<ConfirmDialogView>();
+            view.transform.SetParent(canvas, false);
+            Set(view, "_panel", overlay.gameObject);
+            SetEnum(view, "_modal", (int)modal);
+            Set(view, "_yes", yes);
+            Set(view, "_no", no);
+            overlay.gameObject.SetActive(false);
+        }
+
+        // ---- Mode shells: one per game mode, replaced by real gameplay in later sprints ----
+
+        static string BuildModeShell(ModeScene m)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AddCamera();
+
+            var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
+            var view = new GameObject("ModeHudHolder").AddComponent<ModeHudView>();
+            view.transform.SetParent(canvas.transform, false);
+
+            var title = UiBuilder.Label(canvas.transform, "Title", "", 96, TextAnchor.MiddleCenter);
+            Center(title.rectTransform, new Vector2(1600f, 140f), 80f);
+            var sub = UiBuilder.Label(canvas.transform, "Subtitle", "", 52, TextAnchor.MiddleCenter);
+            sub.color = new Color(1f, 1f, 1f, 0.7f);
+            Center(sub.rectTransform, new Vector2(1600f, 90f), -30f);
+
+            // HUD: pause button (top right) and a debug finish button for testing the results flow.
+            var hud = new GameObject("Hud", typeof(RectTransform));
+            hud.transform.SetParent(canvas.transform, false);
+            Stretch((RectTransform)hud.transform);
+            var pause = UiBuilder.Button(hud.transform, "Pause", "Pause", 100f, UiBuilder.AccentDark, 40);
+            Anchor((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(280f, 100f));
+            var finish = UiBuilder.Button(hud.transform, "FinishDebug", "Finish (test)", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)finish.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(320f, 90f));
+
+            // Pause menu
+            var pauseOverlay = UiBuilder.Stretch(canvas.transform, "PauseOverlay", UiBuilder.Dim);
+            var pausePanel = UiBuilder.Box(pauseOverlay, "PausePanel", new Vector2(900f, 720f), UiBuilder.Panel);
+            var pauseTitle = UiBuilder.Label(pausePanel, "Title", "Paused", 72, TextAnchor.UpperCenter);
+            TopBar(pauseTitle.rectTransform, 110f);
+            var pcol = UiBuilder.Column(pausePanel, "Buttons", new Vector2(760f, 520f), 24f, 0);
+            pcol.anchoredPosition = new Vector2(0f, -70f);
+            var resume = UiBuilder.Button(pcol, "Resume", "Resume", 120f, UiBuilder.Accent);
+            var restart = UiBuilder.Button(pcol, "Restart", "Restart", 120f, UiBuilder.AccentDark);
+            var toMenu = UiBuilder.Button(pcol, "ReturnToMenu", "Main menu", 120f, UiBuilder.Danger);
+            pauseOverlay.gameObject.SetActive(false);
+
+            // Results
+            var resultsOverlay = UiBuilder.Stretch(canvas.transform, "ResultsOverlay", UiBuilder.Dim);
+            var resultsPanel = UiBuilder.Box(resultsOverlay, "ResultsPanel", new Vector2(900f, 620f), UiBuilder.Panel);
+            var resultsTitle = UiBuilder.Label(resultsPanel, "Title", "Results", 72, TextAnchor.UpperCenter);
+            TopBar(resultsTitle.rectTransform, 110f);
+            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 380f), 24f, 0);
+            rcol.anchoredPosition = new Vector2(0f, -80f);
+            var rRestart = UiBuilder.Button(rcol, "Replay", "Play again", 120f, UiBuilder.Accent);
+            var rMenu = UiBuilder.Button(rcol, "ReturnToMenu", "Main menu", 120f, UiBuilder.AccentDark);
+            resultsOverlay.gameObject.SetActive(false);
+
+            SetEnum(view, "_mode", (int)m.Mode);
+            SetInt(view, "_comingInSprint", m.Sprint);
+            Set(view, "_title", title);
+            Set(view, "_subtitle", sub);
+            Set(view, "_hud", hud);
+            Set(view, "_pause", pause);
+            Set(view, "_finishDebug", finish);
+            Set(view, "_pausePanel", pauseOverlay.gameObject);
+            Set(view, "_resume", resume);
+            Set(view, "_restart", restart);
+            Set(view, "_returnToMenu", toMenu);
+            Set(view, "_resultsPanel", resultsOverlay.gameObject);
+            Set(view, "_resultsRestart", rRestart);
+            Set(view, "_resultsReturn", rMenu);
+
+            BuildConfirm(canvas.transform, Modal.ReturnConfirm, "ReturnDialog", "Leave and return to the main menu?", "Leave", "Stay");
+
+            return Save(scene, m.SceneName);
+        }
+
+        // ---- Helpers ----
+
+        static void AddCamera()
+        {
+            var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            go.tag = "MainCamera";
+            var cam = go.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = UiBuilder.Background;
+            cam.orthographic = false;
+            cam.transform.position = new Vector3(0f, 1f, -10f);
+        }
+
+        static string Save(Scene scene, string name)
+        {
+            var path = $"{SceneDir}/{name}.unity";
+            if (!EditorSceneManager.SaveScene(scene, path)) throw new IOException("Could not save " + path);
+            return path;
+        }
+
+        static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        static void Center(RectTransform rt, Vector2 size, float y)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = new Vector2(0f, y);
+        }
+
+        static void Anchor(RectTransform rt, Vector2 corner, Vector2 offset, Vector2 size)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+            rt.anchoredPosition = offset;
+            rt.sizeDelta = size;
+        }
+
+        static void TopBar(RectTransform rt, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -30f);
+            rt.sizeDelta = new Vector2(0f, height);
+        }
+
+        static void PlaceBottom(RectTransform rt, float bottom, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, bottom);
+            rt.sizeDelta = new Vector2(0f, height);
+        }
+
+        static void Set(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) throw new InvalidOperationException($"{target.GetType().Name} has no serialized field '{field}'.");
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetEnum(Object target, string field, int index)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) throw new InvalidOperationException($"{target.GetType().Name} has no serialized field '{field}'.");
+            prop.enumValueIndex = index;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetInt(Object target, string field, int value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) throw new InvalidOperationException($"{target.GetType().Name} has no serialized field '{field}'.");
+            prop.intValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

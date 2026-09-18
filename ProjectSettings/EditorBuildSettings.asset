@@ -4,7 +4,25 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/Bootstrap.unity
+    guid: cc6df4ec1179ee14daef46986759c44f
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/MainMenu.unity
+    guid: 6f261abbce6a2d24e9b19a1e9796719c
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/Mode_FreeBuilder.unity
+    guid: b5fe6821c43fa604e9a903013c134a64
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/Mode_TinyWorld.unity
+    guid: b8f47ecaaff90aa409e5f6d954527f4f
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/Mode_RealityDefense.unity
+    guid: 44588e91c952c874685f052f15bf82dc
+  - enabled: 1
+    path: Assets/RealityForge/Scenes/Mode_RealityPuzzle.unity
+    guid: b53971f8669a31a448870301261c94d3
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 80d0692c5eb4e3f409496898b2842eb6, type: 2}
   m_UseUCBPForAssetBundles: 0
