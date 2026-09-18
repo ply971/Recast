@@ -219,22 +219,23 @@ namespace RealityForge.Editor
             trt.anchoredPosition = new Vector2(0f, -16f);
             trt.sizeDelta = new Vector2(0f, 80f);
 
-            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 800f), 10f, 0);
+            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 800f), 8f, 0);
             column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
             column.pivot = new Vector2(0.5f, 1f);
             column.anchoredPosition = new Vector2(0f, -100f);
 
-            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 74f, UiBuilder.Accent, 38);
-            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 74f, UiBuilder.Accent, 38);
-            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 62f);
-            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 62f);
-            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 62f);
-            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 62f);
-            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay", 62f);
-            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 62f, out _);
-            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 62f, out _);
-            var export = UiBuilder.Button(column, "ExportLog", "Export log", 74f, UiBuilder.AccentDark, 38);
-            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 40f);
+            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 66f, UiBuilder.Accent, 36);
+            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 66f, UiBuilder.Accent, 36);
+            var model = UiBuilder.Button(column, "DetectorModel", "Detector model: Nano", 66f, UiBuilder.Accent, 36);
+            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 54f);
+            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 54f);
+            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 54f);
+            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 54f);
+            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay", 54f);
+            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 54f, out _);
+            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 54f, out _);
+            var export = UiBuilder.Button(column, "ExportLog", "Export log", 66f, UiBuilder.AccentDark, 36);
+            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 34f);
             exportStatus.color = new Color(1f, 1f, 1f, 0.75f);
 
             var bottom = UiBuilder.Row(panel, "Bottom", 84f, 24f);
@@ -256,6 +257,8 @@ namespace RealityForge.Editor
             Set(view, "_presetLabel", preset.GetComponentInChildren<Text>());
             Set(view, "_aiVision", ai);
             Set(view, "_aiVisionLabel", ai.GetComponentInChildren<Text>());
+            Set(view, "_model", model);
+            Set(view, "_modelLabel", model.GetComponentInChildren<Text>());
             Set(view, "_handTracking", hand);
             Set(view, "_reduceMotion", motion);
             Set(view, "_highContrast", contrast);

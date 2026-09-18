@@ -14,8 +14,8 @@ Decisions that agents must read and never guess. The human fills these in. Agent
 | Unity LTS version | S1-T01 | | | |
 | Unity license method for CI | S1-T02 | | | |
 | Sprint calendar dates | Sprint 1 start | see SPRINTS.md | | |
-| ML runtime (must run on Android AND iOS) | S2-T01 | | | Evidence it runs on both |
-| Chosen detector/segmenter model and license | S2-T01 | | | Benchmark of two models on the phone |
+| ML runtime (must run on Android AND iOS) | S2-T01 | **Unity Inference Engine 2.6.1** (`com.unity.ai.inference`), ONNX models. Implemented and verified in the editor on a real model. | 2026-09-19 | Chosen by the agent while the owner was away, because it is the only option that runs ONNX on Android and iOS without a native plugin. Reversible: only the Perception assembly depends on it. iOS itself is untested. |
+| Chosen detector/segmenter model and license | S2-T01 | **Pending the phone benchmark.** Candidates: YOLOX-Nano and YOLOX-Tiny, both Apache-2.0. | | Follow Docs/MODEL_BENCHMARK.md. Both models are in the dev APK. |
 | Hand tracking provider (or "interface + mock only") | S3-T05 | | | |
 | Navigation method (NavMesh obstacles vs grid/A*) | S4-T03 | | | S3-T06 profiling numbers |
 | Balanced preset demo target (FPS, latency, memory) | S6-T01 | | | |
@@ -26,6 +26,9 @@ Decisions that agents must read and never guess. The human fills these in. Agent
 - **Models:** use pretrained small models. Fine-tune only if a needed class (for example box) is missing. Record the licence in the model card. (2026-09-18, owner)
 - **Platforms:** Android only for the seminar. iOS is deferred until after the seminar. Code stays platform-neutral. (2026-09-18, owner)
 - **Unity version:** 6000.3.24f1 with Android Build Support, SDK, NDK and OpenJDK, installed in `D:\Unity\Editors`. Chosen as the newest LTS from the Hub release list (not verified against Unity's site). Owner to confirm.
+
+- **Frame preprocessing:** letterbox, not stretch. On the same photo, YOLOX-Nano scored 0.71 and 0.75 letterboxed and clearly lower stretched (asserted in a test). The AR frame source pads a grey square. (2026-09-19, measured)
+- **Model files:** not in git. `Tools/install-models.ps1` downloads them with hash checks into a gitignored Resources folder, and they are bundled into the APK. (2026-09-19)
 
 ## Decision log
 

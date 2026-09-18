@@ -2,7 +2,8 @@
     "name": "RealityForge.Perception",
     "rootNamespace": "RealityForge.Perception",
     "references": [
-        "RealityForge.Core"
+        "RealityForge.Core",
+        "Unity.InferenceEngine"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

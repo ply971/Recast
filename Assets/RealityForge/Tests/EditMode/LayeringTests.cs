@@ -67,6 +67,19 @@ namespace RealityForge.Tests.EditMode
             Assert.That(offenders, Is.Empty, "Only AR/ may reference AR Foundation (ARCHITECTURE.md section 3, rule 4).");
         }
 
+        [Test]
+        public void OnlyPerceptionReferencesTheInferenceEngine()
+        {
+            var offenders = new List<string>();
+            foreach (var (folder, asmdef) in RuntimeAsmdefs())
+            {
+                if (folder == "Perception" || folder == "Editor" || folder.StartsWith("Tests")) continue;
+                foreach (var r in asmdef.references ?? Array.Empty<string>())
+                    if (r.StartsWith("Unity.InferenceEngine")) offenders.Add($"{asmdef.name} -> {r}");
+            }
+            Assert.That(offenders, Is.Empty, "Only adapters in Perception/ may reference a concrete ML runtime (ARCHITECTURE.md section 3, rule 5).");
+        }
+
         // ---- Platform neutrality: CODING_STANDARDS.md section 1a ----
 
         static readonly string[] PlatformSymbols =

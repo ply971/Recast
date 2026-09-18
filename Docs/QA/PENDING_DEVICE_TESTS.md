@@ -17,6 +17,19 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 | Debug overlay | S1-T05 | Settings, Debug overlay shows FPS, AR state, planes, memory and the build hash. Off by default on a fresh install | PENDING | | |
 | Log export | S1-T05 | Settings, Export log opens the share sheet and saves a file. The header names the build hash and device. Also readable with `adb pull /sdcard/Android/data/com.realityforge.ar/files/logs/` | PENDING | | |
 
+### Sprint 2 (perception). These need a build with the models installed
+
+| Test | Task | What it proves | Status | Build hash | Evidence |
+|------|------|----------------|--------|------------|----------|
+| Model benchmark | S2-T01, S2-T02 | Nano and Tiny measured on the phone, decision recorded. Follow [MODEL_BENCHMARK.md](../MODEL_BENCHMARK.md) | PENDING | | |
+| D21 Inference soak | S2-T01 | 5 minutes of inference with no crash and no memory growth. A missing model shows the failure screen | PENDING | | |
+| D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | PENDING | | |
+| D03 3D proxy | S2-T04 | The 3D cube stays attached as the camera moves. Jitter at rest is recorded. Weak or missing depth is labelled | PENDING | | |
+| D22 AI Vision alignment | S2-T05 | Outlines sit on the objects in both landscape directions | PENDING | | |
+| Depth on the A73 | S2-T04 | Does the phone deliver ARCore depth? The Full mode timing panel says "Depth unavailable" or shows a quality | PENDING | | |
+
+**Sprint 2 is a hard gate.** If tracking and the 3D marker are not reliable on the phone, game features do not start.
+
 ## Sprint 1 exit gate
 
 Passes when every row above is PASS. See ACCEPTANCE_TESTS.md, "Sprint 1".

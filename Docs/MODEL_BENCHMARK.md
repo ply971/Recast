@@ -1,0 +1,90 @@
+# Model benchmark on the phone
+
+Goal: choose between YOLOX-Nano and YOLOX-Tiny using measurements from the Samsung Galaxy A73 5G, as the plan requires. Desktop numbers do not count.
+
+The development APK already contains both models and a switch between them. You do not need to build anything. You need about 30 minutes, a desk and a USB cable.
+
+## Before you start
+
+1. Install the latest development APK (see [DEVICE_QUICKSTART.md](DEVICE_QUICKSTART.md)). The build hash is shown at the bottom right of the main menu. Write it down.
+2. Fully charge the phone, close other apps, turn Wi-Fi on and Bluetooth off, and set the screen brightness to about half. Use the same settings for every run.
+3. Prepare a desk with a plain, matte surface and good even light. Put on it: a bottle, a cup, a book, a laptop, a phone or remote, a bowl or vase. Keep the layout the same for every run. Take a photo of it and save it with the results.
+
+## Settings for every run
+
+- Settings, Performance: **Balanced** (10 detections per second target).
+- Settings, AI Vision: **Full**.
+- Settings, Debug overlay: **on**.
+- Mode: Free Builder.
+
+## Run A: YOLOX-Nano
+
+1. Settings, Detector model: **Nano**. Close Settings.
+2. Free Builder. Allow the camera. Scan the desk until surfaces appear.
+3. **60 seconds still:** hold the phone steady, all objects in view. Do not touch anything.
+4. **60 seconds moving:** walk slowly around the desk, then move the bottle and the book by hand a few times.
+5. Settings, **Export log**. Send it to yourself or pull it with adb (see the quickstart).
+
+## Run B: YOLOX-Tiny
+
+Repeat run A with Detector model set to **Tiny**. Let the phone cool for a few minutes between runs, so the second run does not start hot.
+
+## What to read from the log
+
+Every ten seconds the app writes one line, for example:
+
+```
+perf model=yolox_nano preset=Balanced hz=9.8 infer_ms=41.2 latency_ms=68.0 fusion_ms=0.12 frame_ms=24.5 dropped=3 stalls=0 tracks=4 created=5 lost=1
+```
+
+| Field | Meaning | Plan target |
+|-------|---------|-------------|
+| `hz` | Detections finished per second | 8 to 15, or lower if tracking stays stable |
+| `infer_ms` | Time from submit to result | Lower is better. Must fit inside 1000 / Hz |
+| `latency_ms` | Camera frame to tracker update | Whole movement latency should stay under 250 ms median |
+| `frame_ms` | Average render frame time | 33 ms or less (30 FPS minimum) |
+| `dropped` | Frames the detector refused | Should stay near zero |
+| `stalls` | Detector did not answer for 2 s | Must be zero |
+| `created` vs `tracks` | Tracks made vs objects present | `created` growing fast means IDs are churning |
+
+Take the median of the lines in the still period and the median in the moving period, per model. If a line says `Detector failed`, copy the message. It is the answer to a different question (see Troubleshooting).
+
+## What to write down by eye
+
+For each model, for each object on the desk, note whether it was found **consistently** while still (yes or no) and whether its ID stayed the same while you moved it (yes or no). Note any false objects that appeared. Note whether the phone got warm.
+
+| Object | Nano found | Nano stable ID | Tiny found | Tiny stable ID |
+|--------|-----------|----------------|-----------|----------------|
+| bottle | | | | |
+| cup | | | | |
+| book | | | | |
+| laptop | | | | |
+| phone or remote | | | | |
+| bowl or vase | | | | |
+
+## Decision rule
+
+Pick **Tiny** only if all of these hold. Otherwise pick **Nano**.
+
+1. Tiny holds at least 8 detections per second in the moving period.
+2. Average frame time stays at 33 ms or less.
+3. Tiny finds at least two more of the desk objects consistently than Nano does.
+4. The phone does not become uncomfortably warm after the 2-minute run.
+
+If Nano also misses more than half of the objects, do not choose a model. Report it, because that is a data problem (lighting, angle) or a model-quality problem, and the next step is a small fine-tune, not a bigger model.
+
+## Record the result
+
+Fill in the table in [MODEL_CARD.md](MODEL_CARD.md) (decision record) and add the row to `Docs/PROJECT_DECISIONS.md`. Attach the two exported logs, the desk photo and the filled table. Then tell the agent, and it will set the default model and preset mapping.
+
+## Troubleshooting
+
+| What you see | Likely cause | What to do |
+|--------------|--------------|------------|
+| `Detector failed: No detection model is installed` | The APK was built without the models | Run `Tools/install-models.ps1`, rebuild, reinstall |
+| `Detector failed: Model could not be loaded` | The runtime could not load the ONNX file | Send the exported log to the agent |
+| `Detector failed: Inference could not start` | GPU compute is not usable on the device | Send the log. A CPU fallback will be added if needed |
+| No boxes but the log says `Running` | Nothing detected, or overlay off | Check AI Vision is Full and the light is good |
+| Boxes are drawn in the wrong place, or rotated | The camera display matrix was mapped wrongly | Do device test D22 and send a screen recording |
+| `stalls` above zero | The GPU is being starved | Close other apps. Report the log |
+| Very low `hz` with high `infer_ms` | The model is too slow at this resolution | That result is the benchmark. Record it |

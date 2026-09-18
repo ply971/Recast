@@ -16,6 +16,8 @@ namespace RealityForge.UI
         [SerializeField] Text _presetLabel;
         [SerializeField] Button _aiVision;
         [SerializeField] Text _aiVisionLabel;
+        [SerializeField] Button _model;
+        [SerializeField] Text _modelLabel;
         [SerializeField] Toggle _handTracking;
         [SerializeField] Toggle _reduceMotion;
         [SerializeField] Toggle _highContrast;
@@ -27,7 +29,7 @@ namespace RealityForge.UI
         [SerializeField] Slider _textScale;
         [SerializeField] Button _reset;
 
-        UnityAction _onClose, _onPreset, _onAiVision, _onReset, _onExport;
+        UnityAction _onClose, _onPreset, _onAiVision, _onModel, _onReset, _onExport;
         UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics, _onDebug;
         UnityAction<float> _onVolume, _onTextScale;
         bool _refreshing;
@@ -37,6 +39,7 @@ namespace RealityForge.UI
             _onClose = () => Flow.CloseModal();
             _onPreset = () => Change(s => s.performancePreset = Next(s.performancePreset));
             _onAiVision = () => Change(s => s.aiVisionMode = Next(s.aiVisionMode));
+            _onModel = () => Change(s => s.detectorModel = Next(s.detectorModel));
             _onReset = () => Settings?.ResetToDefaults();
             _onHand = v => Change(s => s.handTrackingEnabled = v);
             _onMotion = v => Change(s => s.reduceMotion = v);
@@ -50,6 +53,7 @@ namespace RealityForge.UI
             _close.onClick.AddListener(_onClose);
             _preset.onClick.AddListener(_onPreset);
             _aiVision.onClick.AddListener(_onAiVision);
+            _model.onClick.AddListener(_onModel);
             _reset.onClick.AddListener(_onReset);
             _handTracking.onValueChanged.AddListener(_onHand);
             _reduceMotion.onValueChanged.AddListener(_onMotion);
@@ -70,6 +74,7 @@ namespace RealityForge.UI
             _close.onClick.RemoveListener(_onClose);
             _preset.onClick.RemoveListener(_onPreset);
             _aiVision.onClick.RemoveListener(_onAiVision);
+            _model.onClick.RemoveListener(_onModel);
             _reset.onClick.RemoveListener(_onReset);
             _handTracking.onValueChanged.RemoveListener(_onHand);
             _reduceMotion.onValueChanged.RemoveListener(_onMotion);
@@ -91,6 +96,7 @@ namespace RealityForge.UI
             _refreshing = true;
             _presetLabel.text = "Performance: " + Label(s.performancePreset);
             _aiVisionLabel.text = "AI Vision: " + Label(s.aiVisionMode);
+            _modelLabel.text = "Detector model: " + s.detectorModel;
             _handTracking.isOn = s.handTrackingEnabled;
             _reduceMotion.isOn = s.reduceMotion;
             _highContrast.isOn = s.highContrast;
