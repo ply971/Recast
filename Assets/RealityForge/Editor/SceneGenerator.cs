@@ -134,19 +134,29 @@ namespace RealityForge.Editor
         static void BuildDebugOverlay()
         {
             var canvas = UiBuilder.CreateCanvas("DebugOverlayCanvas", 90);
-            var panel = UiBuilder.Box(canvas.transform, "DebugPanel", new Vector2(760f, 250f), new Color(0f, 0f, 0f, 0.62f));
-            Anchor(panel, new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(760f, 250f));
+            var panel = UiBuilder.Box(canvas.transform, "DebugPanel", new Vector2(760f, 330f), new Color(0f, 0f, 0f, 0.62f));
+            Anchor(panel, new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(760f, 330f));
             var text = UiBuilder.Label(panel, "DebugText", "", 28, TextAnchor.UpperLeft);
             var rt = text.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(16f, 10f);
+            rt.offsetMin = new Vector2(16f, 84f);
             rt.offsetMax = new Vector2(-16f, -10f);
+
+            // Two switches to correct a mirrored camera mapping while looking at the phone (device test D22).
+            var flipX = UiBuilder.Button(panel, "FlipX", "Flip X: off", 60f, UiBuilder.AccentDark, 26);
+            Anchor((RectTransform)flipX.transform, new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(240f, 60f));
+            var flipY = UiBuilder.Button(panel, "FlipY", "Flip Y: off", 60f, UiBuilder.AccentDark, 26);
+            Anchor((RectTransform)flipY.transform, new Vector2(0f, 0f), new Vector2(272f, 12f), new Vector2(240f, 60f));
 
             var view = new GameObject("DebugOverlayHolder").AddComponent<DebugOverlayView>();
             view.transform.SetParent(canvas.transform, false);
             Set(view, "_root", panel.gameObject);
             Set(view, "_text", text);
+            Set(view, "_flipX", flipX);
+            Set(view, "_flipY", flipY);
+            Set(view, "_flipXLabel", flipX.GetComponentInChildren<Text>());
+            Set(view, "_flipYLabel", flipY.GetComponentInChildren<Text>());
             panel.gameObject.SetActive(false);
         }
 

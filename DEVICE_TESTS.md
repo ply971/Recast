@@ -277,7 +277,9 @@ Sprint 2. Task S2-T05. Needs a build with the models installed.
 4. Move an object. The outline should follow it without jumping to another place.
 5. Switch to **Full**. Check the 3D cubes appear near the objects, and that the distance and the depth word (good, ok, low, plane only) make sense.
 
-**Pass:** outlines line up with objects in both landscape directions, moving objects keep their ID, state words and markers are readable without relying on colour, and Full mode shows a cube near each confirmed object.
+**If the outlines are mirrored or upside down:** Settings, turn **Debug overlay** on. Two buttons appear in the overlay panel, **Flip X** and **Flip Y**. Tap them until the outlines sit on the objects, in both landscape directions. Tell the agent which combination fixed it for each direction and it will make that the default. This is a known risk: the exact orientation of the camera image on the phone could not be checked without the phone.
+
+**Pass:** outlines line up with objects in both landscape directions (with the flips at their defaults, or with a recorded combination that fixes it), moving objects keep their ID, state words and markers are readable without relying on colour, and Full mode shows a cube near each confirmed object.
 
 ## D21 Inference soak
 

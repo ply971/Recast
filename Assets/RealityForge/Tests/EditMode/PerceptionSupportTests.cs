@@ -114,6 +114,84 @@ namespace RealityForge.Tests.EditMode
         {
             Assert.Throws<ArgumentNullException>(() => new DeviceViewProjector(null));
         }
+
+        /// <summary>Viewport to image UV for a screen rotated a quarter turn: (u, v) becomes (v, 1 - u).</summary>
+        static Matrix4x4 Rotated90()
+        {
+            var m = Matrix4x4.identity;
+            m.m00 = 0f; m.m01 = 1f; m.m03 = 0f;
+            m.m10 = -1f; m.m11 = 0f; m.m13 = 1f;
+            return m;
+        }
+
+        [Test]
+        public void EitherMatrixConventionGivesTheSameMapping()
+        {
+            foreach (var display in new[] { Matrix4x4.identity, Rotated180(), MirroredY(), Rotated90() })
+            {
+                var asColumns = new DeviceViewProjector(_poses);
+                var asRows = new DeviceViewProjector(_poses);
+                asColumns.SetMatrices(display, Projection());
+                asRows.SetMatrices(display.transpose, Projection());
+
+                foreach (var uv in new[] { new Vector2(0.2f, 0.7f), new Vector2(0.9f, 0.1f), new Vector2(0.5f, 0.5f) })
+                {
+                    Assert.That(asColumns.TryImageUvToViewport(uv, out var a), Is.True);
+                    Assert.That(asRows.TryImageUvToViewport(uv, out var b), Is.True, "transposed input must still be accepted");
+                    Assert.That(Vector2.Distance(a, b), Is.LessThan(1e-4f), $"uv {uv}");
+                }
+            }
+        }
+
+        [Test]
+        public void AQuarterTurnMapsImagePointsToTheRotatedScreen()
+        {
+            _device.SetMatrices(Rotated90(), Projection());
+            // Viewport (u, v) -> image (v, 1 - u), so image (0.25, 0.9) came from viewport (0.1, 0.25).
+            Assert.That(_device.TryImageUvToViewport(new Vector2(0.25f, 0.9f), out var vp), Is.True);
+            Assert.That(vp.x, Is.EqualTo(0.1f).Within(1e-4f));
+            Assert.That(vp.y, Is.EqualTo(0.25f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ADisplayMatrixThatIsNotAScreenToImageTransformIsRejected()
+        {
+            var scaled = Matrix4x4.Scale(new Vector3(2f, 2f, 1f));
+            _device.SetMatrices(scaled, Projection());
+            Assert.That(_device.TryImageUvToViewport(Vector2.zero, out _), Is.False);
+        }
+
+        [Test]
+        public void TheDebugFlipsMirrorTheImagePointBeforeMapping()
+        {
+            _device.SetMatrices(Matrix4x4.identity, Projection());
+            _device.FlipX = true;
+            _device.TryImageUvToViewport(new Vector2(0.2f, 0.7f), out var flippedX);
+            Assert.That(flippedX.x, Is.EqualTo(0.8f).Within(1e-5f));
+            Assert.That(flippedX.y, Is.EqualTo(0.7f).Within(1e-5f));
+
+            _device.FlipX = false;
+            _device.FlipY = true;
+            _device.TryImageUvToViewport(new Vector2(0.2f, 0.7f), out var flippedY);
+            Assert.That(flippedY.x, Is.EqualTo(0.2f).Within(1e-5f));
+            Assert.That(flippedY.y, Is.EqualTo(0.3f).Within(1e-5f));
+
+            // Rays follow the same flip, so overlays and 3D placement never disagree.
+            _device.FlipX = true;
+            _device.FlipY = false;
+            _device.TryImageUvToRay(new Vector2(0.75f, 0.5f), 0.0, out var mirrored, out _);
+            _device.FlipX = false;
+            _device.TryImageUvToRay(new Vector2(0.25f, 0.5f), 0.0, out var direct, out _);
+            Assert.That(Vector3.Angle(mirrored.direction, direct.direction), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void SettingsCarryTheDebugFlipsAndTheyDefaultToOff()
+        {
+            var s = new AppSettings();
+            Assert.That(s.debugFlipImageX, Is.False);
+            Assert.That(s.debugFlipImageY, Is.False);
+        }
     }
 
     public class TrackStyleTests
