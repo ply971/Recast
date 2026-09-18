@@ -105,6 +105,10 @@ namespace RealityForge.Tests.PlayMode
                     Assert.That(AppRoot.LiveInstanceCount, Is.EqualTo(1), label + ": one app root");
                     Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, Is.EqualTo(1), label + ": one camera");
                     Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, Is.EqualTo(1), label + ": one audio listener");
+                    Assert.That(Services.Current.TryGet<ISessionProvider>(out _), Is.True, label + ": session provider registered");
+                    Assert.That(Services.Current.TryGet<IPlaneProvider>(out _), Is.True, label + ": plane provider registered");
+                    Assert.That(Services.Current.TryGet<ICameraPermission>(out _), Is.True, label + ": permission provider registered");
+                    Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)[0].CompareTag("MainCamera"), Is.True, label + ": AR camera is the main camera");
 
                     Assert.That(_flow.Pause(), Is.True, label + ": pause");
                     Assert.That(_flow.RequestReturnToMenu(), Is.True, label + ": request return");
@@ -113,11 +117,31 @@ namespace RealityForge.Tests.PlayMode
                     yield return null;
 
                     Assert.That(_flow.State, Is.EqualTo(AppState.MainMenu), label);
+                    Assert.That(Services.Current.TryGet<ISessionProvider>(out _), Is.False, label + ": session provider unregistered");
+                    Assert.That(Services.Current.TryGet<IPlaneProvider>(out _), Is.False, label + ": plane provider unregistered");
+                    Assert.That(Services.Current.TryGet<ICameraPermission>(out _), Is.False, label + ": permission provider unregistered");
                     Assert.That(_flow.SubscriberCount, Is.EqualTo(flowBaseline), label + ": flow subscribers");
                     Assert.That(_settings.SubscriberCount, Is.EqualTo(settingsBaseline), label + ": settings subscribers");
                     Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, Is.EqualTo(cameraBaseline), label + ": cameras");
                 }
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ModeShellStartsArAndFallsBackCleanlyWithoutArSupport()
+        {
+            Assert.That(_flow.SelectMode(GameMode.FreeBuilder), Is.True);
+            yield return WaitFor(() => _flow.State == AppState.ModePlaying, "playing");
+
+            Assert.That(Services.Current.TryGet<ISessionProvider>(out var session), Is.True);
+            // The editor has no AR device, so the session ends up unsupported and the shell shows its own screen.
+            yield return WaitFor(() => session.Status == SessionStatus.Unsupported || session.Status == SessionStatus.Failed, "unsupported status");
+
+            var blocking = GameObject.Find("ArBlockingOverlay");
+            Assert.That(blocking, Is.Not.Null, "blocking overlay exists");
+            yield return WaitFor(() => GameObject.Find("ArBlockingOverlay") != null, "overlay lookup");
+            var overlay = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(overlay.Length, Is.GreaterThan(0));
         }
 
         [UnityTest]

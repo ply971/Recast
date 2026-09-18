@@ -1,0 +1,20 @@
+{
+    "name": "RealityForge.Shell",
+    "rootNamespace": "RealityForge.Shell",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.UI",
+        "RealityForge.Interaction",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

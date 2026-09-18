@@ -1,14 +1,23 @@
+using System;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.XR.ARCore;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.Management;
 
 namespace RealityForge.Editor
 {
     /// <summary>
-    /// Deterministic project configuration. The scene and player settings are generated here so the
-    /// project can be rebuilt without manual editor work (CODING_STANDARDS.md section 1).
-    /// Run from the editor menu or in batch mode:
-    /// Unity -batchmode -quit -projectPath . -executeMethod RealityForge.Editor.ProjectSetup.ApplyAndroidSettings
+    /// Deterministic project configuration. Player settings, the URP pipeline, the ARCore loader and the ARCore
+    /// requirement are all applied from code, so the project can be rebuilt without manual editor work
+    /// (CODING_STANDARDS.md section 1). Run from the editor menu or in batch mode:
+    /// Unity -batchmode -quit -projectPath . -executeMethod RealityForge.Editor.ProjectSetup.ApplyAndroidSettingsBatch
     /// </summary>
     public static class ProjectSetup
     {
@@ -16,12 +25,43 @@ namespace RealityForge.Editor
         public const string ProductName = "RealityForge AR";
         public const string AndroidPackageId = "com.realityforge.ar";
 
+        const string SettingsDir = "Assets/RealityForge/Settings";
+        const string RendererPath = SettingsDir + "/RealityForgeRenderer.asset";
+        const string PipelinePath = SettingsDir + "/RealityForgePipeline.asset";
+        const string XrSettingsPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
+        const string ArCoreLoaderType = "UnityEngine.XR.ARCore.ARCoreLoader";
+
         // ARCore requires API 24 or higher. 26 (Android 8.0) keeps a safe margin.
         // The reference phone is a Galaxy A73 5G, which ships with Android 12 or newer.
         const AndroidSdkVersions MinAndroidSdk = AndroidSdkVersions.AndroidApiLevel26;
 
         [MenuItem("RealityForge/Setup/Apply Android Settings")]
         public static void ApplyAndroidSettings()
+        {
+            ApplyPlayerSettings();
+            ApplyUrp();
+            ApplyXrLoader();
+            ApplyArCoreSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RealityForge] Android project settings applied.");
+        }
+
+        /// <summary>Batch entry point. Exits with a non-zero code on failure so CI can fail the job.</summary>
+        public static void ApplyAndroidSettingsBatch()
+        {
+            try
+            {
+                ApplyAndroidSettings();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[RealityForge] Setup failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        static void ApplyPlayerSettings()
         {
             PlayerSettings.companyName = CompanyName;
             PlayerSettings.productName = ProductName;
@@ -38,24 +78,112 @@ namespace RealityForge.Editor
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-
-            AssetDatabase.SaveAssets();
-            Debug.Log("[RealityForge] Android player settings applied.");
         }
 
-        /// <summary>Batch entry point. Exits with a non-zero code on failure so CI can fail the job.</summary>
-        public static void ApplyAndroidSettingsBatch()
+        // ---- Universal Render Pipeline with the AR background feature ----
+
+        static void ApplyUrp()
         {
-            try
+            Directory.CreateDirectory(SettingsDir);
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (renderer == null)
             {
-                ApplyAndroidSettings();
-                EditorApplication.Exit(0);
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, RendererPath);
             }
-            catch (System.Exception e)
+
+            EnsureArBackgroundFeature(renderer);
+
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
+            if (pipeline == null)
             {
-                Debug.LogError("[RealityForge] Setup failed: " + e);
-                EditorApplication.Exit(1);
+                pipeline = UniversalRenderPipelineAsset.Create(renderer);
+                AssetDatabase.CreateAsset(pipeline, PipelinePath);
             }
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            var original = QualitySettings.GetQualityLevel();
+            for (var i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+
+            QualitySettings.SetQualityLevel(original, false);
+            EditorUtility.SetDirty(pipeline);
+        }
+
+        static void EnsureArBackgroundFeature(UniversalRendererData renderer)
+        {
+            foreach (var f in renderer.rendererFeatures)
+                if (f is ARBackgroundRendererFeature) return;
+
+            var feature = ScriptableObject.CreateInstance<ARBackgroundRendererFeature>();
+            feature.name = "AR Background Renderer Feature";
+            AssetDatabase.AddObjectToAsset(feature, renderer);
+            AssetDatabase.SaveAssets();
+
+            var so = new SerializedObject(renderer);
+            var features = so.FindProperty("m_RendererFeatures");
+            features.arraySize++;
+            features.GetArrayElementAtIndex(features.arraySize - 1).objectReferenceValue = feature;
+
+            var map = so.FindProperty("m_RendererFeatureMap");
+            map.arraySize++;
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long localId);
+            map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId;
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
+        }
+
+        // ---- XR Plug-in Management: ARCore loader for Android ----
+
+        static void ApplyXrLoader()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(XrSettingsPath));
+
+            EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget perBuild);
+            if (perBuild == null)
+            {
+                perBuild = AssetDatabase.LoadAssetAtPath<XRGeneralSettingsPerBuildTarget>(XrSettingsPath);
+                if (perBuild == null)
+                {
+                    perBuild = ScriptableObject.CreateInstance<XRGeneralSettingsPerBuildTarget>();
+                    AssetDatabase.CreateAsset(perBuild, XrSettingsPath);
+                }
+
+                EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, perBuild, true);
+            }
+
+            const BuildTargetGroup group = BuildTargetGroup.Android;
+            if (!perBuild.HasSettingsForBuildTarget(group)) perBuild.CreateDefaultSettingsForBuildTarget(group);
+            if (!perBuild.HasManagerSettingsForBuildTarget(group)) perBuild.CreateDefaultManagerSettingsForBuildTarget(group);
+
+            var general = perBuild.SettingsForBuildTarget(group);
+            general.InitManagerOnStart = true;
+            var manager = perBuild.ManagerSettingsForBuildTarget(group);
+
+            if (!XRPackageMetadataStore.IsLoaderAssigned(ArCoreLoaderType, group))
+            {
+                if (!XRPackageMetadataStore.AssignLoader(manager, ArCoreLoaderType, group))
+                    throw new InvalidOperationException("Could not assign the ARCore loader for Android.");
+            }
+
+            EditorUtility.SetDirty(perBuild);
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(manager);
+        }
+
+        // ---- ARCore: optional, so unsupported phones can install and show our own screen ----
+
+        static void ApplyArCoreSettings()
+        {
+            var settings = ARCoreSettings.GetOrCreateSettings();
+            settings.requirement = ARCoreSettings.Requirement.Optional;
+            settings.depth = ARCoreSettings.Requirement.Optional;
+            EditorUtility.SetDirty(settings);
         }
     }
 }

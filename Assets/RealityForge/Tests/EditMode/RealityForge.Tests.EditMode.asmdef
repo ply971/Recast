@@ -12,6 +12,7 @@
         "RealityForge.Debugging",
         "RealityForge.UI",
         "RealityForge.Audio",
+        "RealityForge.Shell",
         "RealityForge.Gameplay.Builder",
         "RealityForge.Gameplay.TinyWorld",
         "RealityForge.Gameplay.Defense",

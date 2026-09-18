@@ -12,13 +12,22 @@
         "RealityForge.Debugging",
         "RealityForge.UI",
         "RealityForge.Audio",
+        "RealityForge.Shell",
         "RealityForge.Gameplay.Builder",
         "RealityForge.Gameplay.TinyWorld",
         "RealityForge.Gameplay.Defense",
         "RealityForge.Gameplay.Puzzle",
         "RealityForge.Bootstrap",
         "Unity.InputSystem",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
+        "Unity.XR.ARCore.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
