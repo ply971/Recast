@@ -1,0 +1,17 @@
+{
+    "name": "RealityForge.PhysicsProxies",
+    "rootNamespace": "RealityForge.PhysicsProxies",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.WorldModel"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

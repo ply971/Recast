@@ -1,0 +1,32 @@
+{
+    "name": "RealityForge.Editor",
+    "rootNamespace": "RealityForge.Editor",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.AR",
+        "RealityForge.Perception",
+        "RealityForge.WorldModel",
+        "RealityForge.PhysicsProxies",
+        "RealityForge.Navigation",
+        "RealityForge.Interaction",
+        "RealityForge.Debugging",
+        "RealityForge.UI",
+        "RealityForge.Audio",
+        "RealityForge.Gameplay.Builder",
+        "RealityForge.Gameplay.TinyWorld",
+        "RealityForge.Gameplay.Defense",
+        "RealityForge.Gameplay.Puzzle",
+        "RealityForge.Bootstrap"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

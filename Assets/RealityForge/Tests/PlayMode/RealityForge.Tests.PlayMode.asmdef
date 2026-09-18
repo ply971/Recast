@@ -1,0 +1,36 @@
+{
+    "name": "RealityForge.Tests.PlayMode",
+    "rootNamespace": "RealityForge.Tests.PlayMode",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.AR",
+        "RealityForge.Perception",
+        "RealityForge.WorldModel",
+        "RealityForge.PhysicsProxies",
+        "RealityForge.Navigation",
+        "RealityForge.Interaction",
+        "RealityForge.Debugging",
+        "RealityForge.UI",
+        "RealityForge.Audio",
+        "RealityForge.Gameplay.Builder",
+        "RealityForge.Gameplay.TinyWorld",
+        "RealityForge.Gameplay.Defense",
+        "RealityForge.Gameplay.Puzzle",
+        "RealityForge.Bootstrap",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
