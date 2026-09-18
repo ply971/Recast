@@ -18,6 +18,7 @@
         "RealityForge.Gameplay.Defense",
         "RealityForge.Gameplay.Puzzle",
         "RealityForge.Bootstrap",
+        "Unity.InferenceEngine",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -30,6 +30,15 @@ namespace RealityForge.Core
         public int Width;
         public int Height;
 
+        /// <summary>
+        /// Size of the picture inside the square Image, placed at the top left with grey padding to the right and below.
+        /// Zero means the picture fills the whole image (it was stretched). Keeping the aspect ratio scores better:
+        /// the same photo gave 0.75 letterboxed and 0.57 stretched on YOLOX-Nano.
+        /// </summary>
+        public int ContentWidth;
+
+        public int ContentHeight;
+
         /// <summary>RGBA32 image already scaled to the model input size. Owned by the frame source and reused, so read it during TrySubmit only.</summary>
         public Texture Image;
     }

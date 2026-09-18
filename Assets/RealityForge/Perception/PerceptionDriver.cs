@@ -42,6 +42,9 @@ namespace RealityForge.Perception
         PoseHistory _simPoses;
         int _fusionMs;
         double _nextFusion;
+        double _nextPerfLog;
+        ClassMap _classes;
+        DetectorModel _model;
         bool _registered;
         bool _ownsProjector;
 
@@ -74,6 +77,7 @@ namespace RealityForge.Perception
                 services.Register(_demand);
             }
 
+            _classes = ClassMap.LoadFromResources();
             _tracker = new ObjectTracker();
             _store = new ObservationStore();
             _tracker.Changed += OnTrackChanged;
@@ -136,7 +140,20 @@ namespace RealityForge.Perception
 
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
+
+            // The player can switch models in Settings. Restart perception on the other one.
+            if (_mode == Mode.Device && _settings != null && _settings.Current.detectorModel != _model)
+            {
+                Restart();
+                return;
+            }
+
             _pipeline.Tick(now);
+            if (now >= _nextPerfLog && _pipeline.State == PerceptionState.Running)
+            {
+                _nextPerfLog = now + 10.0;
+                LogPerformance(preset);
+            }
 
             if (_pipeline.State == PerceptionState.Running && now >= _nextFusion)
             {
@@ -158,7 +175,8 @@ namespace RealityForge.Perception
             if (_session.Status == SessionStatus.Tracking && Services.Current.TryGet(out _frames) && Services.Current.TryGet(out _projector))
             {
                 Services.Current.TryGet(out _depth);
-                _detector = DetectorFactory.CreateForDevice();
+                _model = _settings != null ? _settings.Current.detectorModel : DetectorModel.Nano;
+                _detector = DetectorFactory.CreateForDevice(_classes, _model);
                 Build(Mode.Device);
                 return;
             }
@@ -194,6 +212,31 @@ namespace RealityForge.Perception
             services.Unregister<IViewProjector>();
             services.Register(_projector);
             _ownsProjector = true;
+        }
+
+        void Restart()
+        {
+            _detector?.Dispose();
+            _detector = null;
+            _pipeline = null;
+            _fusion = null;
+            _tracker.Reset();
+            _store.Clear();
+            _mode = Mode.Waiting;
+        }
+
+        void LogPerformance(PerformancePreset preset)
+        {
+            // One line every ten seconds. The exported log is the record of an on-device benchmark run.
+            var inference = _counters != null ? _counters.Average(_counters.Register("inference_ms")) : 0f;
+            var latency = _counters != null ? _counters.Average(_counters.Register("detect_latency_ms")) : 0f;
+            var fusion = _counters != null ? _counters.Average(_fusionMs) : 0f;
+            var frame = _counters != null ? _counters.Average(_counters.FrameMs) : 0f;
+            Log.Info(LogCategory.ML,
+                "perf model=" + _pipeline.ModelName + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
+                + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
+                + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
+                + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost);
         }
 
         void Fuse(double now)

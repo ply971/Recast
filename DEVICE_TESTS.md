@@ -4,7 +4,7 @@ You are the only reliable hardware gate. Agents cannot verify camera alignment, 
 
 ## Test IDs
 
-D01 to D08 are the named scenarios from the source plan. D09 to D21 are additional tests this pack derives from the device verification lines inside the task descriptions. The source also uses task-style IDs. Mapping:
+D01 to D08 are the named scenarios from the source plan. D09 to D22 are additional tests this pack derives from the device verification lines inside the task descriptions. The source also uses task-style IDs. Mapping:
 
 | Source ID | This pack |
 |-----------|-----------|
@@ -266,6 +266,18 @@ Sprint 3. Task S3-T05.
 3. Hide your hand, move fast, and dim the room so tracking fails.
 
 **Pass:** every interaction works with touch. Hand failure automatically falls back to touch and never blocks play. Hand debug visualization is clear.
+
+## D22 AI Vision alignment
+
+Sprint 2. Task S2-T05. Needs a build with the models installed.
+
+1. Settings, AI Vision **Labels + IDs**. Put a bottle, a cup and a book on the desk. Enter Free Builder and scan.
+2. Check the outlines sit on the objects, not beside them.
+3. Rotate the phone to the other landscape direction. Check again.
+4. Move an object. The outline should follow it without jumping to another place.
+5. Switch to **Full**. Check the 3D cubes appear near the objects, and that the distance and the depth word (good, ok, low, plane only) make sense.
+
+**Pass:** outlines line up with objects in both landscape directions, moving objects keep their ID, state words and markers are readable without relying on colour, and Full mode shows a cube near each confirmed object.
 
 ## D21 Inference soak
 

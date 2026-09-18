@@ -19,6 +19,13 @@ namespace RealityForge.Core
         Full,
     }
 
+    /// <summary>Which bundled detector to use. Chosen from an on-device benchmark (Docs/MODEL_BENCHMARK.md).</summary>
+    public enum DetectorModel
+    {
+        Nano,
+        Tiny,
+    }
+
     public enum DepthOcclusionMode
     {
         Auto,
@@ -40,6 +47,7 @@ namespace RealityForge.Core
         public PerformancePreset performancePreset = PerformancePreset.Balanced;
         public float mlConfidenceThreshold = 0.5f;
         public AiVisionMode aiVisionMode = AiVisionMode.Off;
+        public DetectorModel detectorModel = DetectorModel.Nano;
         public bool debugOverlayEnabled;
         public DepthOcclusionMode depthOcclusion = DepthOcclusionMode.Auto;
         public bool handTrackingEnabled;
@@ -65,6 +73,7 @@ namespace RealityForge.Core
             if (!Enum.IsDefined(typeof(PerformancePreset), performancePreset)) performancePreset = PerformancePreset.Balanced;
             if (!Enum.IsDefined(typeof(AiVisionMode), aiVisionMode)) aiVisionMode = AiVisionMode.Off;
             if (!Enum.IsDefined(typeof(DepthOcclusionMode), depthOcclusion)) depthOcclusion = DepthOcclusionMode.Auto;
+            if (!Enum.IsDefined(typeof(DetectorModel), detectorModel)) detectorModel = DetectorModel.Nano;
             mlConfidenceThreshold = Clamp01(mlConfidenceThreshold, 0.5f);
             masterVolume = Clamp01(masterVolume, 1f);
             sfxVolume = Clamp01(sfxVolume, 1f);

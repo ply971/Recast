@@ -312,12 +312,12 @@ MonoBehaviour:
       m_Name: Position
       m_Type: 0
       m_ExpectedControlType: Vector3
-      m_Id: 4287dbdc-3ffd-4360-a9b8-6d065821ae85
+      m_Id: 0500deea-3c56-4b81-8830-19336327d291
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: 662170d7-2d39-4977-9d25-9abc62d581a2
+        m_Id: e0aba1cd-29a9-4ee8-b31d-31b18b697655
         m_Path: <XRHMD>/centerEyePosition
         m_Interactions: 
         m_Processors: 
@@ -325,7 +325,7 @@ MonoBehaviour:
         m_Action: Position
         m_Flags: 0
       - m_Name: 
-        m_Id: e57e1c08-3d78-4f28-8eb7-3d1069c32c89
+        m_Id: c74132fe-b096-45a0-805b-627df14d3d6e
         m_Path: <HandheldARInputDevice>/devicePosition
         m_Interactions: 
         m_Processors: 
@@ -341,12 +341,12 @@ MonoBehaviour:
       m_Name: Rotation
       m_Type: 0
       m_ExpectedControlType: Quaternion
-      m_Id: 17171246-aae6-4057-8b7c-fa8857e3fe20
+      m_Id: a041a244-4c6e-40ad-bb93-af05652bdb26
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: 1d8ff14b-d266-479d-a554-7946e895bbcc
+        m_Id: 578f8184-b595-4505-953b-aa8380437ebd
         m_Path: <XRHMD>/centerEyeRotation
         m_Interactions: 
         m_Processors: 
@@ -354,7 +354,7 @@ MonoBehaviour:
         m_Action: Rotation
         m_Flags: 0
       - m_Name: 
-        m_Id: 3f75b727-c45d-4338-aa6d-f6e4bfc4e3ba
+        m_Id: 33352bc3-bb20-474b-b483-b85991babd97
         m_Path: <HandheldARInputDevice>/deviceRotation
         m_Interactions: 
         m_Processors: 
@@ -370,7 +370,7 @@ MonoBehaviour:
       m_Name: Tracking State
       m_Type: 0
       m_ExpectedControlType: Integer
-      m_Id: a3cb9073-60b2-4a74-88a1-181ba183c2fe
+      m_Id: 228c7067-35d9-4f6e-aee0-2b57d75d53f2
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings: []
@@ -381,7 +381,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: 34125fcd-d4a1-4253-8f88-eb149b7d4e1a
+    m_Id: 0dd0cc11-ff3e-4d96-878d-2f0ea19eaf71
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -391,7 +391,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: 9c703e80-b21b-43a1-9b6d-93e09408322a
+    m_Id: f705d134-6550-4b79-a5db-579a473a57ef
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -541,7 +541,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationFrameSource
   _camera: {fileID: 404018364847429555}
-  _inputSize: 320
+  _inputSize: 416
 --- !u!114 &259318374213797488
 MonoBehaviour:
   m_ObjectHideFlags: 0

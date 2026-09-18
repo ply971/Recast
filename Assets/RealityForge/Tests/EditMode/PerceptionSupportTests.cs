@@ -230,7 +230,6 @@ namespace RealityForge.Tests.EditMode
             Assert.That(d.FailureMessage, Is.EqualTo("nope"));
             Assert.That(d.TrySubmit(default), Is.False);
             Assert.That(d.TryCollect(new List<ObjectObservation2D>(), out _), Is.False);
-            Assert.That(DetectorFactory.CreateForDevice().State, Is.EqualTo(DetectorState.Failed));
         }
     }
 }

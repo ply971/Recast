@@ -61,3 +61,10 @@ Docs/TestResults/
 # Python tooling
 /MLTools/models/
 .pytest_cache/
+
+# Model weights are installed by Tools/install-models.ps1, never committed
+/Assets/RealityForge/Perception/Resources/Models/
+/Assets/RealityForge/Perception/Resources/Models.meta
+
+# Local model evaluation photos
+/MLTools/data/

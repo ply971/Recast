@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using RealityForge.Core;
+using Unity.InferenceEngine;
+using UnityEngine;
 
 namespace RealityForge.Perception
 {
@@ -38,14 +40,24 @@ namespace RealityForge.Perception
     }
 
     /// <summary>
-    /// Creates the detector for a real camera. No model is bundled yet: choosing the runtime and model is a
-    /// human decision made from an on-device benchmark (Docs/PROJECT_DECISIONS.md), so this reports why.
-    /// Replace the body once the decision is recorded.
+    /// Creates the detector for a real camera. Model files are not in git. They are downloaded with hash checks and
+    /// copied into a gitignored Resources folder by Tools/install-models.ps1. A build without them still runs:
+    /// it reports that no model is installed and detection stays off.
     /// </summary>
     public static class DetectorFactory
     {
         public const string NoModelMessage = "No detection model is installed in this build.";
 
-        public static IObjectDetector CreateForDevice() => new FailedDetector(NoModelMessage);
+        public static string ResourceNameFor(DetectorModel model) => "Models/" + (model == DetectorModel.Tiny ? "yolox_tiny" : "yolox_nano");
+
+        public static IObjectDetector CreateForDevice(ClassMap classes, DetectorModel model)
+        {
+            var resource = ResourceNameFor(model);
+            var name = resource.Substring("Models/".Length);
+            var asset = Resources.Load<ModelAsset>(resource);
+            if (asset == null)
+                return new FailedDetector(NoModelMessage + " Missing " + name + ". Run Tools/install-models.ps1 and rebuild.", name);
+            return new InferenceEngineDetector(asset, name, classes);
+        }
     }
 }

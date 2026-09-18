@@ -5,6 +5,7 @@
 .EXAMPLE
   ./Tools/run-unity.ps1 -Tests EditMode
   ./Tools/run-unity.ps1 -Tests PlayMode
+  ./Tools/run-unity.ps1 -Tests EditMode -WithGraphics   (real-model tests need a GPU)
   ./Tools/run-unity.ps1 -Method RealityForge.Editor.SceneGenerator.GenerateScenesBatch
   ./Tools/run-unity.ps1 -Method RealityForge.Editor.BuildScript.BuildDevelopmentApkBatch -BuildTarget Android
 
@@ -17,7 +18,8 @@ param(
   [string] $BuildTarget = "",
   [string] $UnityPath = "D:\Unity\Editors\6000.3.24f1\Editor\Unity.exe",
   [string] $LogDir = "D:\Unity\work",
-  [int] $TimeoutSeconds = 1500
+  [int] $TimeoutSeconds = 1500,
+  [switch] $WithGraphics
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,7 +29,9 @@ $label = if ($Tests) { $Tests.ToLower() } else { "method" }
 $log = Join-Path $LogDir "run-$label.log"
 $results = Join-Path $repo "Docs\TestResults\$label.xml"
 
-$argsList = @("-batchmode", "-nographics", "-projectPath", "`"$repo`"", "-logFile", "`"$log`"")
+# Tests that convert textures for the ML model need a real graphics device, so -WithGraphics leaves -nographics out.
+$argsList = @("-batchmode", "-projectPath", "`"$repo`"", "-logFile", "`"$log`"")
+if (-not $WithGraphics) { $argsList += "-nographics" }
 if ($BuildTarget) { $argsList += @("-buildTarget", $BuildTarget) }
 if ($Tests) {
   New-Item -ItemType Directory -Force (Split-Path $results) | Out-Null

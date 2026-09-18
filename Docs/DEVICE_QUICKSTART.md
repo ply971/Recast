@@ -25,6 +25,16 @@ If `adb` is not found in a new terminal, use the full path:
 "%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools\adb.exe" devices
 ```
 
+## Detection models
+
+Sprint 2 builds need the detection models inside the APK. They are not stored in git. Once per checkout, run:
+
+```
+./Tools/install-models.ps1
+```
+
+then build. The script downloads YOLOX-Nano and YOLOX-Tiny with hash checks and copies them into a gitignored folder that the build bundles. Without them the app still runs, and AI Vision reports "No detection model is installed".
+
 ## Get a build
 
 Development APKs are built by `RealityForge > Build > Development Android APK` in the Unity editor, or from the command line (see the README "Build and test" section). The file lands in:
