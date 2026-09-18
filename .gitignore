@@ -46,3 +46,7 @@ venv/
 # Local tool state
 .claude/settings.local.json
 Docs/TestResults/
+
+# Generated at build time (S1-T02)
+/Assets/RealityForge/Generated/
+/Assets/RealityForge/Generated.meta

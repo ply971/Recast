@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UNITY_VERSION: 6000.3.24f1
+
+jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python Tools/check_format.py
+
+  mltools:
+    name: MLTools tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python tests when they exist
+        run: |
+          if [ -d MLTools/tests ] && [ -n "$(find MLTools/tests -name 'test_*.py' | head -1)" ]; then
+            pip install pytest
+            if [ -f MLTools/requirements.txt ]; then pip install -r MLTools/requirements.txt; fi
+            pytest MLTools/tests -q
+          else
+            echo "No MLTools tests yet. Skipping."
+          fi
+
+  unity-editmode:
+    name: Unity compile and EditMode tests
+    runs-on: ubuntu-latest
+    # Needs the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD repository secrets. See Docs/CI.md.
+    # Fork PRs cannot read secrets, so this job is skipped there and the format job still runs.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-${{ env.UNITY_VERSION }}-
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: EditMode test results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editmode-results
+          path: artifacts
