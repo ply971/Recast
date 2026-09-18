@@ -82,6 +82,7 @@ $UNITY = "D:\Unity\Editors\6000.3.24f1\Editor\Unity.exe"
 - Provider interfaces and data contracts live in `Core`, so game code never needs to reference `AR` or `Perception`.
 - Only `AR` may reference AR Foundation. `WorldModel` depends on `Core` only. Gameplay assemblies never reference `AR`, `Perception` or `Bootstrap`.
 - `Bootstrap` is the composition root. It references everything and wires implementations to interfaces. It is an addition to the source layout, needed to keep the dependency direction clean.
+- `Shell` holds the Sprint 1 AR experience shared by all four modes: camera permission, session start, coaching text, marker placement. It depends on the provider interfaces in `Core` only, never on `AR`. Real gameplay replaces it mode by mode in Sprints 4 and 5.
 - The `Physics/` folder builds the assembly `RealityForge.PhysicsProxies`. A namespace named `RealityForge.Physics` would shadow `UnityEngine.Physics` in all code under `RealityForge.*`.
 
 ## Sprint map
