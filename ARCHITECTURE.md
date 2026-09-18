@@ -55,6 +55,8 @@ Assets/
     Navigation/     grid / NavMesh adapters
     Interaction/    touch + hand input abstraction
     Debugging/      AI Vision, perf HUD, logs
+    Shell/          Sprint 1 AR shell shared by all modes: permission, session start, coaching, placement
+    Bootstrap/      composition root: builds services, wires implementations to interfaces
     Gameplay/
       Builder/
       TinyWorld/
@@ -73,11 +75,13 @@ Docs/               architecture, test matrix, model cards, performance, QA
 
 ## 5. Provider interfaces (minimum surface)
 
-Exact signatures are finalized in the task that creates them. The names below are fixed.
+Provider interfaces and data contracts live in `Core`, and adapters live in the assembly that owns the platform or model dependency (`AR/`, `Perception/`, `Interaction/`). This keeps game and shell code free of references to AR Foundation and ML runtimes.
+
+Names below are fixed. Exact signatures are finalized in the task that creates them. Implemented so far (S1-T04): `ISessionProvider`, `IPlaneProvider`, `ICameraProvider`, `ICameraPermission`.
 
 | Interface | Owner task | Purpose |
 |-----------|-----------|---------|
-| `ICameraProvider`, `ISessionProvider`, `IPlaneProvider` | S1-T04 | AR camera, tracking state, planes. Games never touch AR Foundation. |
+| `ICameraProvider`, `ISessionProvider`, `IPlaneProvider`, `ICameraPermission` | S1-T04 | AR camera, tracking state, planes, camera permission. Games never touch AR Foundation. |
 | `IObjectDetector`, `IObjectSegmenter` | S2-T01 | Frame in, `ObjectObservation2D[]` out. |
 | `IObjectTracker` | S2-T03 | Detections in, `TrackedObject2D` with stable IDs out. |
 | `IDepthProvider` | S2-T04 | Depth availability, confidence, sample at image coordinate. |

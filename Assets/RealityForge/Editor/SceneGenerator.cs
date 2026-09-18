@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using RealityForge.Bootstrap;
 using RealityForge.Core;
+using RealityForge.Shell;
 using RealityForge.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -43,6 +44,8 @@ namespace RealityForge.Editor
         public static void GenerateScenes()
         {
             Directory.CreateDirectory(SceneDir);
+            ProjectSetup.ApplyAndroidSettings();
+            ArAssetBuilder.BuildAll();
             var paths = new List<string>();
 
             paths.Add(BuildBootstrap());
@@ -241,17 +244,19 @@ namespace RealityForge.Editor
         static string BuildModeShell(ModeScene m)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            AddCamera();
+            var rig = AssetDatabase.LoadAssetAtPath<GameObject>(ArAssetBuilder.RigPrefabPath);
+            PrefabUtility.InstantiatePrefab(rig);
+            var markerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArAssetBuilder.MarkerPrefabPath);
 
             var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
             var view = new GameObject("ModeHudHolder").AddComponent<ModeHudView>();
             view.transform.SetParent(canvas.transform, false);
 
-            var title = UiBuilder.Label(canvas.transform, "Title", "", 96, TextAnchor.MiddleCenter);
-            Center(title.rectTransform, new Vector2(1600f, 140f), 80f);
-            var sub = UiBuilder.Label(canvas.transform, "Subtitle", "", 52, TextAnchor.MiddleCenter);
-            sub.color = new Color(1f, 1f, 1f, 0.7f);
-            Center(sub.rectTransform, new Vector2(1600f, 90f), -30f);
+            var title = UiBuilder.Label(canvas.transform, "Title", "", 44, TextAnchor.UpperLeft);
+            Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(900f, 60f));
+            var sub = UiBuilder.Label(canvas.transform, "Subtitle", "", 30, TextAnchor.UpperLeft);
+            sub.color = new Color(1f, 1f, 1f, 0.75f);
+            Anchor(sub.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -90f), new Vector2(900f, 44f));
 
             // HUD: pause button (top right) and a debug finish button for testing the results flow.
             var hud = new GameObject("Hud", typeof(RectTransform));
@@ -261,6 +266,65 @@ namespace RealityForge.Editor
             Anchor((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(280f, 100f));
             var finish = UiBuilder.Button(hud.transform, "FinishDebug", "Finish (test)", 90f, UiBuilder.AccentDark, 34);
             Anchor((RectTransform)finish.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(320f, 90f));
+
+            // AR shell: coaching text, tracking indicator, marker buttons and the blocking screen.
+            var coachBox = UiBuilder.Box(hud.transform, "CoachingBox", new Vector2(1180f, 96f), new Color(0f, 0f, 0f, 0.55f));
+            Anchor(coachBox, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(1180f, 96f));
+            var indicator = UiBuilder.Box(coachBox, "Indicator", new Vector2(36f, 36f), Color.red);
+            indicator.anchorMin = indicator.anchorMax = indicator.pivot = new Vector2(0f, 0.5f);
+            indicator.anchoredPosition = new Vector2(28f, 0f);
+            var coaching = UiBuilder.Label(coachBox, "CoachingText", "", 38, TextAnchor.MiddleCenter);
+            var crt = coaching.rectTransform;
+            crt.anchorMin = Vector2.zero;
+            crt.anchorMax = Vector2.one;
+            crt.offsetMin = new Vector2(90f, 0f);
+            crt.offsetMax = new Vector2(-30f, 0f);
+
+            var undo = UiBuilder.Button(hud.transform, "Undo", "Undo", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)undo.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(220f, 90f));
+            var clear = UiBuilder.Button(hud.transform, "Clear", "Clear", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clear.transform, new Vector2(0f, 0f), new Vector2(280f, 40f), new Vector2(220f, 90f));
+            var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(520f, 40f), new Vector2(260f, 90f));
+
+            var blocking = UiBuilder.Stretch(canvas.transform, "ArBlockingOverlay", new Color(0.02f, 0.04f, 0.08f, 0.94f));
+            var blockPanel = UiBuilder.Box(blocking, "Panel", new Vector2(1200f, 640f), UiBuilder.Panel);
+            var blockTitle = UiBuilder.Label(blockPanel, "Title", "", 64, TextAnchor.UpperCenter);
+            TopBar(blockTitle.rectTransform, 100f);
+            var blockMessage = UiBuilder.Label(blockPanel, "Message", "", 44, TextAnchor.MiddleCenter);
+            var bmrt = blockMessage.rectTransform;
+            bmrt.anchorMin = new Vector2(0f, 0.3f);
+            bmrt.anchorMax = new Vector2(1f, 0.82f);
+            bmrt.offsetMin = new Vector2(60f, 0f);
+            bmrt.offsetMax = new Vector2(-60f, 0f);
+            var blockRow = UiBuilder.Row(blockPanel, "Buttons", 110f, 30f);
+            var brrt = (RectTransform)blockRow;
+            brrt.anchorMin = new Vector2(0f, 0f);
+            brrt.anchorMax = new Vector2(1f, 0f);
+            brrt.pivot = new Vector2(0.5f, 0f);
+            brrt.anchoredPosition = new Vector2(0f, 40f);
+            brrt.sizeDelta = new Vector2(-100f, 110f);
+            var primary = UiBuilder.Button(blockRow, "Primary", "Primary", 110f, UiBuilder.Accent);
+            var secondary = UiBuilder.Button(blockRow, "Secondary", "Secondary", 110f, UiBuilder.AccentDark);
+            blocking.gameObject.SetActive(false);
+
+            var shell = new GameObject("ArShellHolder");
+            shell.transform.SetParent(canvas.transform, false);
+            var place = shell.AddComponent<TapPlaceController>();
+            Set(place, "_markerPrefab", markerPrefab);
+            Set(place, "_undo", undo);
+            Set(place, "_clear", clear);
+            var arShell = shell.AddComponent<ArShellController>();
+            Set(arShell, "_coaching", coaching);
+            Set(arShell, "_indicator", indicator.GetComponent<Image>());
+            Set(arShell, "_blocking", blocking.gameObject);
+            Set(arShell, "_title", blockTitle);
+            Set(arShell, "_message", blockMessage);
+            Set(arShell, "_primary", primary);
+            Set(arShell, "_primaryLabel", primary.GetComponentInChildren<Text>());
+            Set(arShell, "_secondary", secondary);
+            Set(arShell, "_secondaryLabel", secondary.GetComponentInChildren<Text>());
+            Set(arShell, "_resetAr", resetAr);
 
             // Pause menu
             var pauseOverlay = UiBuilder.Stretch(canvas.transform, "PauseOverlay", UiBuilder.Dim);
