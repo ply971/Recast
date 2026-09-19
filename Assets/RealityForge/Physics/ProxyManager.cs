@@ -1,0 +1,207 @@
+using System.Collections.Generic;
+using RealityForge.Core;
+using RealityForge.WorldModel;
+using UnityEngine;
+
+namespace RealityForge.PhysicsProxies
+{
+    /// <summary>
+    /// Keeps one invisible collider proxy alive for every real object that games can interact with (S3-T02).
+    /// It reads the world through IRealityWorld, so it works the same with the camera and with a scripted mock.
+    /// Proxies come from a pool that is built once. Only active entities have a proxy, and a lost entity loses it
+    /// at once. Poses are recomputed at a limited rate and pushed to physics through kinematic moves.
+    /// </summary>
+    [DefaultExecutionOrder(80)]
+    public sealed class ProxyManager : MonoBehaviour, IProxyProvider
+    {
+        [SerializeField] ProxySettings _settings = new ProxySettings();
+        [SerializeField] Material _debugMaterial;
+
+        readonly Dictionary<int, ProxyBody> _bodies = new Dictionary<int, ProxyBody>(32);
+        readonly Stack<ProxyBody> _pool = new Stack<ProxyBody>(32);
+        readonly List<ProxyBody> _all = new List<ProxyBody>(32);
+        readonly List<RealWorldObjectEntity> _query = new List<RealWorldObjectEntity>(64);
+        readonly List<RealWorldObjectEntity> _selected = new List<RealWorldObjectEntity>(32);
+        readonly List<int> _stale = new List<int>(16);
+        readonly ProxySelector _selector = new ProxySelector();
+        IRealityWorld _world;
+        ICameraProvider _camera;
+        int _tick;
+        float _nextTick;
+        float _lastTick;
+        int _created;
+
+        public ProxySettings Settings => _settings;
+        public int ActiveCount => _bodies.Count;
+        public int PooledCount => _pool.Count;
+
+        /// <summary>How many proxy objects were ever created. It must stop growing once the pool is built.</summary>
+        public int CreatedCount => _created;
+
+        public IRealityWorld World => _world;
+
+        void OnEnable()
+        {
+            PhysicsLayers.ApplyCollisionRules();
+            Services.Current.TryGet(out _camera);
+            BuildPool();
+            if (_world == null && Services.Current.TryGet(out IRealityWorld world)) Bind(world);
+            _lastTick = Time.time;
+            _nextTick = 0f;
+        }
+
+        void OnDisable()
+        {
+            Unbind();
+            for (var i = 0; i < _all.Count; i++) _all[i].Release();
+            _bodies.Clear();
+            _pool.Clear();
+            for (var i = 0; i < _all.Count; i++) _pool.Push(_all[i]);
+        }
+
+        /// <summary>Connects the manager to a world. Passing null disconnects and removes every proxy.</summary>
+        public void Bind(IRealityWorld world)
+        {
+            if (ReferenceEquals(_world, world)) return;
+            Unbind();
+            _world = world;
+            if (_world == null) return;
+            _world.ObjectLost += OnGone;
+            _world.ObjectRemoved += OnGone;
+        }
+
+        void Unbind()
+        {
+            if (_world != null)
+            {
+                _world.ObjectLost -= OnGone;
+                _world.ObjectRemoved -= OnGone;
+            }
+
+            _world = null;
+            _stale.Clear();
+            foreach (var pair in _bodies) _stale.Add(pair.Key);
+            for (var i = 0; i < _stale.Count; i++) ReleaseBody(_stale[i]);
+            _stale.Clear();
+        }
+
+        public bool TryGet(int stableId, out ProxyInfo info)
+        {
+            if (_bodies.TryGetValue(stableId, out var body))
+            {
+                info = InfoOf(body);
+                return true;
+            }
+
+            info = default;
+            return false;
+        }
+
+        public void GetAll(List<ProxyInfo> results)
+        {
+            results.Clear();
+            foreach (var pair in _bodies) results.Add(InfoOf(pair.Value));
+        }
+
+        /// <summary>The collider a live proxy currently uses. Null when the entity has no proxy.</summary>
+        public Collider GetCollider(int stableId) => _bodies.TryGetValue(stableId, out var body) ? body.ActiveCollider : null;
+
+        void Update()
+        {
+            if (_world == null || Time.time < _nextTick) return;
+            var interval = 1f / Mathf.Max(1f, _settings.UpdateHz);
+            _nextTick = Time.time + interval;
+            var dt = Mathf.Max(0.001f, Time.time - _lastTick);
+            _lastTick = Time.time;
+            Tick(dt);
+        }
+
+        void FixedUpdate()
+        {
+            for (var i = 0; i < _all.Count; i++)
+            {
+                var body = _all[i];
+                if (body.InUse && body.Dirty) body.Push();
+            }
+        }
+
+        /// <summary>Recomputes every proxy once. Update calls it at the configured rate. Tests call it directly.</summary>
+        public void Tick(float dt)
+        {
+            if (_world == null) return;
+            _tick++;
+
+            _query.Clear();
+            _world.GetObjects(_query, ObjectQuery.Active);
+            var hasViewer = _camera != null && _camera.HasCamera;
+            var viewer = hasViewer ? _camera.CameraTransform.position : Vector3.zero;
+            _selector.Select(_query, viewer, hasViewer, _settings, _selected);
+
+            for (var i = 0; i < _selected.Count; i++)
+            {
+                var e = _selected[i];
+                var body = Acquire(e);
+                if (body == null) continue;
+                body.SeenTick = _tick;
+                Apply(body, e, dt);
+            }
+
+            _stale.Clear();
+            foreach (var pair in _bodies)
+                if (pair.Value.SeenTick != _tick) _stale.Add(pair.Key);
+            for (var i = 0; i < _stale.Count; i++) ReleaseBody(_stale[i]);
+            _stale.Clear();
+        }
+
+        void Apply(ProxyBody body, RealWorldObjectEntity e, float dt)
+        {
+            var type = ProxyShape.ChooseType(e.ProxyType, e.Extents, _settings);
+            var size = ProxyShape.Size(e.Extents, _settings);
+            var typeChanged = type != body.Type;
+            var changed = body.State.Step(dt, e.Position, e.Rotation, size, e.IsMoving, _settings, out var sizeChanged);
+
+            if (typeChanged || sizeChanged) body.Configure(type, body.State.Size);
+            body.Reduced = ProxyShape.IsReduced(e, _settings);
+            body.Confidence = e.Confidence;
+            body.SetDebug(_settings.ShowDebug, body.Reduced);
+            if (changed) body.Dirty = true;
+        }
+
+        ProxyBody Acquire(RealWorldObjectEntity e)
+        {
+            if (_bodies.TryGetValue(e.StableId, out var existing)) return existing;
+            if (_pool.Count == 0) return null;
+
+            var body = _pool.Pop();
+            body.Acquire(e.StableId, e.Position, e.Rotation);
+            body.Configure(ProxyShape.ChooseType(e.ProxyType, e.Extents, _settings), ProxyShape.Size(e.Extents, _settings));
+            _bodies[e.StableId] = body;
+            return body;
+        }
+
+        void ReleaseBody(int stableId)
+        {
+            if (!_bodies.TryGetValue(stableId, out var body)) return;
+            _bodies.Remove(stableId);
+            body.Release();
+            _pool.Push(body);
+        }
+
+        void OnGone(RealWorldObjectEntity e) => ReleaseBody(e.StableId);
+
+        void BuildPool()
+        {
+            if (_all.Count > 0) return;
+            var count = Mathf.Max(1, _settings.MaxActiveProxies);
+            for (var i = 0; i < count; i++)
+            {
+                var body = new ProxyBody(transform, i, _debugMaterial);
+                _all.Add(body);
+                _pool.Push(body);
+                _created++;
+            }
+        }
+
+        static ProxyInfo InfoOf(ProxyBody b) => new ProxyInfo(b.StableId, b.Type, b.State.Position, b.State.Size, b.Confidence, b.Reduced);
+    }
+}

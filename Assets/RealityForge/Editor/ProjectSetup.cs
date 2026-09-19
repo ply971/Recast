@@ -39,6 +39,7 @@ namespace RealityForge.Editor
         public static void ApplyAndroidSettings()
         {
             ApplyPlayerSettings();
+            ApplyPhysicsLayers();
             ApplyUrp();
             ApplyXrLoader();
             ApplyArCoreSettings();
@@ -59,6 +60,27 @@ namespace RealityForge.Editor
                 Debug.LogError("[RealityForge] Setup failed: " + e);
                 EditorApplication.Exit(1);
             }
+        }
+
+        /// <summary>Names the layers that real-object proxies and virtual content use, so the physics matrix is readable.</summary>
+        static void ApplyPhysicsLayers()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (assets == null || assets.Length == 0) throw new InvalidOperationException("ProjectSettings/TagManager.asset could not be loaded.");
+
+            var tagManager = new SerializedObject(assets[0]);
+            var layers = tagManager.FindProperty("layers");
+            SetLayer(layers, RealityForge.PhysicsProxies.PhysicsLayers.RealProxy, RealityForge.PhysicsProxies.PhysicsLayers.RealProxyName);
+            SetLayer(layers, RealityForge.PhysicsProxies.PhysicsLayers.Virtual, RealityForge.PhysicsProxies.PhysicsLayers.VirtualName);
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetLayer(SerializedProperty layers, int index, string name)
+        {
+            var slot = layers.GetArrayElementAtIndex(index);
+            if (!string.IsNullOrEmpty(slot.stringValue) && slot.stringValue != name)
+                throw new InvalidOperationException("Layer " + index + " is already named " + slot.stringValue + ".");
+            slot.stringValue = name;
         }
 
         static void ApplyPlayerSettings()
