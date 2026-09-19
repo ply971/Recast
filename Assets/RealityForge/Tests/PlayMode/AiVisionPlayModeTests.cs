@@ -140,6 +140,42 @@ namespace RealityForge.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DelayedModeEntryAndReentryUseTheCameraClockForTracksAndFusion()
+        {
+            // The AR source/pose history use application uptime, including time spent in menus.
+            // A scene-local Stopwatch looked correct with mocks but produced negative latency on device.
+            yield return new WaitForSecondsRealtime(1.1f);
+            _settings.Update(s => s.aiVisionMode = AiVisionMode.Full);
+
+            for (var cycle = 0; cycle < 2; cycle++)
+            {
+                var enteredAt = Time.realtimeSinceStartupAsDouble;
+                yield return EnterMode(GameMode.FreeBuilder);
+                Assert.That(Services.Current.TryGet<IObjectTracker>(out var tracker), Is.True);
+                yield return WaitFor(() => tracker.ConfirmedCount == 3, "confirmed tracks on the shared clock");
+                yield return WaitFor(() => Services.Current.TryGet<ObservationStore>(out var st) && st.Count == 3, "fused observations");
+
+                var now = Time.realtimeSinceStartupAsDouble;
+                Services.Current.TryGet<ObservationStore>(out var store);
+                for (var i = 0; i < tracker.Tracks.Count; i++)
+                {
+                    var track = tracker.Tracks[i];
+                    Assert.That(track.LastSeen, Is.InRange(enteredAt, now), "capture clock must include menu time, cycle " + cycle);
+                    Assert.That(store.TryGet(track.TrackId, out var observation), Is.True);
+                    Assert.That(observation.Timestamp, Is.InRange(enteredAt, now), "fusion must query the AR pose-history clock");
+                }
+
+                Services.Current.TryGet<PerformanceCounters>(out var counters);
+                Assert.That(counters.Average(counters.Register("detect_latency_ms")), Is.GreaterThanOrEqualTo(0f));
+                Assert.That(_flow.Pause(), Is.True);
+                Assert.That(_flow.RequestReturnToMenu(), Is.True);
+                Assert.That(_flow.ConfirmReturnToMenu(), Is.True);
+                yield return WaitFor(() => SceneManager.GetSceneByName("MainMenu").isLoaded, "menu before re-entry");
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EachModeShowsOnlyItsOwnDetail()
         {
             yield return EnterMode(GameMode.FreeBuilder);

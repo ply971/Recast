@@ -32,6 +32,9 @@ namespace RealityForge.AR
             frame = default;
             if (_camera == null || !_camera.enabled) return false;
             if (!_camera.TryAcquireLatestCpuImage(out var image)) return false;
+            // Include conversion in acquisition-to-result latency. The native image timestamp
+            // is a different clock, so it cannot be subtracted from Unity uptime directly.
+            var acquiredAt = Time.realtimeSinceStartupAsDouble;
 
             using (image)
             {
@@ -63,7 +66,7 @@ namespace RealityForge.AR
                 frame = new FrameInput
                 {
                     FrameId = ++_frameId,
-                    Timestamp = Time.realtimeSinceStartupAsDouble,
+                    Timestamp = acquiredAt,
                     Width = image.width,
                     Height = image.height,
                     ContentWidth = contentWidth,

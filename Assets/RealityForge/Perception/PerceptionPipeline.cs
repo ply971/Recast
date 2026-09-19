@@ -51,7 +51,7 @@ namespace RealityForge.Perception
             }
         }
 
-        /// <summary>Call every frame with a monotonic clock in seconds.</summary>
+        /// <summary>Call every frame with the same monotonic clock and origin as FrameInput.Timestamp.</summary>
         public void Tick(double now)
         {
             switch (_detector.State)
