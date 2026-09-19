@@ -75,6 +75,28 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void DelayedStartupKeepsLatencyAndTrackExpiryOnTheFrameClock()
+        {
+            // Reproduce the phone scenario: the app has been open for minutes before a mode starts.
+            _now = 145.0;
+            _scene = new SyntheticScene(7) { PositionNoise = 0f, SizeNoise = 0f, MissProbability = 0f, ConfidenceNoise = 0f };
+            _scene.Add(0, "bottle", new Vector2(0.1f, 0.2f), _ => new Vector2(0.5f, 0.5f));
+            _detector = new SyntheticDetector(_scene, () => _now, 0.15);
+            _pipeline = new PerceptionPipeline(_source, _detector, _tracker, _counters);
+
+            RunFor(1.0);
+            Assert.That(_tracker.ConfirmedCount, Is.EqualTo(1));
+            Assert.That(_tracker.Tracks[0].LastSeen, Is.InRange(145.0, _now));
+            Assert.That(_counters.Average(_counters.Register("detect_latency_ms")), Is.InRange(149f, 175f));
+
+            // No detector answers now. Tracks must still age out on the same clock as capture.
+            _detector.NeverAnswer = true;
+            RunFor(1.5);
+            Assert.That(_tracker.Tracks.Count, Is.EqualTo(0));
+            Assert.That(_tracker.TracksLost, Is.EqualTo(1));
+        }
+
+        [Test]
         public void FailedModelIsReportedAndNothingRuns()
         {
             _detector.SimulateFailure("model file missing");

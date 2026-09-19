@@ -41,7 +41,7 @@ perf model=yolox_nano preset=Balanced hz=9.8 infer_ms=41.2 latency_ms=68.0 fusio
 |-------|---------|-------------|
 | `hz` | Detections finished per second | 8 to 15, or lower if tracking stays stable |
 | `infer_ms` | Time from submit to result | Lower is better. Must fit inside 1000 / Hz |
-| `latency_ms` | Camera frame to tracker update | Whole movement latency should stay under 250 ms median |
+| `latency_ms` | CPU-image acquisition to result collection, using Unity's monotonic uptime (S2-T06) | Excludes sensor exposure-to-acquisition delay and subsequent fusion/proxy work. The whole movement-latency target remains under 250 ms median; this counter alone cannot prove it. |
 | `frame_ms` | Average render frame time | 33 ms or less (30 FPS minimum) |
 | `dropped` | Frames the detector refused | Should stay near zero |
 | `stalls` | Detector did not answer for 2 s | Must be zero |

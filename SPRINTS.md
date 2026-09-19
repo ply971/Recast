@@ -54,6 +54,7 @@ If the Mac or iPhone is not available at a checkpoint, iOS work is deferred but 
 | S2-T03 | S2-T01 |
 | S2-T04 | S2-T03, S1-T04 |
 | S2-T05 | S2-T03, S2-T04 |
+| S2-T06 | S2-T01, S2-T03, S2-T04, S2-T05 |
 | S3-T01 | S2-T03, S2-T04 |
 | S3-T02 | S3-T01 |
 | S3-T03 | S3-T02 |
@@ -112,8 +113,11 @@ Suggested order: T01, then T02 and T03 in parallel branches (merge one at a time
 | [S2-T03](TASKS/S2-T03.md) | Persistent 2D tracking | Primary |
 | [S2-T04](TASKS/S2-T04.md) | Depth-assisted 3D fusion | Primary |
 | [S2-T05](TASKS/S2-T05.md) | AI Vision debug mode | Primary |
+| [S2-T06](TASKS/S2-T06.md) | Correct perception clock origin (device bug follow-up) | Primary + QA |
 
 **Exit gate (must work before Sprint 3):** point at a supported object, it gets a stable track ID, a 3D debug proxy appears at an approximately correct world position, the camera moves and the proxy stays associated. Device tests D02, D03, D21.
+
+S2-T06 corrects the negative latency found during the first phone run. Add D23 to its retest; passing clock checks alone does not clear the tracking/alignment gate.
 
 Kickoff action: benchmark two small object models on the actual phone. Choose by measured latency.
 

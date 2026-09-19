@@ -26,6 +26,7 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 | D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | PENDING | | |
 | D03 3D proxy | S2-T04 | The 3D cube stays attached as the camera moves. Jitter at rest is recorded. Weak or missing depth is labelled | PENDING | | |
 | D22 AI Vision alignment | S2-T05 | Outlines sit on the objects in both landscape directions | PENDING | | |
+| D23 Perception clock continuity | S2-T06 | Nonnegative latency after menu delays, mode re-entry and app resume | PENDING | | See TASKS/S2-T06.md diagnosis; pre-fix phone log contains negative latency |
 | Depth on the A73 | S2-T04 | Does the phone deliver ARCore depth? The Full mode timing panel says "Depth unavailable" or shows a quality | PENDING | | |
 
 **Sprint 2 is a hard gate.** If tracking and the 3D marker are not reliable on the phone, game features do not start.

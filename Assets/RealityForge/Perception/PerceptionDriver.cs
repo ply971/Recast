@@ -23,7 +23,6 @@ namespace RealityForge.Perception
 
         [SerializeField] bool _simulateInEditor = true;
 
-        readonly Stopwatch _clock = new Stopwatch();
         Mode _mode = Mode.Waiting;
         ObjectTracker _tracker;
         PerceptionPipeline _pipeline;
@@ -91,7 +90,6 @@ namespace RealityForge.Perception
             services.Register<IPerceptionStatus>(this);
             _registered = true;
 
-            _clock.Restart();
             _mode = Mode.Waiting;
         }
 
@@ -122,7 +120,9 @@ namespace RealityForge.Perception
             _mode = Mode.Waiting;
         }
 
-        double Now => _clock.Elapsed.TotalSeconds;
+        // Frame acquisition and AR pose history use this clock too. A per-mode Stopwatch
+        // changes the origin and breaks latency, track aging and pose lookup after menu time.
+        double Now => Time.realtimeSinceStartupAsDouble;
 
         void Update()
         {
