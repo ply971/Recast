@@ -321,6 +321,12 @@ namespace RealityForge.Editor
             PrefabUtility.InstantiatePrefab(rig);
             var markerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArAssetBuilder.MarkerPrefabPath);
 
+            // The live world model and the invisible colliders of real objects and the desk (S3-T01 to T03).
+            var world = new GameObject("World");
+            world.AddComponent<RealityForge.WorldModel.WorldRuntime>();
+            var proxies = world.AddComponent<RealityForge.PhysicsProxies.ProxyManager>();
+            Set(proxies, "_debugMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/AR/Materials/ArPlane.mat"));
+
             var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
             var view = new GameObject("ModeHudHolder").AddComponent<ModeHudView>();
             view.transform.SetParent(canvas.transform, false);
@@ -360,6 +366,11 @@ namespace RealityForge.Editor
             var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
             Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(520f, 40f), new Vector2(260f, 90f));
 
+            var dropBall = UiBuilder.Button(hud.transform, "DropBall", "Drop ball", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 40f), new Vector2(300f, 90f));
+            var clearBalls = UiBuilder.Button(hud.transform, "ClearBalls", "Clear balls", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 40f), new Vector2(300f, 90f));
+
             var blocking = UiBuilder.Stretch(canvas.transform, "ArBlockingOverlay", new Color(0.02f, 0.04f, 0.08f, 0.94f));
             var blockPanel = UiBuilder.Box(blocking, "Panel", new Vector2(1200f, 640f), UiBuilder.Panel);
             var blockTitle = UiBuilder.Label(blockPanel, "Title", "", 64, TextAnchor.UpperCenter);
@@ -387,6 +398,10 @@ namespace RealityForge.Editor
             Set(place, "_markerPrefab", markerPrefab);
             Set(place, "_undo", undo);
             Set(place, "_clear", clear);
+            var dropper = shell.AddComponent<BallDropper>();
+            Set(dropper, "_drop", dropBall);
+            Set(dropper, "_clear", clearBalls);
+            Set(dropper, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/Shell/Materials/PlacedMarker.mat"));
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
             Set(arShell, "_indicator", indicator.GetComponent<Image>());

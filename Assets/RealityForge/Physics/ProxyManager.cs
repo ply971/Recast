@@ -23,9 +23,13 @@ namespace RealityForge.PhysicsProxies
         readonly List<RealWorldObjectEntity> _query = new List<RealWorldObjectEntity>(64);
         readonly List<RealWorldObjectEntity> _selected = new List<RealWorldObjectEntity>(32);
         readonly List<int> _stale = new List<int>(16);
+        readonly Dictionary<int, ProxyBody> _surfaceBodies = new Dictionary<int, ProxyBody>(8);
+        readonly Stack<ProxyBody> _surfacePool = new Stack<ProxyBody>(8);
+        readonly List<ProxyBody> _surfaceAll = new List<ProxyBody>(8);
         readonly ProxySelector _selector = new ProxySelector();
         IRealityWorld _world;
         ICameraProvider _camera;
+        SettingsService _appSettings;
         int _tick;
         float _nextTick;
         float _lastTick;
@@ -34,6 +38,7 @@ namespace RealityForge.PhysicsProxies
         public ProxySettings Settings => _settings;
         public int ActiveCount => _bodies.Count;
         public int PooledCount => _pool.Count;
+        public int SurfaceCount => _surfaceBodies.Count;
 
         /// <summary>How many proxy objects were ever created. It must stop growing once the pool is built.</summary>
         public int CreatedCount => _created;
@@ -44,6 +49,7 @@ namespace RealityForge.PhysicsProxies
         {
             PhysicsLayers.ApplyCollisionRules();
             Services.Current.TryGet(out _camera);
+            Services.Current.TryGet(out _appSettings);
             BuildPool();
             if (_world == null && Services.Current.TryGet(out IRealityWorld world)) Bind(world);
             _lastTick = Time.time;
@@ -54,9 +60,13 @@ namespace RealityForge.PhysicsProxies
         {
             Unbind();
             for (var i = 0; i < _all.Count; i++) _all[i].Release();
+            for (var i = 0; i < _surfaceAll.Count; i++) _surfaceAll[i].Release();
             _bodies.Clear();
+            _surfaceBodies.Clear();
             _pool.Clear();
+            _surfacePool.Clear();
             for (var i = 0; i < _all.Count; i++) _pool.Push(_all[i]);
+            for (var i = 0; i < _surfaceAll.Count; i++) _surfacePool.Push(_surfaceAll[i]);
         }
 
         /// <summary>Connects the manager to a world. Passing null disconnects and removes every proxy.</summary>
@@ -83,6 +93,9 @@ namespace RealityForge.PhysicsProxies
             foreach (var pair in _bodies) _stale.Add(pair.Key);
             for (var i = 0; i < _stale.Count; i++) ReleaseBody(_stale[i]);
             _stale.Clear();
+            foreach (var pair in _surfaceBodies) _stale.Add(pair.Key);
+            for (var i = 0; i < _stale.Count; i++) ReleaseSurface(_stale[i]);
+            _stale.Clear();
         }
 
         public bool TryGet(int stableId, out ProxyInfo info)
@@ -106,8 +119,13 @@ namespace RealityForge.PhysicsProxies
         /// <summary>The collider a live proxy currently uses. Null when the entity has no proxy.</summary>
         public Collider GetCollider(int stableId) => _bodies.TryGetValue(stableId, out var body) ? body.ActiveCollider : null;
 
+        /// <summary>The collider of a surface such as the desk. Null when the surface has none.</summary>
+        public Collider GetSurfaceCollider(int surfaceId) => _surfaceBodies.TryGetValue(surfaceId, out var body) ? body.ActiveCollider : null;
+
         void Update()
         {
+            // The world may be created after this component, for example when perception starts later.
+            if (_world == null && Services.Current.TryGet(out IRealityWorld found)) Bind(found);
             if (_world == null || Time.time < _nextTick) return;
             var interval = 1f / Mathf.Max(1f, _settings.UpdateHz);
             _nextTick = Time.time + interval;
@@ -121,6 +139,12 @@ namespace RealityForge.PhysicsProxies
             for (var i = 0; i < _all.Count; i++)
             {
                 var body = _all[i];
+                if (body.InUse && body.Dirty) body.Push();
+            }
+
+            for (var i = 0; i < _surfaceAll.Count; i++)
+            {
+                var body = _surfaceAll[i];
                 if (body.InUse && body.Dirty) body.Push();
             }
         }
@@ -151,7 +175,59 @@ namespace RealityForge.PhysicsProxies
                 if (pair.Value.SeenTick != _tick) _stale.Add(pair.Key);
             for (var i = 0; i < _stale.Count; i++) ReleaseBody(_stale[i]);
             _stale.Clear();
+
+            TickSurfaces(dt);
         }
+
+        void TickSurfaces(float dt)
+        {
+            var surfaces = _world.Surfaces;
+            for (var i = 0; i < surfaces.Count; i++)
+            {
+                var surface = surfaces[i];
+                if (surface.Type != SurfaceType.HorizontalUp && surface.Type != SurfaceType.HorizontalDown) continue;
+                var body = AcquireSurface(surface);
+                if (body == null) continue;
+                body.SeenTick = _tick;
+
+                var size = new Vector3(surface.Size.x, _settings.SurfaceThickness, surface.Size.y);
+                var center = surface.Center - surface.Normal * (_settings.SurfaceThickness * 0.5f);
+                var changed = body.State.Step(dt, center, surface.Rotation, size, false, _settings, out var sizeChanged);
+                if (sizeChanged) body.Configure(ProxyType.Box, body.State.Size);
+                if (changed) body.Dirty = true;
+            }
+
+            _stale.Clear();
+            foreach (var pair in _surfaceBodies)
+                if (pair.Value.SeenTick != _tick) _stale.Add(pair.Key);
+            for (var i = 0; i < _stale.Count; i++) ReleaseSurface(_stale[i]);
+            _stale.Clear();
+        }
+
+        ProxyBody AcquireSurface(SurfaceEntity surface)
+        {
+            if (_surfaceBodies.TryGetValue(surface.SurfaceId, out var existing)) return existing;
+            if (_surfacePool.Count == 0) return null;
+
+            var body = _surfacePool.Pop();
+            var center = surface.Center - surface.Normal * (_settings.SurfaceThickness * 0.5f);
+            body.Acquire(SurfaceKey(surface.SurfaceId), center, surface.Rotation);
+            body.Configure(ProxyType.Box, new Vector3(surface.Size.x, _settings.SurfaceThickness, surface.Size.y));
+            _surfaceBodies[surface.SurfaceId] = body;
+            return body;
+        }
+
+        void ReleaseSurface(int surfaceId)
+        {
+            if (!_surfaceBodies.TryGetValue(surfaceId, out var body)) return;
+            _surfaceBodies.Remove(surfaceId);
+            body.Release();
+            _surfacePool.Push(body);
+        }
+
+        static int SurfaceKey(int surfaceId) => 1000000 + surfaceId;
+
+        bool DebugVisible => _settings.ShowDebug || (_appSettings != null && _appSettings.Current.aiVisionMode != AiVisionMode.Off);
 
         void Apply(ProxyBody body, RealWorldObjectEntity e, float dt)
         {
@@ -163,7 +239,7 @@ namespace RealityForge.PhysicsProxies
             if (typeChanged || sizeChanged) body.Configure(type, body.State.Size);
             body.Reduced = ProxyShape.IsReduced(e, _settings);
             body.Confidence = e.Confidence;
-            body.SetDebug(_settings.ShowDebug, body.Reduced);
+            body.SetDebug(DebugVisible, body.Reduced);
             if (changed) body.Dirty = true;
         }
 
@@ -199,6 +275,13 @@ namespace RealityForge.PhysicsProxies
                 _all.Add(body);
                 _pool.Push(body);
                 _created++;
+            }
+
+            for (var i = 0; i < _settings.MaxSurfaceProxies; i++)
+            {
+                var body = new ProxyBody(transform, 100 + i, null);
+                _surfaceAll.Add(body);
+                _surfacePool.Push(body);
             }
         }
 

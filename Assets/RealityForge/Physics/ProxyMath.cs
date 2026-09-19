@@ -42,6 +42,12 @@ namespace RealityForge.PhysicsProxies
         /// <summary>An object taller than this many times its widest horizontal size becomes a capsule, like a bottle.</summary>
         public float CapsuleAspect = 2f;
 
+        /// <summary>How many surfaces (desk, floor) get a collider, so virtual things do not fall through the real desk.</summary>
+        [Min(0)] public int MaxSurfaceProxies = 4;
+
+        /// <summary>Thickness of a surface collider. It sits below the surface, so its top face is the surface.</summary>
+        public float SurfaceThickness = 0.06f;
+
         /// <summary>Draw a translucent box for every proxy. Off by default, AI Vision turns it on.</summary>
         public bool ShowDebug;
     }

@@ -5,6 +5,7 @@
         "RealityForge.Core",
         "RealityForge.UI",
         "RealityForge.Interaction",
+        "RealityForge.PhysicsProxies",
         "UnityEngine.UI",
         "Unity.InputSystem"
     ],
