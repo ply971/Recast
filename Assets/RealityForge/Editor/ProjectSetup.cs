@@ -72,6 +72,12 @@ namespace RealityForge.Editor
             PlayerSettings.Android.minSdkVersion = MinAndroidSdk;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
 
+            // ARCore's camera background failed on Vulkan on the reference phone (Galaxy A73, Adreno 642L): the log showed
+            // "Vulkan render thread task handler is inactive" and "texture buffer handle is null" every frame, and the
+            // screen stayed black. OpenGL ES 3 is the widely used path for ARCore, so it is the only API for Android.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+
             // Landscape only for game modes. One orientation reduces QA (PROJECT_SPEC.md section 2.3).
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
