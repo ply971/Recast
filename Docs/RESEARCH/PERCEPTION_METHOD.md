@@ -52,7 +52,7 @@ A live Tiny World screenshot reports five tracks and `Depth Good`, but no object
 
 Ten non-initial Free Builder perf samples from `20:08:08.379` through `20:09:38.565` span 90.186 s, on Nano / Quality. The sample after the pause at `20:09:46.642` is excluded. Median logged `hz=4.5`, `infer_ms=169.5`, `latency_ms=175.4`, `frame_ms=38.3`. Endpoint counters: `created=4 -> 37` (+33), `lost=2 -> 7` (+5), `gate_runs=52 -> 314` (+262, 2.91 submissions/s), `gate_skips=93 -> 1399` (+1306). The startup stall counter stays 1. These are medians of logged averages, not frame-level percentiles. Scene phases are still unlabelled and this is not a matched Balanced comparison.
 
-The owner continues to report inaccurate detection and tracking. No ID-stability, recognition, physical-alignment, collision or navigation acceptance pass is established. Those behaviors remain **not verified on device** to their acceptance criteria. New-track counts are not a ground-truth ID-switch score.
+The owner specifically reports that objects disappear or IDs keep changing (D02 failure report; controlled repeat pending). No ID-stability, recognition, physical-alignment, collision or navigation acceptance pass is established. Those behaviors remain **not verified on device** to their acceptance criteria. New-track counts are not a ground-truth ID-switch score.
 
 ## 1. The problem we actually have
 

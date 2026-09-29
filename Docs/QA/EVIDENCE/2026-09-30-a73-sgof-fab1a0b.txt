@@ -38,3 +38,7 @@ Phone clock preserved; uncontrolled Quality-preset run, phase labels unknown.
 09-29 20:10:53.219 15298 15427 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=4.1 infer_ms=172.3 latency_ms=177.4 fusion_ms=0.03 frame_ms=41.7 dropped=0 stalls=0 tracks=1 created=6 lost=1 gate_runs=57 gate_skips=290 gate_cost_ms=185
 09-29 20:11:03.229 15298 15427 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.9 infer_ms=174.4 latency_ms=179.6 fusion_ms=0.03 frame_ms=39.6 dropped=0 stalls=0 tracks=0 created=11 lost=2 gate_runs=97 gate_skips=370 gate_cost_ms=170
 09-29 20:11:13.399 15298 15427 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 20:19:47.050 15298 15427 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.1 infer_ms=182.2 latency_ms=187.7 fusion_ms=0.02 frame_ms=4323.8 dropped=0 stalls=0 tracks=0 created=13 lost=3 gate_runs=112 gate_skips=554 gate_cost_ms=314
+09-29 20:19:49.077 15298 15427 I Unity   : [App] state Paused -> ModePlaying (FreeBuilder)
+09-29 20:19:57.061 15298 15427 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=5.3 infer_ms=179.0 latency_ms=183.9 fusion_ms=0.02 frame_ms=37.8 dropped=0 stalls=0 tracks=1 created=17 lost=4 gate_runs=141 gate_skips=679 gate_cost_ms=157
+09-29 20:20:00.850 15298 15427 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)

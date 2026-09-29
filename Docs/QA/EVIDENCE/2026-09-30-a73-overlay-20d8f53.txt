@@ -1,0 +1,7 @@
+Verbatim filtered logcat for overlay-fix installation and launch. Phone timestamps preserved.
+No controlled accuracy result is implied.
+
+09-29 20:28:05.524 24914 24970 I Unity   : [App] RealityForge started. 1.0 (20d8f53+dirty) built 2026-09-29T23:22:21Z on samsung SM-A736B | Android OS 14 / API-34 (UP1A.231005.007/A736BXXS9EXH2) | Adreno (TM) 642L | RAM 7333 MB | Unity 6000.3.24f1
+09-29 20:28:35.149 24914 24970 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 20:28:35.481 24914 24970 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 20:28:36.742 24914 24970 I Unity   : [AR] camera image mapping valid=True row0=(1.0000,0.0000) row1=(0.0000,-0.8000) translation=(0.0000,0.9000)
