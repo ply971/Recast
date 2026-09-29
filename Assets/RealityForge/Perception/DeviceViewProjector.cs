@@ -15,6 +15,8 @@ namespace RealityForge.Perception
         readonly PoseHistory _poses;
         Matrix4x4 _displayInverse = Matrix4x4.identity;
         Matrix4x4 _inverseProjection = Matrix4x4.identity;
+        Matrix4x4 _projection = Matrix4x4.identity;
+        Matrix4x4 _display = Matrix4x4.identity;
         bool _valid;
 
         /// <summary>
@@ -55,7 +57,9 @@ namespace RealityForge.Perception
             }
 
             UsedTranspose = !MapsUnitSquareToItself(display);
+            _display = chosen;
             _displayInverse = chosen.inverse;
+            _projection = projection;
             _inverseProjection = projection.inverse;
             _valid = true;
         }
@@ -87,6 +91,23 @@ namespace RealityForge.Perception
             imageUv = Flipped(imageUv);
             var p = _displayInverse.MultiplyPoint3x4(new Vector3(imageUv.x, imageUv.y, 0f));
             viewport = new Vector2(p.x, p.y);
+            return true;
+        }
+
+        public bool TryWorldToImageUv(Vector3 world, double timestamp, out Vector2 imageUv)
+        {
+            imageUv = default;
+            if (!_valid || !_poses.TryGet(timestamp, out var position, out var rotation)) return false;
+
+            var local = Quaternion.Inverse(rotation) * (world - position);
+            if (local.z <= 1e-4f) return false;
+
+            // View space looks down -Z, as in TryImageUvToRay.
+            var clip = _projection * new Vector4(local.x, local.y, -local.z, 1f);
+            if (Mathf.Abs(clip.w) < 1e-9f) return false;
+            var viewport = new Vector2((clip.x / clip.w + 1f) * 0.5f, (clip.y / clip.w + 1f) * 0.5f);
+            var p = _display.MultiplyPoint3x4(new Vector3(viewport.x, viewport.y, 0f));
+            imageUv = Flipped(new Vector2(p.x, p.y));
             return true;
         }
 

@@ -58,5 +58,8 @@ namespace RealityForge.AR
 
         public bool TryImageUvToViewport(Vector2 imageUv, out Vector2 viewport) =>
             _projector.TryImageUvToViewport(imageUv, out viewport);
+
+        public bool TryWorldToImageUv(Vector3 world, double timestamp, out Vector2 imageUv) =>
+            _projector.TryWorldToImageUv(world, timestamp, out imageUv);
     }
 }

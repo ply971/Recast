@@ -201,6 +201,7 @@ namespace RealityForge.Perception
         void Build(Mode mode)
         {
             _fusion = new DepthFusion(_projector, _depth);
+            _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
             _mode = mode;
             Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);

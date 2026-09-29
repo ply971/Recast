@@ -75,6 +75,9 @@ namespace RealityForge.Perception
         }
 
         public IReadOnlyList<TrackedObject2D> Tracks => _tracks;
+
+        /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
+        public ITrackPredictor Predictor { get; set; }
         public long TracksCreated { get; private set; }
         public long TracksConfirmed { get; private set; }
         public long TracksLost { get; private set; }
@@ -163,7 +166,7 @@ namespace RealityForge.Perception
             {
                 var t = _tracks[i];
                 t.LastAdvance = now;
-                t.Box = Extrapolate(t.MeasuredBox, t.Velocity, (float)(now - t.LastUpdate));
+                t.Box = Predict(t, now);
 
                 var unseen = now - t.LastSeen;
                 if (t.State == TrackState.Tracked && unseen > _s.OccludeAfterSeconds)
@@ -183,8 +186,11 @@ namespace RealityForge.Perception
 
         // ---- Matching ----
 
-        Rect Predict(TrackedObject2D track, double timestamp) =>
-            Extrapolate(track.MeasuredBox, track.Velocity, (float)(timestamp - track.LastUpdate));
+        Rect Predict(TrackedObject2D track, double timestamp)
+        {
+            if (Predictor != null && Predictor.TryPredict(track, timestamp, out var box)) return box;
+            return Extrapolate(track.MeasuredBox, track.Velocity, (float)(timestamp - track.LastUpdate));
+        }
 
         static Rect Extrapolate(Rect box, Vector2 velocity, float seconds)
         {
