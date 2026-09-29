@@ -1,0 +1,28 @@
+Verbatim filtered phone logcat after successful installation of 42ed2f9+dirty.
+Phone clock preserved; preset and mode vary. No controlled phase labels were supplied.
+
+09-29 19:53:09.053 12281 12505 I Unity   : [App] RealityForge started. 1.0 (42ed2f9+dirty) built 2026-09-29T22:48:55Z on samsung SM-A736B | Android OS 14 / API-34 (UP1A.231005.007/A736BXXS9EXH2) | Adreno (TM) 642L | RAM 7333 MB | Unity 6000.3.24f1
+09-29 19:53:13.722 12281 12505 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 19:53:14.148 12281 12505 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 19:53:16.092 12281 12505 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:53:21.969 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=0.0 infer_ms=0.0 latency_ms=0.0 fusion_ms=0.00 frame_ms=42.3 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:53:26.149 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=2.3 infer_ms=167.0 latency_ms=171.1 fusion_ms=0.01 frame_ms=88.9 dropped=0 stalls=1 tracks=0 created=12 lost=0 gate_runs=17 gate_skips=42 gate_cost_ms=158
+09-29 19:53:36.175 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=5.3 infer_ms=163.6 latency_ms=168.4 fusion_ms=0.01 frame_ms=37.1 dropped=0 stalls=1 tracks=1 created=20 lost=1 gate_runs=48 gate_skips=186 gate_cost_ms=146
+09-29 19:53:46.224 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=6.8 infer_ms=155.4 latency_ms=160.1 fusion_ms=0.01 frame_ms=36.2 dropped=0 stalls=1 tracks=2 created=28 lost=4 gate_runs=89 gate_skips=301 gate_cost_ms=148
+09-29 19:53:56.237 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=6.0 infer_ms=153.2 latency_ms=157.8 fusion_ms=0.01 frame_ms=37.7 dropped=0 stalls=1 tracks=3 created=44 lost=6 gate_runs=124 gate_skips=432 gate_cost_ms=144
+09-29 19:53:59.313 12281 12505 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 19:54:02.230 12281 12505 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:54:03.405 12281 12505 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 19:54:03.519 12281 12505 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 19:54:04.705 12281 12505 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 19:54:04.927 12281 12505 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:54:04.934 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=0.0 infer_ms=147.3 latency_ms=151.7 fusion_ms=0.01 frame_ms=36.5 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:54:06.536 12281 12505 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:54:08.113 12281 12505 I Unity   : [App] state MainMenu -> ModeLoading (TinyWorld)
+09-29 19:54:08.224 12281 12505 I Unity   : [App] state ModeLoading -> ModePlaying (TinyWorld)
+09-29 19:54:09.533 12281 12505 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:54:09.540 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=0.0 infer_ms=147.5 latency_ms=151.9 fusion_ms=0.01 frame_ms=38.4 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:54:19.550 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=7.7 infer_ms=150.3 latency_ms=154.8 fusion_ms=0.01 frame_ms=38.6 dropped=0 stalls=0 tracks=1 created=19 lost=2 gate_runs=43 gate_skips=92 gate_cost_ms=151
+09-29 19:54:29.562 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=6.4 infer_ms=151.0 latency_ms=155.5 fusion_ms=0.01 frame_ms=37.1 dropped=0 stalls=0 tracks=2 created=31 lost=3 gate_runs=88 gate_skips=178 gate_cost_ms=143
+09-29 19:54:39.572 12281 12505 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=6.9 infer_ms=152.3 latency_ms=156.9 fusion_ms=0.01 frame_ms=37.0 dropped=0 stalls=0 tracks=5 created=47 lost=5 gate_runs=131 gate_skips=276 gate_cost_ms=152
+09-29 19:54:49.212 12281 12505 I Unity   : [App] state ModePlaying -> Paused (TinyWorld)

@@ -38,6 +38,14 @@ The driver now gives the gate the same `TrackerSettings` used by the tracker. Ea
 
 The driver's occlusion grace is 500 ms instead of 350 ms: two serial ~170 ms detections and 30 Hz frame quantization can exceed 350 ms even with the gate continuously open. The actual loss timeout stays 1.2 s. The regression requires one confirmed ID, no false occlusion, and normal loss within two seconds after the object disappears. All three classes pass after the change. This trades some active-scene inference savings for reliable refreshes; detector recognition, box alignment, depth accuracy, movement response, frame rate and thermals after the patch are **not verified on device**. This is not a claim that the broader environment-detection complaint is solved.
 
+### Phone follow-up on `42ed2f9+dirty`
+
+The corrected gate APK installed successfully and its startup hash was captured. [Follow-up log](../QA/EVIDENCE/2026-09-30-a73-sgof-42ed2f9.txt) shows **Nano / Quality**, not the earlier Balanced preset, and switches between Free Builder and Tiny World. Do not present this as a matched A/B comparison.
+
+In the first Free Builder segment, three post-startup lines at `19:53:36.175`, `19:53:46.224` and `19:53:56.237` report median `hz=6.0`, `infer_ms=155.4`, `latency_ms=160.1`, and `frame_ms=37.1`. Across those 20.062 s, `created` rises 20 -> 44, `gate_runs` 48 -> 124 and `gate_skips` 186 -> 432; confirmed `tracks` are 1, 2 and 3. The startup stall counter remains 1. Track creation is still high. No claim of improved recognition, stable IDs, collision accuracy or thermal behavior follows from this short, differently configured run.
+
+A live Tiny World screenshot reports five tracks and `Depth Good`, but no object labels/outlines are visible. This is a HUD observation, not depth-quality ground truth. Source inspection then identified a separate projector defect: the installed ARCore shader uses `(u, v, 1, 0) * display`, while the adapter forwards the raw matrix to a 3D affine inverse; the projector also requires every screen corner to land exactly on an image corner, rejecting valid aspect crops. Four new regressions (two cropped affine conventions and two native row-vector orientations) all fail before the mapping fix. This explains how detections can exist while overlay projection and 3D fusion reject them. A second phone validation is required after correcting that mapping.
+
 ## 1. The problem we actually have
 
 RealityForge needs, on a mid-range Android phone with **no LiDAR** (Galaxy A73: Snapdragon 778G, Adreno 642L; Galaxy S10+):

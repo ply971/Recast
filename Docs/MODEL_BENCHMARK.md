@@ -10,6 +10,8 @@ Seven non-initial Free Builder samples (`19:30:21.022`-`19:31:21.122`, phone clo
 
 The earlier ~150 ms / ~7 Hz Nano numbers are approximate historical context, not a matched baseline. Lower detector activity has not demonstrated better tracking or lower energy use. No Tiny comparison was captured, and the object-by-object visual scorecard is incomplete. **No model-selection decision or device gate passes on this evidence.** D04, D06, D20 and motion-to-proxy latency remain **not verified on device** to their full acceptance criteria. The gate/tracker refresh-deadline mismatch must be regression-tested before another comparison.
 
+Follow-up on gate fix `42ed2f9+dirty`: the APK installed and launched successfully. Three post-startup Free Builder samples on **Nano / Quality** give median logged `infer_ms=155.4`, `latency_ms=160.1`, `hz=6.0`, `frame_ms=37.1`. Over their 20.062 s endpoint span, `created=20 -> 44`, `gate_runs=48 -> 124`, `gate_skips=186 -> 432`. This is a different preset and uncontrolled scene, so it does not establish improvement over Balanced. [Evidence](QA/EVIDENCE/2026-09-30-a73-sgof-42ed2f9.txt) and the newly diagnosed camera-projector failure are described in [the research record](RESEARCH/PERCEPTION_METHOD.md#phone-follow-up-on-42ed2f9dirty). No benchmark decision is made.
+
 The development APK already contains both models and a switch between them. You do not need to build anything. You need about 30 minutes, a desk and a USB cable.
 
 ## Before you start

@@ -1,0 +1,40 @@
+# A73 perception failure and first corrective patch
+
+Worktree: `D:/Unity/work/recast-s3`. Branch: `sprint-3/S3-T01-world-model-registry`.
+
+## 1) Files changed and why
+
+- `e684dd8`: record the failed owner run in `Docs/RESEARCH/PERCEPTION_METHOD.md`, `Docs/MODEL_BENCHMARK.md` and the filtered verbatim log at `Docs/QA/EVIDENCE/2026-09-30-a73-sgof-2d0b5b1.txt`. No still/pan/moving-cup labels were invented.
+- `42ed2f9`: `SurpriseGate.cs` now accepts the actual tracker settings and refreshes live observations before their deadline, reserving inference time and a 50 ms frame margin. `PerceptionDriver.cs` wires those settings and uses a 500 ms occlusion grace to accommodate two serial ~170 ms results. The 1.2 s loss timeout is unchanged. Empty views still use the 2 s discovery floor, and the preset ceiling still applies.
+- `SurpriseGateTests.cs`: real-tracker regressions for a book, chair and cup at measured 170.1 ms detector delay and 30 Hz render ticks. They check one ID, no false occlusion, the rate ceiling, and normal loss after disappearance.
+
+The owner reports that environment detection did not work. This patch addresses one demonstrated scheduling fault, not every possible detection, camera-alignment, depth or physics fault. The raw data supports a failed acceptance run: the longest Free Builder segment has median logged `infer_ms=170.1`, `hz=1.4`, and 27 new tracks over 60.100 s, with zero confirmed tracks in six of seven samples.
+
+## 2) Tests run and real results
+
+- `python Tools/check_format.py`: passed, 220 files after removing the temporary verification helper.
+- `git diff --check`: passed.
+- Unity MCP bridge on `127.0.0.1:6400`: project identity verified as this worktree, Unity 6000.3.24f1. Console inspection exposed an earlier APK replacement failure caused by a file lock. The old APK's ZIP CRC check passed, and buffered phone startup logs establish that the owner's run used `2d0b5b1+dirty`.
+- Before the patch, `run_tests` filtered to the new regression completed three tests and failed all three: book confirmed three times, chair never confirmed, cup had 11 false occlusions.
+- Initial broad MCP runs completed 424 EditMode tests with four real-model failures and 56 PlayMode tests with one AI Vision state failure. These are not reported as passes. Package-source inspection also showed that MCP's PlayMode runner disables domain reload temporarily, contrary to the handoff requirement.
+- Final verification invoked Unity `TestRunnerApi.Execute(new ExecutionSettings(new Filter { testMode = ... }))` through temporary local menu items triggered by MCP `execute_menu_item`. Domain and scene reload remained enabled. After recompilation: **427/427 EditMode passed, 0 failed, 0 skipped** (2026-09-29 22:46:10Z-22:46:17Z), including the four real-model tests and three new regressions; **56/56 PlayMode passed, 0 failed, 0 skipped** (22:46:54Z-22:47:42Z). The helper was removed before committing. Its source and both XML result files remain locally in `Logs/Device/2026-09-30-sgof/`.
+- MCP `execute_menu_item` with `RealityForge/Build/Development Android APK`: the bridge request timed out while Unity kept building; it was not submitted again. MCP `manage_build` / `status` then returned **succeeded**, Android, **0 errors, 348 warnings**, 76.523 s, output `Builds/Android/RealityForge-dev-42ed2f9+dirty.apk`. Console warnings include package shaders and existing deprecated `TextureTransform.SetDimensions` and camera-permission callback usage. No package was upgraded.
+- Patched APK: 103,515,485 bytes; SHA-256 `3e7c8211827b48a8b7fa63884f2367a457f1ef9bcc433f4c677d7f9732c7ef7b`; ZIP CRC check passed.
+- `adb -s 172.17.1.189:5555 install --no-streaming -r -t Builds/Android/RealityForge-dev-42ed2f9+dirty.apk`: **exit 0, Success**, 121.343 s. Transfer reported 1.9 MB/s. `adb ... shell am start -W -n com.realityforge.ar/com.unity3d.player.UnityPlayerGameActivity`: **Status: ok, LaunchState: COLD**, 2966 ms Android launch time. The captured Unity startup at phone time `09-29 19:53:09.053` confirms `42ed2f9+dirty`, built `2026-09-29T22:48:55Z`. This launch time is not an inference or gameplay-latency measurement.
+- Standalone Unity batch compile: **not run**, because the same project remains open in the owner's editor. Editor compilation and the Android player build succeeded instead. Python ML tests: not run; no Python ML code changed. iOS: **not built**.
+
+## 3) Known limitations
+
+- This is a dirty-worktree APK: existing graphics, project and quality settings changes were preserved and excluded from the commits. Recovery files, the owner's untracked handoff and other checkouts were left alone. No push or merge occurred.
+- Original `adb -s 172.17.1.189:5555 install -r -t <2d0b5b1 APK>` did not return a success result and its stalled client was stopped. The already-installed owner's run was identified from the startup log; `am start` delivered to its running activity. It is not described as a successful reinstall.
+- Detector accuracy, display alignment, depth quality, collision accuracy, end-to-end movement latency, energy, thermals and post-patch improvement are **not verified on device**. A screenshot taken with the phone inactive was black and provides no AR-quality evidence.
+- D04, D06 and D20 have no acceptance pass. One `path probe Found` line is not enough to pass D06. The run has no controlled scenario timestamps, visual scorecard, Tiny comparison or matched fixed-rate baseline.
+- Further depth-model integration, crop inference, visual redesign and Sprint 4 remain pending while the failed perception gate is addressed. Do not claim that installing a new APK passes that gate.
+
+## 4) Exact device verification steps
+
+1. On the patched build, select Nano, Balanced, AI Vision Full and Debug overlay; open Free Builder. Record the displayed build hash. Capture `adb -s 172.17.1.189:5555 logcat -v threadtime -s Unity` without clearing the previous evidence.
+2. Use the same lit desk with a cup and book. Record start/end phone timestamps for 60 s still, 60 s slow pan and 60 s moving the cup. Keep objects visible. Record whether outlines actually fit, IDs stay constant and proxies follow. Export the log and a short screen recording showing any failure. Compare per-segment counter deltas, not sums across resets. A lower `created` count is only useful if real objects remain detected.
+3. **D04**, ten repetitions: Drop ball above a book, move it a hand-width, wait, and drop again. Repeat with a box/bottle per `DEVICE_TESTS.md`. Record hits, ID switches, jitter and movement-to-proxy latency; do not substitute `latency_ms` for that last measure.
+4. **D06**: place the first two cubes on opposite sides of a book. Move the book onto and off the path without resetting AR; block the route completely. Record both the visible reroute and `Found`/`NoPath` transitions.
+5. **D20**: verify the touch-only interactions actually exposed by this build, plus the `input Touch, hand not available` diagnostic. Hand-provider behavior remains unavailable; the full hand-gesture portion of D20 cannot pass on an interface-only provider.
