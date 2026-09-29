@@ -63,6 +63,8 @@ namespace RealityForge.Perception
         readonly Stack<TrackedObject2D> _pool = new Stack<TrackedObject2D>(32);
         readonly List<Pair> _pairs = new List<Pair>(128);
         readonly List<int> _removeScratch = new List<int>(16);
+        // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
+        readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
         bool[] _trackMatched = new bool[32];
         bool[] _detMatched = new bool[64];
         int _nextId = 1;
@@ -186,10 +188,20 @@ namespace RealityForge.Perception
 
         // ---- Matching ----
 
-        Rect Predict(TrackedObject2D track, double timestamp)
+        Rect Predict(TrackedObject2D track, double timestamp) => Predict(track, timestamp, out _, out _);
+
+        Rect Predict(TrackedObject2D track, double timestamp, out bool cameraCompensated, out Rect cameraBox)
         {
-            if (Predictor != null && Predictor.TryPredict(track, timestamp, out var box)) return box;
-            return Extrapolate(track.MeasuredBox, track.Velocity, (float)(timestamp - track.LastUpdate));
+            cameraBox = default;
+            cameraCompensated = Predictor != null && Predictor.TryPredict(track, timestamp, out cameraBox);
+            var seconds = (float)(timestamp - track.LastUpdate);
+            if (cameraCompensated)
+            {
+                _residualVelocities.TryGetValue(track.TrackId, out var residual);
+                return Extrapolate(cameraBox, residual, seconds);
+            }
+
+            return Extrapolate(track.MeasuredBox, track.Velocity, seconds);
         }
 
         static Rect Extrapolate(Rect box, Vector2 velocity, float seconds)
@@ -244,7 +256,7 @@ namespace RealityForge.Perception
         void ApplyMatch(TrackedObject2D t, in ObjectObservation2D det, double timestamp)
         {
             var dt = (float)Math.Max(0.001, timestamp - t.LastUpdate);
-            var predicted = Predict(t, timestamp);
+            var predicted = Predict(t, timestamp, out var cameraCompensated, out var cameraBox);
             var a = _s.BoxSmoothing;
 
             var smoothed = new Rect(
@@ -256,6 +268,19 @@ namespace RealityForge.Perception
             var measuredVelocity = (smoothed.center - t.MeasuredBox.center) / dt;
             measuredVelocity = Vector2.ClampMagnitude(measuredVelocity, _s.MaxSpeedPerSecond);
             t.Velocity = Vector2.Lerp(t.Velocity, measuredVelocity, _s.VelocitySmoothing);
+
+            if (cameraCompensated)
+            {
+                // A pan is already present in cameraBox. Learn only the remaining displacement so we do not
+                // add camera motion twice, while a moving object can coast through missed detections.
+                var residual = Vector2.ClampMagnitude((smoothed.center - cameraBox.center) / dt, _s.MaxSpeedPerSecond);
+                _residualVelocities.TryGetValue(t.TrackId, out var previous);
+                _residualVelocities[t.TrackId] = Vector2.Lerp(previous, residual, _s.VelocitySmoothing);
+            }
+            else
+            {
+                _residualVelocities.Remove(t.TrackId);
+            }
 
             t.MeasuredBox = smoothed;
             t.Box = smoothed;
@@ -295,6 +320,8 @@ namespace RealityForge.Perception
             t.MissedUpdates++;
             t.Age++;
             t.Velocity *= _s.VelocityDecayPerMiss;
+            if (_residualVelocities.TryGetValue(t.TrackId, out var residual))
+                _residualVelocities[t.TrackId] = residual * _s.VelocityDecayPerMiss;
             t.Confidence *= 0.92f;
 
             var unseen = timestamp - t.LastSeen;
@@ -356,6 +383,7 @@ namespace RealityForge.Perception
 
         void Release(TrackedObject2D t)
         {
+            _residualVelocities.Remove(t.TrackId);
             t.Label = null;
             _pool.Push(t);
         }

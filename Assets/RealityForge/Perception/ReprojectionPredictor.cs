@@ -13,7 +13,7 @@ namespace RealityForge.Perception
     /// Ego-motion aware prediction (PERCEPTION_METHOD.md, step 3). When a track has a 3D observation, its last measured
     /// box is moved and scaled by how the object's 3D box projects at measurement time versus the requested time. Moving
     /// the phone then moves the prediction with the picture, so a panning camera no longer breaks association.
-    /// The object is assumed to stay where it was last placed; its own motion is left to the detector match.
+    /// This predictor supplies camera motion; ObjectTracker adds the separately learned motion of the object.
     /// </summary>
     public sealed class ReprojectionPredictor : ITrackPredictor
     {

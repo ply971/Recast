@@ -122,6 +122,73 @@ namespace RealityForge.Tests.EditMode
             Assert.AreEqual(0.1f, box.width, 1e-5f);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MovingObjectKeepsItsIdThroughBriefOcclusionWithCameraPrediction(bool hasDepth)
+        {
+            var poses = new PoseHistory(600);
+            var projector = new PinholeProjector(poses, 60f, 1f);
+            var store = new ObservationStore();
+            var predictor = new ReprojectionPredictor(store, projector);
+            var tracker = new ObjectTracker { Predictor = predictor };
+            var detections = new List<ObjectObservation2D>(1);
+            var pending = new Queue<(double capture, double ready, ObjectObservation3D truth, Rect box)>();
+            var nextCapture = 0.0;
+            var lastId = -1;
+            var switches = 0;
+            for (var frame = 0; frame < 120; frame++)
+            {
+                var now = frame / 30.0;
+                poses.Record(now, Vector3.zero, Quaternion.Euler(0f, 3f * Mathf.Sin((float)now), 0f));
+                if (now + 1e-6 >= nextCapture)
+                {
+                    nextCapture += 0.2;
+                    var truth = new ObjectObservation3D
+                    {
+                        ClassId = 41, Label = "cup", Timestamp = now,
+                        Position = new Vector3(-0.5f + 0.3f * (float)now, 0f, 1.5f),
+                        Orientation = Quaternion.identity, Extents = new Vector3(0.07f, 0.1f, 0.07f),
+                    };
+                    Assert.IsTrue(predictor.TryProjectBox(truth, now, out var box));
+                    pending.Enqueue((now, now + 0.1701, truth, box));
+                }
+
+                while (pending.Count > 0 && pending.Peek().ready <= now)
+                {
+                    var sample = pending.Dequeue();
+                    detections.Clear();
+                    // The cup continues moving behind the hand; visibility belongs to the captured frame.
+                    if (sample.capture < 1.2 - 1e-6 || sample.capture >= 1.8 - 1e-6)
+                        detections.Add(new ObjectObservation2D
+                        {
+                            ClassId = 41, Label = "cup", Confidence = 0.9f,
+                            Timestamp = sample.capture, Box = sample.box,
+                        });
+                    tracker.Update(detections, sample.capture);
+                    foreach (var track in tracker.Tracks)
+                    {
+                        if (track.State != TrackState.Tracked) continue;
+                        if (lastId >= 0 && lastId != track.TrackId) switches++;
+                        lastId = track.TrackId;
+                        if (!hasDepth) continue;
+                        var obs = sample.truth;
+                        obs.TrackId = track.TrackId;
+                        store.Set(obs);
+                    }
+                }
+
+                tracker.Advance(now);
+            }
+
+            TestContext.WriteLine($"depth={hasDepth} created={tracker.TracksCreated} switches={switches} lost={tracker.TracksLost}");
+            Assert.That(tracker.TracksCreated, Is.EqualTo(1), "Moving through a short occlusion must not create a new candidate.");
+            Assert.That(switches, Is.Zero);
+            Assert.That(tracker.TracksLost, Is.Zero);
+            Assert.That(tracker.ConfirmedCount, Is.EqualTo(1));
+            tracker.Advance(6.0);
+            Assert.That(tracker.ConfirmedCount, Is.Zero, "A genuinely absent object must still expire.");
+        }
+
         [Test]
         public void WithNoCameraPoseTheTrackerFallsBackTo2DMotion()
         {
@@ -130,6 +197,30 @@ namespace RealityForge.Tests.EditMode
 
             Assert.IsFalse(predictor.TryPredict(track, 0.1, out _));
             Assert.AreEqual(1, predictor.Fallbacks);
+        }
+
+        [Test]
+        public void CameraCompensatedTrackingAllocatesNothingAfterWarmup()
+        {
+            var poses = new PoseHistory();
+            var predictor = new ReprojectionPredictor(new ObservationStore(), new PinholeProjector(poses));
+            var tracker = new ObjectTracker { Predictor = predictor };
+            var detections = new[] { new ObjectObservation2D { ClassId = 41, Label = "cup", Confidence = 0.9f } };
+            for (var i = 0; i < 100; i++) StepCompensatedTracker(tracker, poses, detections, i);
+            var before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 100; i < 2100; i++) StepCompensatedTracker(tracker, poses, detections, i);
+            var allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(allocated, Is.Zero);
+            Assert.That(tracker.TracksCreated, Is.EqualTo(1));
+        }
+
+        static void StepCompensatedTracker(ObjectTracker tracker, PoseHistory poses, ObjectObservation2D[] detections, int step)
+        {
+            var now = step * 0.2;
+            poses.Record(now, Vector3.zero, Quaternion.identity);
+            detections[0].Box = new Rect(0.4f + 0.1f * Mathf.Sin((float)now), 0.4f, 0.1f, 0.1f);
+            tracker.Update(detections, now);
+            tracker.Advance(now + 0.1);
         }
 
         [Test]
