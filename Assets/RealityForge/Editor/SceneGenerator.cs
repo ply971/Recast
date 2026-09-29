@@ -325,6 +325,7 @@ namespace RealityForge.Editor
             var world = new GameObject("World");
             world.AddComponent<RealityForge.WorldModel.WorldRuntime>();
             var proxies = world.AddComponent<RealityForge.PhysicsProxies.ProxyManager>();
+            world.AddComponent<RealityForge.PhysicsProxies.BindingRuntime>();
             Set(proxies, "_debugMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/AR/Materials/ArPlane.mat"));
 
             var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
