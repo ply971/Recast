@@ -58,6 +58,7 @@ namespace RealityForge.Tests.PlayMode
                 Object.Destroy(root.gameObject);
             yield return null;
             yield return null;
+            yield return TestScenes.UnloadAll();
             Services.ResetForTests();
         }
 

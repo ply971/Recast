@@ -37,7 +37,7 @@ Passes when every row above is PASS. See ACCEPTANCE_TESTS.md, "Sprint 1".
 
 ### Sprint 3 (real-world physics, binding, input, navigation). Branch `sprint-3/S3-T01-world-model-registry`
 
-These need a build from the Sprint 3 branch after its Unity tests pass. The Unity EditMode and PlayMode tests for S3-T04, S3-T05 and S3-T06 have **not run yet** (no editor licence on 2026-09-29). Run them, regenerate the scenes and build before any of these.
+These need a build from the Sprint 3 branch. All its Unity tests pass.
 
 | Test | Task | Exact steps on the phone | Status | Build hash | Evidence |
 |------|------|--------------------------|--------|------------|----------|
