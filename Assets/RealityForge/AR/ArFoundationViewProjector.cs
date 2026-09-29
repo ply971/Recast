@@ -19,11 +19,13 @@ namespace RealityForge.AR
         SettingsService _settings;
         Matrix4x4 _display = Matrix4x4.identity;
         bool _haveDisplay;
+        bool _loggedDisplay;
 
         void Awake() => _projector = new DeviceViewProjector(_poses);
 
         void OnEnable()
         {
+            _loggedDisplay = false;
             Services.Current.TryGet(out _settings);
             if (_cameraManager != null) _cameraManager.frameReceived += OnFrame;
         }
@@ -50,7 +52,17 @@ namespace RealityForge.AR
                 _projector.FlipY = _settings.Current.debugFlipImageY;
             }
 
-            if (_haveDisplay) _projector.SetMatrices(_display, _camera.projectionMatrix);
+            if (_haveDisplay)
+            {
+                _projector.SetCameraDisplayMatrix(_display, _camera.projectionMatrix);
+                if (!_loggedDisplay)
+                {
+                    // One diagnostic per enabled camera, not per frame. Records the actual phone mapping for D22.
+                    _loggedDisplay = true;
+                    var valid = _projector.TryImageUvToViewport(new Vector2(0.5f, 0.5f), out _);
+                    Log.Info(LogCategory.AR, $"camera image mapping valid={valid} row0=({_display.m00:F4},{_display.m01:F4}) row1=({_display.m10:F4},{_display.m11:F4}) translation=({_display.m20:F4},{_display.m21:F4})");
+                }
+            }
         }
 
         public bool TryImageUvToRay(Vector2 imageUv, double timestamp, out Ray ray, out float forwardDot) =>

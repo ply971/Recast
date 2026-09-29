@@ -10,6 +10,14 @@ Worktree: `D:/Unity/work/recast-s3`. Branch: `sprint-3/S3-T01-world-model-regist
 
 The owner reports that environment detection did not work. This patch addresses one demonstrated scheduling fault, not every possible detection, camera-alignment, depth or physics fault. The raw data supports a failed acceptance run: the longest Free Builder segment has median logged `infer_ms=170.1`, `hz=1.4`, and 27 new tracks over 60.100 s, with zero confirmed tracks in six of seven samples.
 
+### Second diagnosis: camera mapping
+
+The `42ed2f9` retest showed live detections and available depth in the HUD, but no visible detection outlines in a screenshot. The installed ARCore 6 shader (`ARCoreBackground.shader`, URP vertex path) explicitly samples `mul(float4(u, v, 1, 0), _UnityDisplayTransform).xy`. `ArFoundationViewProjector` was passing this raw matrix to `DeviceViewProjector`, which inverted it as a 3D affine transform and required a unit-square permutation. That loses the third-row 2D translation and rejects aspect crops; unused native 4x4 rows can also make its determinant zero despite a valid 2D transform. Fusion exits early when the image ray cannot be computed.
+
+The correction converts the six native 2D coefficients to a canonical affine transform at the AR adapter boundary. The pure projector accepts finite, invertible transforms that map the viewport into the image, including aspect crops; singular, non-finite and out-of-image transforms remain rejected. Existing identity, rotation, mirroring, invalid-matrix and reprojection tests remain intact. A structured AR diagnostic records mapping validity and six actual phone coefficients once per enabled camera; it does not log every frame.
+
+Four new mapping regressions all failed before this correction. Afterward, the normal Unity runner passed **431/431 EditMode** (2026-09-29 23:01:19Z-23:01:26Z) and **56/56 PlayMode** (23:02:29Z-23:03:16Z), with no skipped tests. Results are locally retained as `mapping-EditMode.xml` and `mapping-PlayMode.xml` alongside the earlier run. This establishes the mapping math, not the final visual alignment on the A73. Add **D22** in both landscape directions to the repeat below.
+
 ## 2) Tests run and real results
 
 - `python Tools/check_format.py`: passed, 220 files after removing the temporary verification helper.

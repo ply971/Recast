@@ -27,7 +27,7 @@ namespace RealityForge.Perception
 
         public bool FlipY { get; set; }
 
-        /// <summary>True when the display matrix was accepted as given, false when its transpose had to be used.</summary>
+        /// <summary>True when the supplied affine display matrix had to be transposed.</summary>
         public bool UsedTranspose { get; private set; }
 
         public DeviceViewProjector(PoseHistory poses)
@@ -35,28 +35,44 @@ namespace RealityForge.Perception
             _poses = poses ?? throw new ArgumentNullException(nameof(poses));
         }
 
+        /// <summary>
+        /// Accepts the camera shader layout: (u, v, 1, 0) multiplied as a row vector by the display matrix.
+        /// Only six coefficients describe the 2D affine map; unused rows may make the raw 4x4 singular.
+        /// </summary>
+        public void SetCameraDisplayMatrix(Matrix4x4 display, Matrix4x4 projection)
+        {
+            var affine = Matrix4x4.identity;
+            affine.m00 = display.m00;
+            affine.m01 = display.m10;
+            affine.m03 = display.m20;
+            affine.m10 = display.m01;
+            affine.m11 = display.m11;
+            affine.m13 = display.m21;
+            SetMatrices(affine, projection);
+        }
+
         /// <summary>Display: viewport to image UV. Projection: the camera's projection matrix, aligned with the picture.</summary>
         public void SetMatrices(Matrix4x4 display, Matrix4x4 projection)
         {
-            if (Mathf.Abs(projection.determinant) < 1e-12f)
+            if (!IsFinite(projection) || Mathf.Abs(projection.determinant) < 1e-12f)
             {
                 _valid = false;
                 return;
             }
 
-            // A display transform maps the unit square (the screen) onto the unit square (the image). Shaders use it as a
-            // row vector times a matrix, and C# code as a matrix times a column vector, so the two conventions are
-            // transposes of each other. Take whichever one really maps the screen corners onto the image corners.
+            // An affine display transform maps the viewport into the camera image, often cropping it to match
+            // the screen's aspect ratio. Corners need not land on image corners. Native camera shader matrices
+            // must first use SetCameraDisplayMatrix to move their 2D translation into this affine convention.
             Matrix4x4 chosen;
-            if (MapsUnitSquareToItself(display)) chosen = display;
-            else if (MapsUnitSquareToItself(display.transpose)) chosen = display.transpose;
+            if (MapsViewportIntoImage(display)) chosen = display;
+            else if (MapsViewportIntoImage(display.transpose)) chosen = display.transpose;
             else
             {
                 _valid = false;
                 return;
             }
 
-            UsedTranspose = !MapsUnitSquareToItself(display);
+            UsedTranspose = !MapsViewportIntoImage(display);
             _display = chosen;
             _displayInverse = chosen.inverse;
             _projection = projection;
@@ -64,22 +80,27 @@ namespace RealityForge.Perception
             _valid = true;
         }
 
-        static bool MapsUnitSquareToItself(Matrix4x4 m)
+        static bool IsFinite(Matrix4x4 m)
         {
-            if (Mathf.Abs(m.determinant) < 1e-9f) return false;
-            var seen = 0;
+            for (var i = 0; i < 16; i++)
+                if (float.IsNaN(m[i]) || float.IsInfinity(m[i])) return false;
+            return true;
+        }
+
+        static bool MapsViewportIntoImage(Matrix4x4 m)
+        {
+            if (!IsFinite(m) || Mathf.Abs(m.determinant) < 1e-9f) return false;
+            // Reject a transposed affine matrix's projective row instead of silently discarding its translation.
+            if (Mathf.Abs(m.m30) > 1e-5f || Mathf.Abs(m.m31) > 1e-5f || Mathf.Abs(m.m32) > 1e-5f || Mathf.Abs(m.m33 - 1f) > 1e-5f) return false;
+            if (Mathf.Abs(m.m00 * m.m11 - m.m01 * m.m10) < 1e-9f) return false;
             for (var i = 0; i < 4; i++)
             {
                 var corner = new Vector3(i & 1, (i >> 1) & 1, 0f);
                 var p = m.MultiplyPoint3x4(corner);
-                var x = Mathf.Round(p.x);
-                var y = Mathf.Round(p.y);
-                if (Mathf.Abs(p.x - x) > 1e-3f || Mathf.Abs(p.y - y) > 1e-3f) return false;
-                if (x < 0f || x > 1f || y < 0f || y > 1f) return false;
-                seen |= 1 << ((int)x + 2 * (int)y);
+                if (p.x < -1e-3f || p.x > 1.001f || p.y < -1e-3f || p.y > 1.001f) return false;
             }
 
-            return seen == 0b1111;
+            return true;
         }
 
         Vector2 Flipped(Vector2 uv) => new Vector2(FlipX ? 1f - uv.x : uv.x, FlipY ? 1f - uv.y : uv.y);
