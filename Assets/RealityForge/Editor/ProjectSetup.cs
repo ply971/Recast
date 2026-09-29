@@ -218,8 +218,10 @@ namespace RealityForge.Editor
             if (!perBuild.HasSettingsForBuildTarget(group)) perBuild.CreateDefaultSettingsForBuildTarget(group);
             if (!perBuild.HasManagerSettingsForBuildTarget(group)) perBuild.CreateDefaultManagerSettingsForBuildTarget(group);
 
+            // The loader never starts on its own, so normal Play and tests see no AR device. ArSimulationPlay starts it
+            // for one session on request (menu: RealityForge > Play With AR Simulation).
             var general = perBuild.SettingsForBuildTarget(group);
-            general.InitManagerOnStart = true;
+            general.InitManagerOnStart = false;
             var manager = perBuild.ManagerSettingsForBuildTarget(group);
             if (!XRPackageMetadataStore.IsLoaderAssigned(SimulationLoaderType, group) && !XRPackageMetadataStore.AssignLoader(manager, SimulationLoaderType, group))
                 throw new InvalidOperationException("Could not assign the XR Simulation loader for the editor.");

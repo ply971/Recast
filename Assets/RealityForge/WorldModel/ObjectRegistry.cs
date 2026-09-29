@@ -485,7 +485,9 @@ namespace RealityForge.WorldModel
             var newVelocity = blending ? Vector3.zero : (e.Position - old) / dt;
             e.Velocity = Vector3.Lerp(e.Velocity, newVelocity, 0.5f);
 
-            if (!hold) e.Rotation = Quaternion.Slerp(e.Rotation, obs.Orientation, 0.25f);
+            // Holding still applies to position noise. A real turn in place must still reach the collider.
+            if (!hold || Quaternion.Angle(e.Rotation, obs.Orientation) > _s.RotationHysteresisDegrees)
+                e.Rotation = Quaternion.Slerp(e.Rotation, obs.Orientation, 0.25f);
             if (ExtentsChanged(e.Extents, obs.Extents)) e.Extents = Vector3.Lerp(e.Extents, obs.Extents, 0.35f);
             e.Confidence = Mathf.Lerp(e.Confidence, obs.Confidence3D, _s.ConfidenceSmoothing);
             e.DepthQuality = obs.DepthQuality;

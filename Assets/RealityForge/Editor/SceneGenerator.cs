@@ -59,6 +59,9 @@ namespace RealityForge.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+
+            // Leave the editor on the entry scene, so pressing Play starts the app the way a phone does.
+            EditorSceneManager.OpenScene(paths[0], OpenSceneMode.Single);
             Debug.Log($"[RealityForge] Generated {paths.Count} scenes.");
         }
 
@@ -171,24 +174,28 @@ namespace RealityForge.Editor
             var canvas = UiBuilder.CreateCanvas("MenuCanvas", 0);
             var view = canvas.gameObject.AddComponent<MainMenuView>();
 
-            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 96, TextAnchor.UpperCenter, 0f);
+            // Title and buttons are both anchored to the top, so the buttons always start below the title on any
+            // aspect ratio. Landscape phones are about 2.2:1, which leaves roughly 960 canvas units of height.
+            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 84, TextAnchor.UpperCenter, 0f);
             var titleRt = canvas.transform.Find("Title") as RectTransform;
             titleRt.anchorMin = new Vector2(0f, 1f);
             titleRt.anchorMax = new Vector2(1f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -60f);
-            titleRt.sizeDelta = new Vector2(0f, 140f);
+            titleRt.anchoredPosition = new Vector2(0f, -40f);
+            titleRt.sizeDelta = new Vector2(0f, 110f);
 
-            var column = UiBuilder.Column(canvas.transform, "Buttons", new Vector2(900f, 780f), 22f, 0);
-            column.anchoredPosition = new Vector2(0f, -40f);
+            var column = UiBuilder.Column(canvas.transform, "Buttons", new Vector2(900f, 560f), 18f, 0);
+            column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
+            column.pivot = new Vector2(0.5f, 1f);
+            column.anchoredPosition = new Vector2(0f, -175f);
 
-            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 110f, UiBuilder.Accent);
-            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 110f, UiBuilder.Accent);
-            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 110f, UiBuilder.Accent);
-            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 110f, UiBuilder.Accent);
-            var row = UiBuilder.Row(column, "SecondaryRow", 100f, 22f);
-            var settings = UiBuilder.Button(row, "Settings", "Settings", 100f, UiBuilder.AccentDark);
-            var exit = UiBuilder.Button(row, "Exit", "Exit", 100f, UiBuilder.AccentDark);
+            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 96f, UiBuilder.Accent);
+            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 96f, UiBuilder.Accent);
+            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 96f, UiBuilder.Accent);
+            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 96f, UiBuilder.Accent);
+            var row = UiBuilder.Row(column, "SecondaryRow", 88f, 18f);
+            var settings = UiBuilder.Button(row, "Settings", "Settings", 88f, UiBuilder.AccentDark);
+            var exit = UiBuilder.Button(row, "Exit", "Exit", 88f, UiBuilder.AccentDark);
 
             var error = UiBuilder.Label(canvas.transform, "Error", string.Empty, 36, TextAnchor.LowerCenter);
             error.color = new Color(1f, 0.6f, 0.5f);

@@ -187,6 +187,9 @@ namespace RealityForge.WorldModel
         /// <summary>A static object ignores position changes smaller than this, so its collider does not jitter.</summary>
         public float StaticHysteresis = 0.006f;
 
+        /// <summary>A static object ignores orientation changes smaller than this, in degrees.</summary>
+        public float RotationHysteresisDegrees = 5f;
+
         /// <summary>Extents change only when they differ by more than this share.</summary>
         public float ExtentHysteresis = 0.10f;
 
