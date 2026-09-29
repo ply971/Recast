@@ -46,6 +46,14 @@ In the first Free Builder segment, three post-startup lines at `19:53:36.175`, `
 
 A live Tiny World screenshot reports five tracks and `Depth Good`, but no object labels/outlines are visible. This is a HUD observation, not depth-quality ground truth. Source inspection then identified a separate projector defect: the installed ARCore shader uses `(u, v, 1, 0) * display`, while the adapter forwards the raw matrix to a 3D affine inverse; the projector also requires every screen corner to land exactly on an image corner, rejecting valid aspect crops. Four new regressions (two cropped affine conventions and two native row-vector orientations) all fail before the mapping fix. This explains how detections can exist while overlay projection and 3D fusion reject them. A second phone validation is required after correcting that mapping.
 
+### Phone follow-up on `fab1a0b+dirty`
+
+[Captured evidence](../QA/EVIDENCE/2026-09-30-a73-sgof-fab1a0b.txt) confirms the native camera mapping at `20:07:47.438`: `valid=True`, with `x=u`, `y=0.9-0.8v`. This is precisely the aspect crop and third-row translation the old projector rejected. A screenshot now shows a laptop label, but an opaque cyan box hides the camera view. Source inspection identifies a separate display bug: `Outline` duplicates the filled `Image` quad with opaque outline colour. A hollow-border graphic is being regression-tested. This display correction does not improve model recognition by itself.
+
+Ten non-initial Free Builder perf samples from `20:08:08.379` through `20:09:38.565` span 90.186 s, on Nano / Quality. The sample after the pause at `20:09:46.642` is excluded. Median logged `hz=4.5`, `infer_ms=169.5`, `latency_ms=175.4`, `frame_ms=38.3`. Endpoint counters: `created=4 -> 37` (+33), `lost=2 -> 7` (+5), `gate_runs=52 -> 314` (+262, 2.91 submissions/s), `gate_skips=93 -> 1399` (+1306). The startup stall counter stays 1. These are medians of logged averages, not frame-level percentiles. Scene phases are still unlabelled and this is not a matched Balanced comparison.
+
+The owner continues to report inaccurate detection and tracking. No ID-stability, recognition, physical-alignment, collision or navigation acceptance pass is established. Those behaviors remain **not verified on device** to their acceptance criteria. New-track counts are not a ground-truth ID-switch score.
+
 ## 1. The problem we actually have
 
 RealityForge needs, on a mid-range Android phone with **no LiDAR** (Galaxy A73: Snapdragon 778G, Adreno 642L; Galaxy S10+):

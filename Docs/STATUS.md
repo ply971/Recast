@@ -1,5 +1,13 @@
 # Project status
 
+## Active Sprint 3 worktree update: 2026-09-30
+
+This update applies to `D:/Unity/work/recast-s3`, branch `sprint-3/S3-T01-world-model-registry`; the older main-branch status below is historical. Phone testing has now occurred and **failed acceptance**: the owner reports poor environment detection, supported by high track creation and few confirmed objects in the captured logs.
+
+Measured results are in [PERCEPTION_METHOD.md](RESEARCH/PERCEPTION_METHOD.md) and [MODEL_BENCHMARK.md](MODEL_BENCHMARK.md). Three faults have been reproduced and patched: gated detections outliving tracker deadlines (`42ed2f9`), and camera display-transform/crop rejection blocking image-to-world projection (`fab1a0b`), and opaque filled detection outlines hiding the camera. The normal Unity runner passes **431 EditMode and 57 PlayMode tests**. The owner specifically reports disappearing objects and changing IDs; that remains unresolved. This is not device acceptance; D04, D06, D20 and D22 remain unpassed. See [the exact validation record and repeat steps](QA/SGOF_DEVICE_FIX_2026-09-30.md).
+
+No push or merge has occurred. Further perception research, visual redesign and Sprint 4 have not been completed; reliable phone perception remains the immediate work. iOS is **not built**.
+
 Last updated: 2026-09-19. Branch `main`. Android only for the seminar. iOS deferred.
 
 ## Where we are
