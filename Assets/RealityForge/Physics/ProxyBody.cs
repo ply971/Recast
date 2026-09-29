@@ -71,6 +71,11 @@ namespace RealityForge.PhysicsProxies
         public bool Reduced { get; set; }
         public float Confidence { get; set; }
         public bool InUse => StableId >= 0;
+
+        Vector3 _fromPosition;
+        Quaternion _fromRotation = Quaternion.identity;
+        float _moveStart;
+        float _moveDuration = 0.001f;
         public Collider ActiveCollider { get; private set; }
 
         /// <summary>Puts the proxy at its first pose and turns it on. Placing a fresh proxy is not a teleport of a live collider.</summary>
@@ -125,12 +130,36 @@ namespace RealityForge.PhysicsProxies
             if (_debug != null) _debug.localScale = size;
         }
 
-        /// <summary>Moves the kinematic body through physics. Call from FixedUpdate.</summary>
-        public void Push()
+        /// <summary>
+        /// Starts moving toward the current State over one proxy update interval. Spreading the move across physics
+        /// steps keeps the kinematic velocity close to the real object's speed, so touching bodies are not kicked.
+        /// </summary>
+        public void BeginMove(float fixedTime, float duration)
+        {
+            _fromPosition = _body.position;
+            _fromRotation = _body.rotation;
+            _moveStart = fixedTime;
+            _moveDuration = Mathf.Max(0.001f, duration);
+            Dirty = true;
+        }
+
+        /// <summary>Moves the kinematic body one physics step along the current move. Call from FixedUpdate.</summary>
+        public void Push(float fixedTime, float fixedDeltaTime)
+        {
+            var t = Mathf.Clamp01((fixedTime - _moveStart + fixedDeltaTime) / _moveDuration);
+            var s = State;
+            _body.MovePosition(Vector3.Lerp(_fromPosition, s.Position, t));
+            _body.MoveRotation(Quaternion.Slerp(_fromRotation, s.Rotation, t));
+            if (t >= 1f) Dirty = false;
+        }
+
+        /// <summary>Places the collider at State at once, with no velocity. For corrections that are not real motion.</summary>
+        public void Teleport()
         {
             var s = State;
-            _body.MovePosition(s.Position);
-            _body.MoveRotation(s.Rotation);
+            _root.transform.SetPositionAndRotation(s.Position, s.Rotation);
+            _body.position = s.Position;
+            _body.rotation = s.Rotation;
             Dirty = false;
         }
 

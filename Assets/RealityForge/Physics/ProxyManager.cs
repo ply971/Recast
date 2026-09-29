@@ -30,6 +30,7 @@ namespace RealityForge.PhysicsProxies
         IRealityWorld _world;
         ICameraProvider _camera;
         SettingsService _appSettings;
+        bool _explicitWorld;
         int _tick;
         float _nextTick;
         float _lastTick;
@@ -51,7 +52,7 @@ namespace RealityForge.PhysicsProxies
             Services.Current.TryGet(out _camera);
             Services.Current.TryGet(out _appSettings);
             BuildPool();
-            if (_world == null && Services.Current.TryGet(out IRealityWorld world)) Bind(world);
+            if (_world == null && Services.Current.TryGet(out IRealityWorld world)) Follow(world);
             _lastTick = Time.time;
             _nextTick = 0f;
         }
@@ -69,8 +70,19 @@ namespace RealityForge.PhysicsProxies
             for (var i = 0; i < _surfaceAll.Count; i++) _surfacePool.Push(_surfaceAll[i]);
         }
 
-        /// <summary>Connects the manager to a world. Passing null disconnects and removes every proxy.</summary>
+        /// <summary>
+        /// Connects the manager to a given world and stops following the registered one. Passing null disconnects,
+        /// removes every proxy and goes back to following whatever world is registered.
+        /// </summary>
         public void Bind(IRealityWorld world)
+        {
+            _explicitWorld = world != null;
+            Connect(world);
+        }
+
+        void Follow(IRealityWorld world) => Connect(world);
+
+        void Connect(IRealityWorld world)
         {
             if (ReferenceEquals(_world, world)) return;
             Unbind();
@@ -124,8 +136,13 @@ namespace RealityForge.PhysicsProxies
 
         void Update()
         {
-            // The world may be created after this component, for example when perception starts later.
-            if (_world == null && Services.Current.TryGet(out IRealityWorld found)) Bind(found);
+            // Follow the registered world: it may appear later than this component, or be replaced.
+            if (!_explicitWorld)
+            {
+                Services.Current.TryGet(out IRealityWorld registered);
+                if (!ReferenceEquals(registered, _world)) Follow(registered);
+            }
+
             if (_world == null || Time.time < _nextTick) return;
             var interval = 1f / Mathf.Max(1f, _settings.UpdateHz);
             _nextTick = Time.time + interval;
@@ -139,13 +156,7 @@ namespace RealityForge.PhysicsProxies
             for (var i = 0; i < _all.Count; i++)
             {
                 var body = _all[i];
-                if (body.InUse && body.Dirty) body.Push();
-            }
-
-            for (var i = 0; i < _surfaceAll.Count; i++)
-            {
-                var body = _surfaceAll[i];
-                if (body.InUse && body.Dirty) body.Push();
+                if (body.InUse && body.Dirty) body.Push(Time.fixedTime, Time.fixedDeltaTime);
             }
         }
 
@@ -190,11 +201,25 @@ namespace RealityForge.PhysicsProxies
                 if (body == null) continue;
                 body.SeenTick = _tick;
 
+                // A surface only changes when it is refitted or recentred. That is a correction, not motion, so the
+                // collider jumps there instead of sliding under whatever rests on it.
                 var size = new Vector3(surface.Size.x, _settings.SurfaceThickness, surface.Size.y);
                 var center = surface.Center - surface.Normal * (_settings.SurfaceThickness * 0.5f);
-                var changed = body.State.Step(dt, center, surface.Rotation, size, false, _settings, out var sizeChanged);
-                if (sizeChanged) body.Configure(ProxyType.Box, body.State.Size);
-                if (changed) body.Dirty = true;
+                var state = body.State;
+                var moved = (state.Position - center).sqrMagnitude > 1e-8f || Quaternion.Angle(state.Rotation, surface.Rotation) > 0.01f;
+                var resized = (state.Size - size).sqrMagnitude > 1e-8f;
+                if (resized)
+                {
+                    state.Size = size;
+                    body.Configure(ProxyType.Box, size);
+                }
+
+                if (moved)
+                {
+                    state.Position = center;
+                    state.Rotation = surface.Rotation;
+                    body.Teleport();
+                }
             }
 
             _stale.Clear();
@@ -240,7 +265,7 @@ namespace RealityForge.PhysicsProxies
             body.Reduced = ProxyShape.IsReduced(e, _settings);
             body.Confidence = e.Confidence;
             body.SetDebug(DebugVisible, body.Reduced);
-            if (changed) body.Dirty = true;
+            if (changed) body.BeginMove(Time.fixedTime, 1f / Mathf.Max(1f, _settings.UpdateHz));
         }
 
         ProxyBody Acquire(RealWorldObjectEntity e)

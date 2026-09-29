@@ -290,7 +290,40 @@ namespace RealityForge.Tests.EditMode
             _world.Tick(_now + 1.5 + _world.Settings.LostMemorySeconds + 1.0);
 
             Assert.AreEqual(0, _service.Count);
-            Assert.IsTrue(tower.gameObject.activeSelf, "Ending a binding restores what the binding changed.");
+            Assert.IsFalse(tower.gameObject.activeSelf, "Hidden content must not reappear where the object was seconds ago.");
+            CollectionAssert.Contains(_events, "ended " + book.StableId + " " + BindingEndReason.EntityForgotten);
+        }
+
+        [Test]
+        public void UnbindingHiddenContentShowsItAgain()
+        {
+            var book = Place(1, Vector3.zero);
+            var tower = Content(new Vector3(0f, 0.1f, 0f));
+            _service.BindVirtualToReal(book.StableId, tower, new BindingOptions { OnLoss = LossPolicy.Hide });
+            _world.MarkLost(1, _now + 1.5);
+            Assert.IsFalse(tower.gameObject.activeSelf);
+
+            _service.Unbind(tower);
+            Assert.IsTrue(tower.gameObject.activeSelf, "The game took the content back, so it gets it as it was.");
+        }
+
+        [Test]
+        public void HiddenCandidatesCannotBeBound()
+        {
+            var candidate = _world.Apply(Obs(9, new Vector3(1f, 0f, 0f), Quaternion.identity), _now + 0.1);
+            Assert.AreEqual(ObjectState.Candidate, candidate.State);
+            Assert.IsNull(_service.BindVirtualToReal(candidate.StableId, Content(Vector3.zero), BindingOptions.Default));
+        }
+
+        [Test]
+        public void ClearingTheWorldEndsEveryBinding()
+        {
+            var book = Place(1, Vector3.zero);
+            _service.BindVirtualToReal(book.StableId, Content(Vector3.zero), BindingOptions.Default);
+
+            _world.Clear();
+
+            Assert.AreEqual(0, _service.Count, "A reused ID must never drive old content.");
             CollectionAssert.Contains(_events, "ended " + book.StableId + " " + BindingEndReason.EntityForgotten);
         }
 

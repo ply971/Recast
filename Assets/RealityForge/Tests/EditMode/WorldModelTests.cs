@@ -370,6 +370,80 @@ namespace RealityForge.Tests.EditMode
             Assert.AreEqual(1, _log.Reacquired);
         }
 
+        // ---- Robustness ----
+
+        [Test]
+        public void AReusedTrackIdForAnotherClassIsANewObjectAndTheOldOneIsLost()
+        {
+            var cup = Confirm(1, Cup, "cup", Vector3.zero, 0);
+            var cupId = cup.StableId;
+
+            var book = _world.Apply(Obs(1, Book, "book", new Vector3(1f, 0f, 0f)), 1.0);
+            _world.Apply(Obs(1, Book, "book", new Vector3(1f, 0f, 0f)), 1.1);
+
+            Assert.AreNotEqual(cupId, book.StableId, "The cup's identity must not be dragged to the book.");
+            Assert.AreEqual("book", book.Label);
+            Assert.IsTrue(_world.TryGetObject(cupId, out var oldCup));
+            Assert.AreEqual(ObjectState.Lost, oldCup.State);
+            Assert.AreEqual("cup", oldCup.Label);
+        }
+
+        [Test]
+        public void AnObjectNotObservedForLongIsLostEvenWithoutATrackerEvent()
+        {
+            var e = Confirm(1, Cup, "cup", Vector3.zero, 0);
+            _world.Tick(_world.Settings.StaleSeconds - 0.5);
+            Assert.IsTrue(e.IsActive);
+
+            _world.Tick(_world.Settings.StaleSeconds + 0.5);
+
+            Assert.AreEqual(ObjectState.Lost, e.State, "A stopped pipeline must not leave invisible colliders behind.");
+            Assert.AreEqual(1, _log.Lost);
+        }
+
+        [Test]
+        public void AStaleObjectThatIsSeenAgainKeepsItsIdentity()
+        {
+            var e = Confirm(1, Cup, "cup", Vector3.zero, 0);
+            var id = e.StableId;
+            _world.Tick(_world.Settings.StaleSeconds + 0.5);
+
+            var back = _world.Apply(Obs(1, Cup, "cup", Vector3.zero), _world.Settings.StaleSeconds + 1.0);
+
+            Assert.AreEqual(id, back.StableId);
+            Assert.IsTrue(back.IsActive);
+        }
+
+        [Test]
+        public void ClearReportsEveryVisibleEntityAsRemoved()
+        {
+            Confirm(1, Cup, "cup", Vector3.zero, 0);
+            Confirm(2, Book, "book", new Vector3(1f, 0f, 0f), 0);
+            _world.Apply(Obs(3, Cup, "cup", new Vector3(2f, 0f, 0f)), 0.2);
+
+            _world.Clear();
+
+            Assert.AreEqual(2, _log.Removed, "Candidates were never visible, so only the two real entities are reported.");
+        }
+
+        [Test]
+        public void TurningAnObjectInPlaceMarksNavigationDirty()
+        {
+            var e = Confirm(1, Book, "book", Vector3.zero, 0);
+            var baseline = _log.NavDirty;
+            var t = 0.1;
+            for (var i = 0; i < 20; i++)
+            {
+                t += 0.1;
+                var o = Obs(1, Book, "book", Vector3.zero);
+                o.Orientation = Quaternion.Euler(0f, 90f, 0f);
+                _world.Apply(o, t);
+            }
+
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, e.Rotation), 45f);
+            Assert.Greater(_log.NavDirty, baseline, "A rotated obstacle has a different footprint.");
+        }
+
         // ---- Queries ----
 
         void Populate()

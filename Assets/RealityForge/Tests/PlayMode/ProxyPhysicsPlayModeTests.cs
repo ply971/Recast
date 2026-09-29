@@ -316,6 +316,74 @@ namespace RealityForge.Tests.PlayMode
             Assert.AreEqual(_manager.Settings.MaxActiveProxies, _manager.CreatedCount);
         }
 
+        [UnityTest]
+        public IEnumerator TheManagerFollowsAReplacedRegisteredWorld()
+        {
+            var services = RealityForge.Core.Services.Current;
+            services.Unregister<IRealityWorld>();
+            services.Register<IRealityWorld>(_world.World);
+            _host = new GameObject("ProxyManager");
+            _manager = _host.AddComponent<ProxyManager>();
+            PlaceBook();
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, _manager.ActiveCount);
+
+            var replacement = new MockWorldProvider();
+            replacement.Hold(0, 1, 1, "cup", new Vector3(0.5f, 0.05f, 0f), new Vector3(0.08f, 0.1f, 0.08f))
+                .Hold(0, 1, 2, "cup", new Vector3(-0.5f, 0.05f, 0f), new Vector3(0.08f, 0.1f, 0.08f));
+            replacement.Update(1.0);
+            services.Unregister<IRealityWorld>();
+            services.Register<IRealityWorld>(replacement.World);
+            yield return new WaitForSeconds(0.3f);
+
+            services.Unregister<IRealityWorld>();
+            Assert.AreSame(replacement.World, _manager.World);
+            Assert.AreEqual(2, _manager.ActiveCount, "Proxies come from the new world, not the old one.");
+        }
+
+        [UnityTest]
+        public IEnumerator ARecentredDeskJumpsInsteadOfDraggingWhatRestsOnIt()
+        {
+            _world.Surface(0, 1, Vector3.zero, new Vector2(4f, 4f));
+            _world.Update(0.1);
+            StartManager().Tick(0.1f);
+            var ball = DropBall(new Vector3(0.2f, 0.2f, 0f));
+            yield return new WaitForSeconds(1.0f);
+            var restX = ball.transform.position.x;
+
+            _world.Surface(1.0, 1, new Vector3(1.0f, 0f, 0f), new Vector2(4f, 4f));
+            _world.Update(1.0);
+            for (var i = 0; i < 10; i++)
+            {
+                _manager.Tick(0.067f);
+                yield return new WaitForFixedUpdate();
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(restX, ball.transform.position.x, 0.02f, "The ball must not be dragged sideways by the recentre.");
+            Assert.Greater(ball.transform.position.y, 0f, "It still rests on the desk.");
+        }
+
+        [UnityTest]
+        public IEnumerator AProxyMoveIsSpreadOverPhysicsSteps()
+        {
+            PlaceBook();
+            StartManager().Tick(0.1f);
+            yield return new WaitForFixedUpdate();
+            var body = _manager.GetCollider(1).attachedRigidbody;
+            var entity = Entity(1);
+
+            entity.State = ObjectState.TrackedMoving;
+            entity.Position += new Vector3(0.05f, 0f, 0f);
+            _manager.Tick(1f / 15f);
+            var start = body.position.x;
+            yield return new WaitForFixedUpdate();
+            var afterOneStep = body.position.x - start;
+
+            Assert.Greater(afterOneStep, 0f, "It moves.");
+            Assert.Less(afterOneStep, 0.045f, "One physics step covers only part of the tick's motion.");
+        }
+
         [Test]
         public void ARestartedWorldClearsTheProxies()
         {

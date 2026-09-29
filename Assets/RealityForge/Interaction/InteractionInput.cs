@@ -33,7 +33,7 @@ namespace RealityForge.Interaction
                     var t = touches[i];
                     if (!t.press.isPressed) continue;
                     var id = t.touchId.ReadValue();
-                    buffer[count++] = new PointerSample { Id = id, Position = t.position.ReadValue(), StartedOverUi = OverUi(id) };
+                    buffer[count++] = new PointerSample { Id = id, Position = t.position.ReadValue(), StartedOverUi = OverUi(id, t.position.ReadValue()) };
                 }
 
                 if (count > 0) Source = InputSource.Touch;
@@ -42,7 +42,7 @@ namespace RealityForge.Interaction
             var mouse = Mouse.current;
             if (count == 0 && mouse != null && mouse.leftButton.isPressed)
             {
-                buffer[count++] = new PointerSample { Id = -1, Position = mouse.position.ReadValue(), StartedOverUi = OverUi(-1) };
+                buffer[count++] = new PointerSample { Id = -1, Position = mouse.position.ReadValue(), StartedOverUi = OverUi(-1, mouse.position.ReadValue()) };
                 Source = InputSource.Mouse;
             }
 
@@ -51,13 +51,12 @@ namespace RealityForge.Interaction
         }
 
         /// <summary>Answers "over UI" once, when the pointer goes down, and keeps the answer for the whole press.</summary>
-        bool OverUi(int id)
+        bool OverUi(int id, Vector2 position)
         {
             for (var i = 0; i < _tracked; i++)
                 if (_ids[i] == id) return _overUi[i];
 
-            var es = EventSystem.current;
-            var over = es != null && es.IsPointerOverGameObject(id);
+            var over = RaycastUi(position);
             if (_tracked < MaxTracked)
             {
                 _ids[_tracked] = id;
@@ -66,6 +65,29 @@ namespace RealityForge.Interaction
             }
 
             return over;
+        }
+
+        readonly List<RaycastResult> _hits = new List<RaycastResult>(8);
+        PointerEventData _pointerData;
+        EventSystem _pointerDataOwner;
+
+        // Asks the UI raycasters directly. IsPointerOverGameObject depends on the UI module having processed this
+        // pointer already, which is not true yet on the frame the finger goes down.
+        bool RaycastUi(Vector2 position)
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            if (_pointerData == null || _pointerDataOwner != es)
+            {
+                _pointerData = new PointerEventData(es);
+                _pointerDataOwner = es;
+            }
+
+            _pointerData.Reset();
+            _pointerData.position = position;
+            _hits.Clear();
+            es.RaycastAll(_pointerData, _hits);
+            return _hits.Count > 0;
         }
 
         void Forget(PointerSample[] pressed, int count)

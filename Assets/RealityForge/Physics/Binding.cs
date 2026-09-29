@@ -156,7 +156,7 @@ namespace RealityForge.PhysicsProxies
         public Binding BindVirtualToReal(int entityId, Transform virtualTransform, BindingOptions options)
         {
             if (_world == null || virtualTransform == null) return null;
-            if (!_world.TryGetObject(entityId, out var entity)) return null;
+            if (!_world.TryGetObject(entityId, out var entity) || entity.State == ObjectState.Candidate) return null;
 
             var key = virtualTransform.GetInstanceID();
             if (_byTarget.TryGetValue(key, out var existing)) End(existing, BindingEndReason.Unbound);
@@ -310,7 +310,10 @@ namespace RealityForge.PhysicsProxies
         void End(Binding b, BindingEndReason reason)
         {
             if (!b.IsActive) return;
-            SetHidden(b, false);
+
+            // Content hidden because its object was lost stays hidden when the object is forgotten: showing it at a
+            // pose from seconds ago would be wrong. The game hears BindingEnded and decides. Other endings restore it.
+            if (reason != BindingEndReason.EntityForgotten) SetHidden(b, false);
             b.IsActive = false;
             _bindings.Remove(b);
             if (_byTarget.TryGetValue(b.TargetKey, out var current) && ReferenceEquals(current, b)) _byTarget.Remove(b.TargetKey);

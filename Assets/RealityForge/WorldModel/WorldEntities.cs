@@ -72,6 +72,8 @@ namespace RealityForge.WorldModel
         // Working fields owned by the registry.
         internal Vector3 AnchorPosition;
         internal Vector3 LastNavPosition;
+        internal Quaternion LastNavRotation = Quaternion.identity;
+        internal Vector3 LastNavExtents;
         internal int FastUpdates;
         internal double SlowSince;
         internal float BlendRemaining;
@@ -208,6 +210,15 @@ namespace RealityForge.WorldModel
         public float NavDirtyDistance = 0.03f;
 
         public float ConfidenceSmoothing = 0.3f;
+
+        /// <summary>
+        /// An active object that has not been observed for this long is lost, whatever the tracker says. This catches a
+        /// stopped or reset perception pipeline, so no invisible collider outlives the real object.
+        /// </summary>
+        public float StaleSeconds = 4f;
+
+        /// <summary>Navigation is also marked dirty when an object turned this far since the last update.</summary>
+        public float NavDirtyDegrees = 10f;
 
         /// <summary>A new entity stays a hidden candidate until it was observed this many times. Games never see candidates.</summary>
         public int CandidateObservations = 2;

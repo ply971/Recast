@@ -105,6 +105,12 @@ namespace RealityForge.WorldModel
         /// <summary>Applies one 3D observation of a tracked object. Creates the entity on first sight.</summary>
         public RealWorldObjectEntity Apply(in ObjectObservation3D obs, double now)
         {
+            if (_byTrack.TryGetValue(obs.TrackId, out var previous) && previous.ClassId != obs.ClassId)
+            {
+                // The tracker reused an ID for another object, for example after a reset. The old entity is gone.
+                MarkLost(obs.TrackId, now);
+            }
+
             if (!_byTrack.TryGetValue(obs.TrackId, out var e))
             {
                 e = TryReassociate(obs, now);
@@ -166,12 +172,18 @@ namespace RealityForge.WorldModel
                 return;
             }
 
+            _byTrack.Remove(trackId);
+            LoseEntity(e, now);
+        }
+
+        void LoseEntity(RealWorldObjectEntity e, double now)
+        {
+            if (e.State == ObjectState.Lost) return;
             if (e.State == ObjectState.TrackedMoving) ObjectMoveEnded?.Invoke(new MoveEvent(e, now));
             var wasActive = e.IsActive;
             e.State = ObjectState.Lost;
             e.LostAt = now;
             e.Velocity = Vector3.zero;
-            _byTrack.Remove(trackId);
             if (wasActive) MarkNavDirty(e, now, true);
             ObjectLost?.Invoke(e);
         }
@@ -184,6 +196,12 @@ namespace RealityForge.WorldModel
                 var e = _entities[i];
                 if (e.State == ObjectState.TrackedMoving && now - e.LastUpdate > _s.MoveStopSeconds)
                     EndMove(e, now);
+                if (e.IsActive && _s.StaleSeconds > 0f && now - e.LastSeen > _s.StaleSeconds)
+                {
+                    if (_byTrack.TryGetValue(e.TrackId, out var tracked) && ReferenceEquals(tracked, e)) _byTrack.Remove(e.TrackId);
+                    LoseEntity(e, now);
+                }
+
                 if (e.State == ObjectState.Lost && now - e.LostAt > _s.LostMemorySeconds) _removeScratch.Add(e);
                 else if (e.State == ObjectState.Candidate && now - e.LastUpdate > _s.CandidateTimeoutSeconds) _removeScratch.Add(e);
             }
@@ -205,8 +223,18 @@ namespace RealityForge.WorldModel
             _removeScratch.Clear();
         }
 
+        /// <summary>
+        /// Forgets everything. Every entity games could see is reported through ObjectRemoved first, so bindings,
+        /// proxies and obstacles keyed by its ID are released before that ID can be reused.
+        /// </summary>
         public void Clear()
         {
+            for (var i = _entities.Count - 1; i >= 0; i--)
+            {
+                var e = _entities[i];
+                if (e.State != ObjectState.Candidate) ObjectRemoved?.Invoke(e);
+            }
+
             for (var i = _entities.Count - 1; i >= 0; i--) Release(_entities[i]);
             _entities.Clear();
             _byTrack.Clear();
@@ -543,10 +571,15 @@ namespace RealityForge.WorldModel
 
         void MarkNavDirty(RealWorldObjectEntity e, double now, bool force)
         {
-            if (!force && Vector3.Distance(e.Position, e.LastNavPosition) < _s.NavDirtyDistance) return;
+            if (!force
+                && Vector3.Distance(e.Position, e.LastNavPosition) < _s.NavDirtyDistance
+                && Quaternion.Angle(e.Rotation, e.LastNavRotation) < _s.NavDirtyDegrees
+                && !ExtentsChanged(e.LastNavExtents, e.Extents)) return;
             var region = new Bounds(e.LastNavPosition, e.Extents);
             region.Encapsulate(new Bounds(e.Position, e.Extents));
             e.LastNavPosition = e.Position;
+            e.LastNavRotation = e.Rotation;
+            e.LastNavExtents = e.Extents;
             NavigationDirty?.Invoke(new NavigationDirtyEvent(region, e.StableId, now));
         }
 
