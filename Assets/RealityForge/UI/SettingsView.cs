@@ -97,7 +97,9 @@ namespace RealityForge.UI
             _presetLabel.text = "Performance: " + Label(s.performancePreset);
             _aiVisionLabel.text = "AI Vision: " + Label(s.aiVisionMode);
             _modelLabel.text = "Detector model: " + s.detectorModel;
-            _handTracking.isOn = s.handTrackingEnabled;
+            var handSupported = Services.Current.TryGet(out IInteractionStatus input) && input.HandTrackingSupported;
+            _handTracking.isOn = s.handTrackingEnabled && handSupported;
+            _handTracking.interactable = handSupported;
             _reduceMotion.isOn = s.reduceMotion;
             _highContrast.isOn = s.highContrast;
             _haptics.isOn = s.hapticsEnabled;

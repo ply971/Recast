@@ -83,6 +83,7 @@ namespace RealityForge.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             new GameObject("AppRoot").AddComponent<AppRoot>();
+            new GameObject("InteractionInput").AddComponent<RealityForge.Interaction.InteractionInput>();
 
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();

@@ -128,6 +128,8 @@ namespace RealityForge.Debugging
                 _sb.Append("AR not active\n");
             }
 
+            if (services.TryGet<IInteractionStatus>(out var input)) _sb.Append(input.Describe()).Append('\n');
+
             _sb.Append("Mem ").Append((Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)).ToString())
                 .Append(" MB  mono ").Append((Profiler.GetMonoUsedSizeLong() / (1024 * 1024)).ToString()).Append(" MB\n");
             _sb.Append("Build ").Append(BuildMetadata.Current.ShortHash).Append("  ").Append(BuildMetadata.Current.version);
