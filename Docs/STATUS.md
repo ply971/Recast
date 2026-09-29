@@ -30,6 +30,19 @@ Sprint 3 onwards has **not been started**. The plan makes Sprint 2 a hard gate: 
 
 Test counts at the last run: 233 EditMode (4 need a GPU and run with `-WithGraphics`), 17 PlayMode, 46 Python, format check clean.
 
+### Sprint 3 (in progress on branch `sprint-3/S3-T01-world-model-registry`, not merged)
+
+| Task | What it is | Result so far |
+|------|-----------|---------------|
+| S3-T01 | World model: stable entity IDs, movement states, queries, scripted mock world | Unity tests pass |
+| S3-T02 | Invisible physics proxies for real objects and the desk | Unity tests pass, a virtual ball lands on a proxy in a physics test |
+| S3-T03 | Perception feeds the world; Drop ball test tool | Unity tests pass. APK built (71a6e1d) |
+| S3-T04 | Bind virtual content to real objects | Compiles. Unity tests **not run** (licence) |
+| S3-T05 | Touch gestures and an optional hand layer (interface + mock only) | 22 recogniser tests pass outside Unity. Unity tests **not run** |
+| S3-T06 | Tabletop navigation grid with A* and a path probe | 22 grid tests pass outside Unity. Unity tests and the NavMesh comparison **not run** |
+
+Blocked on 2026-09-29: Unity reported "No valid Unity Editor license found". Open Unity Hub, sign in, make sure a licence is active, then the agent runs the tests, regenerates scenes and builds.
+
 ## What only you can do
 
 1. Install the latest development APK from `Builds/Android/` and run the tests in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md). Setup steps are in [DEVICE_QUICKSTART.md](DEVICE_QUICKSTART.md).
