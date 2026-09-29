@@ -382,7 +382,8 @@ namespace RealityForge.Tests.EditMode
 
             var before = System.GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 200; i++) _service.Update();
-            Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+            var allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0, allocated);
         }
 
         // ---- Gizmo state ----

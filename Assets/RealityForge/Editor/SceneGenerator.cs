@@ -326,6 +326,11 @@ namespace RealityForge.Editor
             world.AddComponent<RealityForge.WorldModel.WorldRuntime>();
             var proxies = world.AddComponent<RealityForge.PhysicsProxies.ProxyManager>();
             world.AddComponent<RealityForge.PhysicsProxies.BindingRuntime>();
+            var lineMaterial = AssetDatabase.LoadAssetAtPath<Material>(ArAssetBuilder.DebugLineMaterialPath);
+            var navigation = world.AddComponent<RealityForge.Navigation.NavigationField>();
+            var navigationView = world.AddComponent<RealityForge.Navigation.NavigationDebugView>();
+            Set(navigationView, "_field", navigation);
+            Set(navigationView, "_material", lineMaterial);
             Set(proxies, "_debugMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/AR/Materials/ArPlane.mat"));
 
             var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
@@ -403,6 +408,9 @@ namespace RealityForge.Editor
             Set(dropper, "_drop", dropBall);
             Set(dropper, "_clear", clearBalls);
             Set(dropper, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/Shell/Materials/PlacedMarker.mat"));
+            var probe = shell.AddComponent<PathProbe>();
+            Set(probe, "_markers", place);
+            Set(probe, "_material", lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
             Set(arShell, "_indicator", indicator.GetComponent<Image>());

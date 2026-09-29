@@ -17,7 +17,7 @@ Decisions that agents must read and never guess. The human fills these in. Agent
 | ML runtime (must run on Android AND iOS) | S2-T01 | **Unity Inference Engine 2.6.1** (`com.unity.ai.inference`), ONNX models. Implemented and verified in the editor on a real model. | 2026-09-19 | Chosen by the agent while the owner was away, because it is the only option that runs ONNX on Android and iOS without a native plugin. Reversible: only the Perception assembly depends on it. iOS itself is untested. |
 | Chosen detector/segmenter model and license | S2-T01 | **Pending the phone benchmark.** Candidates: YOLOX-Nano and YOLOX-Tiny, both Apache-2.0. | | Follow Docs/MODEL_BENCHMARK.md. Both models are in the dev APK. |
 | Hand tracking provider (or "interface + mock only") | S3-T05 | | | |
-| Navigation method (NavMesh obstacles vs grid/A*) | S4-T03 | | | S3-T06 profiling numbers |
+| Navigation method (NavMesh obstacles vs grid/A*) | S4-T03 | **Provisional: 2D grid with A\* over the primary surface** (2.5 cm cells, line-of-sight smoothing). Confirm after the in-editor NavMesh comparison and a phone run. | 2026-09-29 | Measured outside Unity (.NET 10, desktop CPU, 4 m x 4 m field, 160 x 160 cells, 12 obstacles): moving one obstacle 0.003 ms, worst-case corner-to-corner search 0.5 ms Release / 1.8 ms Debug, 0 bytes allocated per search. The NavMesh side is written as `NavigationProfilingTests` but has **not run yet** because the Unity licence was unavailable. Phone numbers: not measured. Chosen by the agent; the field sits behind `INavigationField`, so it can be swapped. |
 | Balanced preset demo target (FPS, latency, memory) | S6-T01 | | | |
 | Feature/content lock date and commit | S6-T05 | | | |
 
@@ -33,3 +33,4 @@ Decisions that agents must read and never guess. The human fills these in. Agent
 ## Decision log
 
 Append newest at the bottom. Format: date, decision, reason, who decided.
+- 2026-09-29: Navigation provisionally uses a tabletop grid with A* instead of runtime NavMesh. Reason: grid restamp and search measured well inside a frame, no new package, and updates touch only the moved object's cells. Pending: in-editor NavMesh comparison and phone timing. Agent.
