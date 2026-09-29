@@ -31,6 +31,12 @@ namespace RealityForge.Perception
         public string Message { get; private set; } = string.Empty;
         public string ModelName => _detector.ModelName;
         public float DetectorHz { get; set; } = 10f;
+
+        /// <summary>
+        /// Optional gate that decides whether a detection is worth running now. DetectorHz stays the maximum rate.
+        /// Null runs the detector at DetectorHz, as before.
+        /// </summary>
+        public IDetectionGate Gate { get; set; }
         public float MeasuredDetectorHz { get; private set; }
         public long FramesSubmitted { get; private set; }
         public long ResultsCollected { get; private set; }
@@ -81,6 +87,7 @@ namespace RealityForge.Perception
                         _counters.Record(_latencyMs, (float)((now - stats.CaptureTimestamp) * 1000.0));
                     }
 
+                    Gate?.OnCollected(now, stats.InferenceMs);
                     _tracker.Update(_results, stats.CaptureTimestamp);
                     _results.Clear();
                 }
@@ -93,7 +100,7 @@ namespace RealityForge.Perception
                 }
             }
 
-            if (!_waiting && now >= _nextSubmit && !_detector.Busy)
+            if (!_waiting && now >= _nextSubmit && !_detector.Busy && (Gate == null || Gate.ShouldRun(now)))
             {
                 if (_source.TryAcquire(out var frame))
                 {
@@ -102,6 +109,7 @@ namespace RealityForge.Perception
                         _waiting = true;
                         _submitTime = now;
                         FramesSubmitted++;
+                        Gate?.OnSubmitted(now);
                     }
                     else
                     {

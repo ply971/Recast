@@ -23,6 +23,11 @@ namespace RealityForge.Perception
 
         [SerializeField] bool _simulateInEditor = true;
 
+        /// <summary>Run the detector only when the surprise gate expects it to reduce map error (PERCEPTION_METHOD.md).</summary>
+        [SerializeField] bool _adaptiveDetection = true;
+
+        [SerializeField] SurpriseSettings _surprise = new SurpriseSettings();
+
         Mode _mode = Mode.Waiting;
         ObjectTracker _tracker;
         PerceptionPipeline _pipeline;
@@ -39,6 +44,8 @@ namespace RealityForge.Perception
         PerformanceCounters _counters;
         SettingsService _settings;
         PoseHistory _simPoses;
+        readonly PoseHistory _gatePoses = new PoseHistory(120);
+        SurpriseGate _gate;
         int _fusionMs;
         double _nextFusion;
         double _nextPerfLog;
@@ -137,6 +144,8 @@ namespace RealityForge.Perception
             var now = Now;
             if (_mode == Mode.Simulated && _camera != null && _camera.HasCamera)
                 _simPoses.Record(now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
+            if (_camera != null && _camera.HasCamera)
+                _gatePoses.Record(now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
 
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
@@ -203,6 +212,8 @@ namespace RealityForge.Perception
             _fusion = new DepthFusion(_projector, _depth);
             _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
+            _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise) : null;
+            _pipeline.Gate = _gate;
             _mode = mode;
             Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);
 
@@ -237,7 +248,8 @@ namespace RealityForge.Perception
                 "perf model=" + _pipeline.ModelName + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
                 + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
                 + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
-                + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost);
+                + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost
+                + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));
         }
 
         void Fuse(double now)
