@@ -113,15 +113,19 @@ namespace RealityForge.Interaction
 
         bool HandEnabled => _settings != null && _settings.Current.handTrackingEnabled;
 
-        void Awake()
+        void Awake() => EnsureInitialized();
+
+        // Unity can recompile during Play, which re-runs OnEnable without Awake and clears non-serialized fields.
+        void EnsureInitialized()
         {
-            _touch = new TouchGestureRecognizer(_gestures);
-            _hand = new HandGestureFilter(_gestures);
+            _touch ??= new TouchGestureRecognizer(_gestures);
+            _hand ??= new HandGestureFilter(_gestures);
             _source ??= new InputSystemPointerSource();
         }
 
         void OnEnable()
         {
+            EnsureInitialized();
             var services = Services.Current;
             services.TryGet(out _settings);
             if (_handProvider == null) services.TryGet(out _handProvider);
@@ -161,6 +165,7 @@ namespace RealityForge.Interaction
         /// <summary>Processes one frame of input. Update calls it; tests may call it with their own clock.</summary>
         public void Tick(double time)
         {
+            EnsureInitialized();
             _events.Clear();
             var count = _source != null ? _source.Read(_pointers) : 0;
             _touch.Feed(_pointers, count, time, _source?.Source ?? InputSource.Touch, _events);

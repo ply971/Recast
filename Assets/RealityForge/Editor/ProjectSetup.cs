@@ -42,6 +42,7 @@ namespace RealityForge.Editor
             ApplyPhysicsLayers();
             ApplyUrp();
             ApplyXrLoader();
+            ApplyEditorSimulation();
             ApplyArCoreSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("[RealityForge] Android project settings applied.");
@@ -198,6 +199,30 @@ namespace RealityForge.Editor
                 if (!XRPackageMetadataStore.AssignLoader(manager, ArCoreLoaderType, group))
                     throw new InvalidOperationException("Could not assign the ARCore loader for Android.");
             }
+
+            EditorUtility.SetDirty(perBuild);
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(manager);
+        }
+
+        // ---- Editor only: AR Foundation's simulated room, so AR flows can be tried without a phone ----
+
+        const string SimulationLoaderType = "UnityEngine.XR.Simulation.SimulationLoader";
+
+        static void ApplyEditorSimulation()
+        {
+            EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget perBuild);
+            if (perBuild == null) return;
+
+            const BuildTargetGroup group = BuildTargetGroup.Standalone;
+            if (!perBuild.HasSettingsForBuildTarget(group)) perBuild.CreateDefaultSettingsForBuildTarget(group);
+            if (!perBuild.HasManagerSettingsForBuildTarget(group)) perBuild.CreateDefaultManagerSettingsForBuildTarget(group);
+
+            var general = perBuild.SettingsForBuildTarget(group);
+            general.InitManagerOnStart = true;
+            var manager = perBuild.ManagerSettingsForBuildTarget(group);
+            if (!XRPackageMetadataStore.IsLoaderAssigned(SimulationLoaderType, group) && !XRPackageMetadataStore.AssignLoader(manager, SimulationLoaderType, group))
+                throw new InvalidOperationException("Could not assign the XR Simulation loader for the editor.");
 
             EditorUtility.SetDirty(perBuild);
             EditorUtility.SetDirty(general);

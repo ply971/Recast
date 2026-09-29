@@ -68,3 +68,7 @@ Docs/TestResults/
 
 # Local model evaluation photos
 /MLTools/data/
+
+# Unity MCP screenshots (editor testing only)
+/Assets/Screenshots/
+/Assets/Screenshots.meta
