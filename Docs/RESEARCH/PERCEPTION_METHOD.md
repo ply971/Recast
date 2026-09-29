@@ -1,6 +1,34 @@
 # Surprise-Gated Object Fusion: a proposed perception method for phone AR
 
-Status: **research design, not implemented, not evaluated.** Written 2026-09-29 by the agent from a literature scan (abstracts and summaries of the works below, not full-text reading). Every claim of novelty here is a hypothesis until the related work is read in full and the method is measured.
+Status: **partially implemented; first phone run failed acceptance.** Reprojection and the first surprise gate exist at `2d0b5b1`; metric-depth prompting, photometric surprise and crop inference are not implemented. Written 2026-09-29 by the agent from a literature scan (abstracts and summaries of the works below, not full-text reading). Every claim of novelty here is a hypothesis until the related work is read in full and the method is measured.
+
+## Phone evidence captured 2026-09-30
+
+The owner reports that the phone run did not work. This is a failed acceptance run, not evidence that the proposed method improves tracking. [Verbatim evidence](../QA/EVIDENCE/2026-09-30-a73-sgof-2d0b5b1.txt) identifies build `2d0b5b1+dirty`, Galaxy A73 SM-A736B, Android 14, Adreno 642L, YOLOX-Nano and Balanced. Capture used `adb -s 172.17.1.189:5555 logcat -v threadtime -s Unity`, including buffered logs. Phone timestamps are preserved; the phone and host clocks differ. This was the already-installed owner run, not the subsequent reinstall attempt.
+
+The longest Free Builder segment has seven non-initial perf lines from phone time `09-29 19:30:21.022` through `19:31:21.122` (60.100 s between endpoints). The initial line at `19:30:11.012` has `hz=0` and is excluded from medians. Still-desk, slow-pan and cup-movement boundaries were not recorded, so these samples cannot be separated into those scenarios or called a controlled 2-3 minute benchmark.
+
+| Field | Measured value in those seven lines |
+|---|---|
+| `hz` | Median 1.4; range 1.0-3.2 (logged estimator, not segment throughput) |
+| `infer_ms` | Median 170.1; range 169.5-171.2 |
+| `latency_ms` | Median 175.3; range 174.6-176.6 |
+| `frame_ms` | Median 34.6; range 33.9-36.2; reciprocal of median about 28.9 FPS |
+| `created` | 5 -> 32: 27 additional tracks |
+| `lost` | 1 -> 9: 8 additional confirmed tracks lost |
+| `tracks` | Six samples report 0; one reports 1 |
+| `gate_runs` | 17 -> 90: 73 additional submissions, about 1.21/s |
+| `gate_skips` | 211 -> 1578: 1367 skipped eligible decisions |
+| `gate_cost_ms` | Median 170; range 167-179 |
+| `dropped`, `stalls` | Both remain 0 in this segment |
+
+The earlier Free Builder entry logged one watchdog stall during startup; it is not hidden by selecting the later segment. The skip fraction is 1367 / (1367 + 73) = 94.93% of logged eligible decisions, **not** a measured energy saving or fraction of fixed-rate inference avoided. Counters reset on perception restart; do not sum endpoint values across modes. Inference and latency lines contain counter averages, so their median is not a per-frame latency percentile. `latency_ms` excludes movement-to-proxy latency.
+
+Compared with the earlier approximate Nano baseline (~150 ms, ~7 Hz), this run has higher inference time and lower detector activity. There is no matched fixed-rate recording, so no accuracy, speed, energy or thermal improvement is established. The count of created tracks alone does not measure ID switches, but the low confirmed-track counts and owner feedback fail the reliability gate. D04 and D06 remain unpassed; exact collision, movement latency, alignment and touch behavior are **not verified on device**. iOS is **not built**.
+
+### Diagnosis before tuning
+
+The scheduler's default 2 s discovery interval exceeds the tracker's 1.2 s loss timeout. It also budgets inference by aggregate score without a refresh deadline for each live track. At the measured ~170 ms detector cost, even a single stationary book's occlusion-weighted score needs roughly 1.42 s between submissions (0.02 * 170 / (0.5 * 1.2 * 4)); its track expires earlier. A chair candidate can also expire before receiving the three detections required for confirmation. These are reproducible code-level causes of avoidable ID churn, not proof that every observed phone failure has the same cause. Add a real-tracker regression at measured inference delay before changing the gate. Do not fix this by lengthening stale-object retention or claiming that missed objects are reliable.
 
 ## 1. The problem we actually have
 

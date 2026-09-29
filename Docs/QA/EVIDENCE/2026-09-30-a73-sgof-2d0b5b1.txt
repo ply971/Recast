@@ -1,0 +1,59 @@
+Captured 2026-09-30 on host; timestamps below are the unmodified phone logcat clock.
+Source: adb -s 172.17.1.189:5555 logcat -v threadtime -s Unity
+Filtered verbatim startup, mode transitions, perception starts, perf and path-probe lines.
+Includes buffered logs from the owner run; do not relabel as a newly installed test.
+
+09-29 19:28:32.209 27086 27121 I Unity   : [App] RealityForge started. 1.0 (2d0b5b1+dirty) built 2026-09-29T22:23:13Z on samsung SM-A736B | Android OS 14 / API-34 (UP1A.231005.007/A736BXXS9EXH2) | Adreno (TM) 642L | RAM 7333 MB | Unity 6000.3.24f1
+09-29 19:28:56.685 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 19:28:57.176 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 19:29:00.580 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:29:07.361 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=0.0 latency_ms=0.0 fusion_ms=0.00 frame_ms=50.5 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:29:10.584 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=5.1 infer_ms=188.0 latency_ms=196.1 fusion_ms=0.01 frame_ms=114.9 dropped=0 stalls=1 tracks=0 created=4 lost=2 gate_runs=12 gate_skips=33 gate_cost_ms=181
+09-29 19:29:20.588 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.3 infer_ms=171.8 latency_ms=177.4 fusion_ms=0.01 frame_ms=37.5 dropped=0 stalls=1 tracks=0 created=18 lost=3 gate_runs=42 gate_skips=179 gate_cost_ms=165
+09-29 19:29:30.621 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.7 infer_ms=172.2 latency_ms=177.6 fusion_ms=0.00 frame_ms=34.1 dropped=0 stalls=1 tracks=0 created=19 lost=3 gate_runs=51 gate_skips=437 gate_cost_ms=174
+09-29 19:29:31.888 27086 27121 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 19:29:33.527 27086 27121 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:29:34.451 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (TinyWorld)
+09-29 19:29:34.557 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (TinyWorld)
+09-29 19:29:35.866 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:29:35.874 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=171.5 latency_ms=176.8 fusion_ms=0.00 frame_ms=35.9 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:29:45.884 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.0 infer_ms=173.5 latency_ms=178.8 fusion_ms=0.01 frame_ms=34.4 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=6 gate_skips=265 gate_cost_ms=180
+09-29 19:29:52.273 27086 27121 I Unity   : [App] state ModePlaying -> Paused (TinyWorld)
+09-29 19:29:53.703 27086 27121 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:30:07.453 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 19:30:09.618 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 19:30:11.004 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:30:11.012 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=172.9 latency_ms=178.1 fusion_ms=0.01 frame_ms=53.3 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:30:21.022 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.3 infer_ms=171.2 latency_ms=176.6 fusion_ms=0.01 frame_ms=35.2 dropped=0 stalls=0 tracks=0 created=5 lost=1 gate_runs=17 gate_skips=211 gate_cost_ms=167
+09-29 19:30:31.032 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=2.2 infer_ms=170.1 latency_ms=175.3 fusion_ms=0.01 frame_ms=36.2 dropped=0 stalls=0 tracks=1 created=14 lost=3 gate_runs=33 gate_skips=421 gate_cost_ms=167
+09-29 19:30:41.046 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.0 infer_ms=170.7 latency_ms=175.8 fusion_ms=0.01 frame_ms=34.6 dropped=0 stalls=0 tracks=0 created=19 lost=6 gate_runs=48 gate_skips=637 gate_cost_ms=170
+09-29 19:30:51.070 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=2.3 infer_ms=169.9 latency_ms=175.1 fusion_ms=0.01 frame_ms=34.6 dropped=0 stalls=0 tracks=0 created=20 lost=6 gate_runs=56 gate_skips=859 gate_cost_ms=167
+09-29 19:31:01.095 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.4 infer_ms=169.5 latency_ms=174.6 fusion_ms=0.01 frame_ms=34.2 dropped=0 stalls=0 tracks=0 created=20 lost=6 gate_runs=63 gate_skips=1121 gate_cost_ms=175
+09-29 19:31:11.120 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=3.2 infer_ms=169.9 latency_ms=174.6 fusion_ms=0.01 frame_ms=35.6 dropped=0 stalls=0 tracks=0 created=24 lost=8 gate_runs=77 gate_skips=1348 gate_cost_ms=170
+09-29 19:31:13.156 27086 27121 I Unity   : [Game] path probe Found (2 points)
+09-29 19:31:21.122 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.0 infer_ms=170.8 latency_ms=175.7 fusion_ms=0.01 frame_ms=33.9 dropped=0 stalls=0 tracks=0 created=32 lost=9 gate_runs=90 gate_skips=1578 gate_cost_ms=179
+09-29 19:31:21.403 27086 27121 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 19:31:23.050 27086 27121 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:31:25.618 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (RealityDefense)
+09-29 19:31:25.726 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (RealityDefense)
+09-29 19:31:27.051 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:31:27.060 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=171.4 latency_ms=176.3 fusion_ms=0.01 frame_ms=36.5 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:31:37.063 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.0 infer_ms=171.0 latency_ms=176.0 fusion_ms=0.01 frame_ms=36.4 dropped=0 stalls=0 tracks=1 created=5 lost=0 gate_runs=15 gate_skips=217 gate_cost_ms=175
+09-29 19:31:40.098 27086 27121 I Unity   : [Game] path probe Found (2 points)
+09-29 19:31:44.236 27086 27121 I Unity   : [App] state ModePlaying -> Paused (RealityDefense)
+09-29 19:31:46.383 27086 27121 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:33:21.528 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (RealityDefense)
+09-29 19:33:21.639 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (RealityDefense)
+09-29 19:33:23.518 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:33:23.526 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=170.6 latency_ms=175.8 fusion_ms=0.01 frame_ms=793.2 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:33:33.591 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=5.2 infer_ms=171.1 latency_ms=176.1 fusion_ms=0.01 frame_ms=38.8 dropped=0 stalls=0 tracks=0 created=4 lost=2 gate_runs=21 gate_skips=187 gate_cost_ms=169
+09-29 19:33:43.599 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=3.9 infer_ms=169.9 latency_ms=175.3 fusion_ms=0.01 frame_ms=36.0 dropped=0 stalls=0 tracks=3 created=19 lost=4 gate_runs=51 gate_skips=338 gate_cost_ms=166
+09-29 19:33:53.628 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=2.5 infer_ms=170.3 latency_ms=175.8 fusion_ms=0.01 frame_ms=36.2 dropped=0 stalls=0 tracks=0 created=22 lost=9 gate_runs=68 gate_skips=540 gate_cost_ms=175
+09-29 19:34:00.997 27086 27121 I Unity   : [App] state ModePlaying -> Paused (RealityDefense)
+09-29 19:34:02.764 27086 27121 I Unity   : [App] state Paused -> MainMenu (None)
+09-29 19:37:35.584 27086 27121 I Unity   : [App] state MainMenu -> ModeLoading (RealityDefense)
+09-29 19:37:35.692 27086 27121 I Unity   : [App] state ModeLoading -> ModePlaying (RealityDefense)
+09-29 19:37:37.069 27086 27121 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 19:37:37.079 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=0.0 infer_ms=171.5 latency_ms=177.1 fusion_ms=0.01 frame_ms=1736.8 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 19:37:47.103 27086 27121 I Unity   : [ML] perf model=yolox_nano preset=Balanced hz=1.0 infer_ms=171.3 latency_ms=177.0 fusion_ms=0.01 frame_ms=34.5 dropped=0 stalls=0 tracks=0 created=1 lost=1 gate_runs=9 gate_skips=250 gate_cost_ms=169
+09-29 19:37:53.768 27086 27121 I Unity   : [App] state ModePlaying -> Paused (RealityDefense)

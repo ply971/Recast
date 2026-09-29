@@ -2,6 +2,14 @@
 
 Goal: choose between YOLOX-Nano and YOLOX-Tiny using measurements from the Samsung Galaxy A73 5G, as the plan requires. Desktop numbers do not count.
 
+## 2026-09-30: initial surprise-gate run failed acceptance
+
+Build `2d0b5b1+dirty`, A73 SM-A736B / Android 14 / Adreno 642L, Nano / Balanced. The owner reports the run did not work. [Raw perf and mode-transition evidence](QA/EVIDENCE/2026-09-30-a73-sgof-2d0b5b1.txt) was recovered from Wi-Fi adb logcat, including its buffered history. AI Vision mode and separate still/pan/cup phase boundaries are not established by these logs.
+
+Seven non-initial Free Builder samples (`19:30:21.022`-`19:31:21.122`, phone clock) give median logged `infer_ms=170.1`, `latency_ms=175.3`, `hz=1.4`, `frame_ms=34.6`. Across 60.100 s, `created` rose 5 -> 32, `gate_runs` 17 -> 90 and `gate_skips` 211 -> 1578. Six samples had no confirmed tracks; one had one. `dropped=0` and `stalls=0` in this segment, but the earlier startup segment logged one stall. Full aggregation rules, ranges and limitations are in [PERCEPTION_METHOD.md](RESEARCH/PERCEPTION_METHOD.md#phone-evidence-captured-2026-09-30).
+
+The earlier ~150 ms / ~7 Hz Nano numbers are approximate historical context, not a matched baseline. Lower detector activity has not demonstrated better tracking or lower energy use. No Tiny comparison was captured, and the object-by-object visual scorecard is incomplete. **No model-selection decision or device gate passes on this evidence.** D04, D06, D20 and motion-to-proxy latency remain **not verified on device** to their full acceptance criteria. The gate/tracker refresh-deadline mismatch must be regression-tested before another comparison.
+
 The development APK already contains both models and a switch between them. You do not need to build anything. You need about 30 minutes, a desk and a USB cable.
 
 ## Before you start
