@@ -205,6 +205,53 @@ namespace RealityForge.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DetectionBoxCenterLeavesTheCameraVisible()
+        {
+            yield return EnterMode(GameMode.FreeBuilder);
+            _settings.Update(s => s.aiVisionMode = AiVisionMode.LabelsAndIds);
+            yield return WaitFor(() => View().ActiveBoxCount > 0, "a detection box");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var box = View().GetComponentInParent<Canvas>().transform.Find("Boxes").GetChild(0);
+            var rect = ((RectTransform)box).rect;
+            var sample = rect.center + new Vector2(rect.width * 0.1f, rect.height * 0.07f);
+            var renderedMesh = box.GetComponent<Graphic>().canvasRenderer.GetMesh();
+            Assert.That(renderedMesh, Is.Not.Null);
+            var mesh = Object.Instantiate(renderedMesh);
+            try
+            {
+                var vertices = mesh.vertices;
+                var colors = mesh.colors32;
+                var triangles = mesh.triangles;
+                var covered = false;
+                for (var i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = (Vector2)vertices[triangles[i]];
+                    var b = (Vector2)vertices[triangles[i + 1]];
+                    var c = (Vector2)vertices[triangles[i + 2]];
+                    var area = Cross(b - a, c - a);
+                    if (Mathf.Abs(area) < 1e-5f) continue;
+                    var u = Cross(b - sample, c - sample) / area;
+                    var v = Cross(c - sample, a - sample) / area;
+                    var w = 1f - u - v;
+                    if (u < 0f || v < 0f || w < 0f) continue;
+                    covered = true;
+                    var alpha = u * colors[triangles[i]].a + v * colors[triangles[i + 1]].a + w * colors[triangles[i + 2]].a;
+                    Assert.That(alpha, Is.InRange(1f, 32f), "Only the faint fill may cover the box interior, never an opaque outline copy.");
+                }
+
+                Assert.That(covered, Is.True, "The test must inspect a rendered fill, not an empty mesh.");
+            }
+            finally
+            {
+                Object.Destroy(mesh);
+            }
+        }
+
+        static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        [UnityTest]
         public IEnumerator HighContrastWidensTheOutlinesAndTheOverlayNeverGrowsItsPool()
         {
             yield return EnterMode(GameMode.FreeBuilder);
@@ -214,16 +261,16 @@ namespace RealityForge.Tests.PlayMode
             yield return new WaitForSeconds(0.2f);
 
             var view = View();
-            var poolBefore = view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(true).Length;
-            var normal = Array.Find(view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(false), o => o.gameObject.activeSelf);
-            var normalWidth = normal.effectDistance.x;
+            var poolBefore = view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(true).Length;
+            var normal = Array.Find(view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(false), o => o.gameObject.activeSelf);
+            var normalWidth = normal.OutlineWidth;
 
             _settings.Update(s => s.highContrast = true);
             yield return new WaitForSeconds(0.3f);
-            Assert.That(normal.effectDistance.x, Is.GreaterThan(normalWidth));
+            Assert.That(normal.OutlineWidth, Is.GreaterThan(normalWidth));
 
             yield return new WaitForSeconds(1.5f);
-            Assert.That(view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(true).Length, Is.EqualTo(poolBefore), "the widget pool never grows");
+            Assert.That(view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(true).Length, Is.EqualTo(poolBefore), "the widget pool never grows");
             Assert.That(view.PoolSize, Is.EqualTo(AiVisionView.MaxBoxes));
         }
 

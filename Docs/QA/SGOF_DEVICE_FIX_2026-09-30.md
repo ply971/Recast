@@ -18,6 +18,16 @@ The correction converts the six native 2D coefficients to a canonical affine tra
 
 Four new mapping regressions all failed before this correction. Afterward, the normal Unity runner passed **431/431 EditMode** (2026-09-29 23:01:19Z-23:01:26Z) and **56/56 PlayMode** (23:02:29Z-23:03:16Z), with no skipped tests. Results are locally retained as `mapping-EditMode.xml` and `mapping-PlayMode.xml` alongside the earlier run. This establishes the mapping math, not the final visual alignment on the A73. Add **D22** in both landscape directions to the repeat below.
 
+Mapping fix commit: `fab1a0b`. Its Android build succeeded in 80.490 s, **0 errors, 349 warnings**, using the same repository build menu. The warnings include an immutable-package alteration notice emitted by Unity; no package files were edited by the agent. `RealityForge-dev-fab1a0b+dirty.apk` is 103,513,554 bytes; SHA-256 `c608f7be254b4f097a46ed8b090c6f7ca1ade3aad8e801b4c59c1c34ec49a0ef`; ZIP CRC check passed. `adb -s 172.17.1.189:5555 install --no-streaming -r -t <apk>` returned **Success**, exit 0, in 65.619 s. `am start -W` returned **Status: ok, LaunchState: COLD**, 2751 ms. Installation and launch are verified; recognition accuracy and spatial alignment remain **not verified on device** until the retest is assessed.
+
+### Third diagnosis: opaque detection overlays
+
+On `fab1a0b`, the phone reports mapping `valid=True`, `x=u`, `y=0.9-0.8v`; a laptop label is now visible. The screenshot also shows a solid cyan rectangle obscuring the camera. `AiVisionView` puts a Unity UI `Outline` with `useGraphicAlpha=false` on a filled `Image`. The outline duplicates the entire quad with opaque colour, including its interior.
+
+`DetectionBoxGraphic` replaces that combination with a faint fill and four hollow border strips, using pooled canvas mesh buffers. The runtime widget pool, labels, raycast behavior and high-contrast width remain. The regression inspects the actual rendered mesh: before the fix, an interior triangle has alpha 255 and fails the required faint-fill range. An intermediate run caught a missing `CanvasRenderer` requirement (56/57 passed); adding the required component corrected it. Final full PlayMode: **57/57 passed**, zero skipped, `2026-09-29 23:20:28Z-23:21:14Z`. EditMode: **431/431 passed**, zero skipped, `23:13:32Z-23:13:40Z`. No test was removed or weakened.
+
+The owner's latest clarification is **objects disappear or IDs keep changing**. That is an unresolved tracking acceptance failure. The ten pre-pause mapping-build samples still create 33 tracks in 90.186 s. Current aggregate telemetry cannot attribute each disappearance to missing model output versus failed association. The display fix is not presented as a tracking fix, and no unmeasured association/retention threshold is changed.
+
 ## 2) Tests run and real results
 
 - `python Tools/check_format.py`: passed, 220 files after removing the temporary verification helper.
@@ -33,7 +43,7 @@ Four new mapping regressions all failed before this correction. Afterward, the n
 
 ## 3) Known limitations
 
-- This is a dirty-worktree APK: existing graphics, project and quality settings changes were preserved and excluded from the commits. Recovery files, the owner's untracked handoff and other checkouts were left alone. No push or merge occurred.
+- This is a dirty-worktree APK: graphics, project and quality settings were already modified when the session began and are excluded from the commits. Unity's build/test workflow may rewrite local settings. Recovery files, the owner's untracked handoff and other checkouts were left alone. No push or merge occurred.
 - Original `adb -s 172.17.1.189:5555 install -r -t <2d0b5b1 APK>` did not return a success result and its stalled client was stopped. The already-installed owner's run was identified from the startup log; `am start` delivered to its running activity. It is not described as a successful reinstall.
 - Detector accuracy, display alignment, depth quality, collision accuracy, end-to-end movement latency, energy, thermals and post-patch improvement are **not verified on device**. A screenshot taken with the phone inactive was black and provides no AR-quality evidence.
 - D04, D06 and D20 have no acceptance pass. One `path probe Found` line is not enough to pass D06. The run has no controlled scenario timestamps, visual scorecard, Tiny comparison or matched fixed-rate baseline.
