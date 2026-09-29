@@ -30,6 +30,14 @@ Compared with the earlier approximate Nano baseline (~150 ms, ~7 Hz), this run h
 
 The scheduler's default 2 s discovery interval exceeds the tracker's 1.2 s loss timeout. It also budgets inference by aggregate score without a refresh deadline for each live track. At the measured ~170 ms detector cost, even a single stationary book's occlusion-weighted score needs roughly 1.42 s between submissions (0.02 * 170 / (0.5 * 1.2 * 4)); its track expires earlier. A chair candidate can also expire before receiving the three detections required for confirmation. These are reproducible code-level causes of avoidable ID churn, not proof that every observed phone failure has the same cause. Add a real-tracker regression at measured inference delay before changing the gate. Do not fix this by lengthening stale-object retention or claiming that missed objects are reliable.
 
+### First corrective tuning
+
+The new regression uses the real `ObjectTracker` and `PerceptionPipeline`, a continuously visible object, 170.1 ms inference delay and 30 Hz render ticks. Before the fix, the book confirmed three times, the chair never confirmed, and the cup entered false occlusion 11 times in ten seconds. This isolates a scheduler/lifecycle defect without claiming to simulate detector accuracy.
+
+The driver now gives the gate the same `TrackerSettings` used by the tracker. Each live track gets an observation deadline, reserving measured inference time plus 50 ms for frame quantization. The existing preset still caps submissions; detections never overlap. Empty views retain the 2 s discovery floor. Score-only experiments can omit the tracker settings, but runtime wiring enables deadlines.
+
+The driver's occlusion grace is 500 ms instead of 350 ms: two serial ~170 ms detections and 30 Hz frame quantization can exceed 350 ms even with the gate continuously open. The actual loss timeout stays 1.2 s. The regression requires one confirmed ID, no false occlusion, and normal loss within two seconds after the object disappears. All three classes pass after the change. This trades some active-scene inference savings for reliable refreshes; detector recognition, box alignment, depth accuracy, movement response, frame rate and thermals after the patch are **not verified on device**. This is not a claim that the broader environment-detection complaint is solved.
+
 ## 1. The problem we actually have
 
 RealityForge needs, on a mid-range Android phone with **no LiDAR** (Galaxy A73: Snapdragon 778G, Adreno 642L; Galaxy S10+):

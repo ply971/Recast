@@ -203,6 +203,102 @@ namespace RealityForge.Tests.EditMode
             Assert.AreEqual(pipeline.FramesSubmitted, gate.Submitted);
         }
 
+        [TestCase("book")]
+        [TestCase("chair")]
+        [TestCase("cup")]
+        public void MeasuredPhoneDelayDoesNotExpireAContinuouslyVisibleObject(string label)
+        {
+            // Use the real tracker: a fake that never ages tracks cannot expose a scheduling deadline bug.
+            var settings = new TrackerSettings { OccludeAfterSeconds = 0.5f };
+            var tracker = new ObjectTracker(settings);
+            var detector = new DelayedVisibleObject(label);
+            var gate = new SurpriseGate(tracker, new ObservationStore(), null, tracking: settings);
+            var pipeline = new PerceptionPipeline(detector, detector, tracker) { Gate = gate, DetectorHz = 10f };
+            var occlusions = 0;
+            Action<TrackEvent> changed = e =>
+            {
+                if (e.Change == TrackChange.Occluded) occlusions++;
+            };
+            tracker.Changed += changed;
+            try
+            {
+                for (var frame = 0; frame < 300; frame++)
+                {
+                    detector.Now = frame / 30.0;
+                    pipeline.Tick(detector.Now);
+                }
+
+                Assert.That(tracker.TracksConfirmed, Is.EqualTo(1), "The same visible object must confirm once.");
+                Assert.That(tracker.TracksCreated, Is.EqualTo(1), "Scheduling alone must not destroy its ID.");
+                Assert.That(tracker.TracksLost, Is.Zero);
+                Assert.That(tracker.ConfirmedCount, Is.EqualTo(1));
+                Assert.That(occlusions, Is.Zero, "Do not manufacture occlusion by withholding detections.");
+                Assert.That(pipeline.FramesSubmitted, Is.LessThanOrEqualTo(100), "Preserve the preset ceiling.");
+
+                // Real disappearance must still expire normally; scheduling must not keep stale objects alive.
+                detector.Visible = false;
+                for (var frame = 300; frame < 360; frame++)
+                {
+                    detector.Now = frame / 30.0;
+                    pipeline.Tick(detector.Now);
+                }
+
+                Assert.That(tracker.ConfirmedCount, Is.Zero);
+                Assert.That(tracker.TracksLost, Is.EqualTo(1));
+            }
+            finally
+            {
+                tracker.Changed -= changed;
+                detector.Dispose();
+            }
+        }
+
+        sealed class DelayedVisibleObject : IFrameSource, IObjectDetector
+        {
+            readonly string _label;
+            FrameInput _pending;
+            long _id;
+            public double Now;
+            public bool Visible = true;
+            public string Description => "timestamped phone-delay fixture";
+            public string ModelName => "phone-delay fixture";
+            public DetectorState State => DetectorState.Ready;
+            public string FailureMessage => string.Empty;
+            public bool Busy { get; private set; }
+
+            public DelayedVisibleObject(string label) => _label = label;
+
+            public bool TryAcquire(out FrameInput frame)
+            {
+                frame = new FrameInput { FrameId = ++_id, Timestamp = Now, Width = 416, Height = 416 };
+                return true;
+            }
+
+            public bool TrySubmit(in FrameInput frame)
+            {
+                _pending = frame;
+                Busy = true;
+                return true;
+            }
+
+            public bool TryCollect(List<ObjectObservation2D> results, out DetectionStats stats)
+            {
+                stats = default;
+                if (!Busy || Now - _pending.Timestamp < 0.1701) return false;
+                Busy = false;
+                if (Visible) results.Add(new ObjectObservation2D
+                {
+                    ClassId = 1, Label = _label, Confidence = 0.9f,
+                    Box = new Rect(0.3f, 0.3f, 0.2f, 0.2f),
+                });
+                stats = new DetectionStats { CaptureTimestamp = _pending.Timestamp, InferenceMs = 170.1 };
+                return true;
+            }
+
+            public void Cancel() => Busy = false;
+            public void Dispose() => Busy = false;
+        }
+
         sealed class CountingGate : IDetectionGate
         {
             public bool Answer;

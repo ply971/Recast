@@ -71,6 +71,7 @@ namespace RealityForge.Perception
         readonly ObservationStore _store;
         readonly PoseHistory _poses;
         readonly Func<string, float> _classPrior;
+        readonly TrackerSettings _tracking;
         readonly Dictionary<int, Seen> _seen = new Dictionary<int, Seen>(32);
         readonly List<int> _stale = new List<int>(8);
 
@@ -80,13 +81,16 @@ namespace RealityForge.Perception
         bool _havePoseAtSubmit;
         float _costMs;
 
-        public SurpriseGate(IObjectTracker tracker, ObservationStore store, PoseHistory poses, SurpriseSettings settings = null, Func<string, float> classPrior = null)
+        /// <param name="tracking">The real tracker's settings enable observation deadlines. Null is for score-only experiments.</param>
+        public SurpriseGate(IObjectTracker tracker, ObservationStore store, PoseHistory poses, SurpriseSettings settings = null, Func<string, float> classPrior = null,
+            TrackerSettings tracking = null)
         {
             _tracker = tracker;
             _store = store;
             _poses = poses;
             _s = settings ?? new SurpriseSettings();
             _classPrior = classPrior ?? DefaultPrior;
+            _tracking = tracking;
             _costMs = _s.InitialCostMs;
         }
 
@@ -130,6 +134,23 @@ namespace RealityForge.Perception
 
         public bool ShouldRun(double now)
         {
+            if (_tracking != null)
+            {
+                // A skipped detector frame is not evidence of occlusion. Refresh before the real tracker ages
+                // the observation out, reserving the measured inference time and a render-frame margin.
+                // The pipeline still owns the rate ceiling and never overlaps submissions.
+                var horizon = Mathf.Min(_tracking.OccludeAfterSeconds, _tracking.LostAfterSeconds);
+                var lead = Mathf.Max(0f, _costMs) * 0.001 + 0.05;
+                var tracks = _tracker.Tracks;
+                for (var i = 0; i < tracks.Count; i++)
+                {
+                    var t = tracks[i];
+                    if (t.State == TrackState.Lost || now < t.LastSeen + horizon - lead) continue;
+                    LastScore = float.PositiveInfinity;
+                    return true;
+                }
+            }
+
             var sinceLast = now - _lastSubmit;
             if (sinceLast >= _s.MaxIntervalSeconds)
             {

@@ -29,6 +29,9 @@ namespace RealityForge.Perception
         [SerializeField] SurpriseSettings _surprise = new SurpriseSettings();
 
         Mode _mode = Mode.Waiting;
+        // Two serial ~170 ms A73 detections plus frame quantization exceed the old 350 ms occlusion grace.
+        // Keep the 1.2 s loss timeout; this grace only prevents flicker between healthy results.
+        readonly TrackerSettings _tracking = new TrackerSettings { OccludeAfterSeconds = 0.5f };
         ObjectTracker _tracker;
         PerceptionPipeline _pipeline;
         DepthFusion _fusion;
@@ -84,7 +87,7 @@ namespace RealityForge.Perception
             }
 
             _classes = ClassMap.LoadFromResources();
-            _tracker = new ObjectTracker();
+            _tracker = new ObjectTracker(_tracking);
             _store = new ObservationStore();
             _tracker.Changed += OnTrackChanged;
             if (_counters != null) _fusionMs = _counters.Register("fusion_ms");
@@ -212,7 +215,7 @@ namespace RealityForge.Perception
             _fusion = new DepthFusion(_projector, _depth);
             _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
-            _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise) : null;
+            _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise, tracking: _tracking) : null;
             _pipeline.Gate = _gate;
             _mode = mode;
             Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);
