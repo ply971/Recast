@@ -291,11 +291,10 @@ namespace RealityForge.Tests.PlayMode
             _manager.Tick(0.067f);
             _manager.Tick(0.067f);
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100; i++) _manager.Tick(0.067f);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 100; i++) _manager.Tick(0.067f);
+            });
         }
 
         [Test]

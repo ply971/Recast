@@ -207,10 +207,10 @@ namespace RealityForge.Tests.EditMode
             var tracker = new ObjectTracker { Predictor = predictor };
             var detections = new[] { new ObjectObservation2D { ClassId = 41, Label = "cup", Confidence = 0.9f } };
             for (var i = 0; i < 100; i++) StepCompensatedTracker(tracker, poses, detections, i);
-            var before = System.GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 100; i < 2100; i++) StepCompensatedTracker(tracker, poses, detections, i);
-            var allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.That(allocated, Is.Zero);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 100; i < 2100; i++) StepCompensatedTracker(tracker, poses, detections, i);
+            });
             Assert.That(tracker.TracksCreated, Is.EqualTo(1));
         }
 

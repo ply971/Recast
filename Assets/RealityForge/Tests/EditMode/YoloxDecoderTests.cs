@@ -219,14 +219,14 @@ namespace RealityForge.Tests.EditMode
                 decoder.Decode(_output, settings, results, i, 0.0);
             }
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 200; i++)
+            AllocationAssert.None(() =>
             {
-                results.Clear();
-                decoder.Decode(_output, settings, results, i, 0.0);
-            }
-
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThanOrEqualTo(0L));
+                for (var i = 0; i < 200; i++)
+                {
+                    results.Clear();
+                    decoder.Decode(_output, settings, results, i, 0.0);
+                }
+            });
         }
     }
 }

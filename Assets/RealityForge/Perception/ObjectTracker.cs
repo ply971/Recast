@@ -40,6 +40,21 @@ namespace RealityForge.Perception
         /// <summary>A detection overlapping an existing same-class track by more than this is treated as a duplicate.</summary>
         public float DuplicateIou = 0.7f;
 
+        /// <summary>
+        /// Only detections at least this confident start new candidates. Weaker ones may still keep an existing,
+        /// confirmed track alive (two-stage association, as in ByteTrack), but never create one.
+        /// </summary>
+        public float SpawnConfidence = 0.45f;
+
+        /// <summary>Allow a detection of another class to continue a track when the boxes overlap this much.</summary>
+        public float CrossClassMinIou = 0.5f;
+
+        /// <summary>Score multiplier for a cross-class match, so a same-class match always wins a tie.</summary>
+        public float CrossClassPenalty = 0.8f;
+
+        /// <summary>A track's class changes only when another class has this many times the votes of the current one.</summary>
+        public float ClassSwitchRatio = 1.5f;
+
         public float MaxSpeedPerSecond = 3f;
         public float VelocityDecayPerMiss = 0.85f;
     }
@@ -65,6 +80,25 @@ namespace RealityForge.Perception
         readonly List<int> _removeScratch = new List<int>(16);
         // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
         readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
+
+        /// <summary>Confidence-weighted class votes per track. A detector often flips between similar classes.</summary>
+        sealed class ClassVotes
+        {
+            public readonly int[] Ids = new int[4];
+            public readonly float[] Weights = new float[4];
+            public readonly string[] Labels = new string[4];
+            public int Count;
+
+            public void Clear() => Count = 0;
+        }
+
+        readonly Dictionary<int, ClassVotes> _votes = new Dictionary<int, ClassVotes>(32);
+        readonly Stack<ClassVotes> _votePool = new Stack<ClassVotes>(32);
+
+        public long CrossClassMatches { get; private set; }
+        public long LowConfidenceMatches { get; private set; }
+        public long CandidatesDropped { get; private set; }
+        public long ClassSwitches { get; private set; }
         bool[] _trackMatched = new bool[32];
         bool[] _detMatched = new bool[64];
         int _nextId = 1;
@@ -103,6 +137,7 @@ namespace RealityForge.Perception
             _tracks.Clear();
             _nextId = 1;
             TracksCreated = TracksConfirmed = TracksLost = 0;
+            CrossClassMatches = LowConfidenceMatches = CandidatesDropped = ClassSwitches = 0;
         }
 
         // ---- Detector update ----
@@ -112,52 +147,125 @@ namespace RealityForge.Perception
             var detCount = detections?.Count ?? 0;
             EnsureCapacity(_tracks.Count, detCount);
 
-            // 1. Association candidates: same class, overlap with the track predicted to the capture time.
-            _pairs.Clear();
-            for (var t = 0; t < _tracks.Count; t++)
-            {
-                var track = _tracks[t];
-                var predicted = Predict(track, timestamp);
-                for (var d = 0; d < detCount; d++)
-                {
-                    var det = detections[d];
-                    if (det.ClassId != track.ClassId) continue;
-                    var score = Score(predicted, det.Box);
-                    if (score > 0f) _pairs.Add(new Pair { Track = t, Detection = d, Score = score });
-                }
-            }
-
-            SortPairsDescending();
-
             Array.Clear(_trackMatched, 0, _tracks.Count);
             Array.Clear(_detMatched, 0, detCount);
 
-            // 2. Greedy one-to-one assignment, best score first.
-            for (var i = 0; i < _pairs.Count; i++)
-            {
-                var p = _pairs[i];
-                if (_trackMatched[p.Track] || _detMatched[p.Detection]) continue;
-                _trackMatched[p.Track] = true;
-                _detMatched[p.Detection] = true;
-                ApplyMatch(_tracks[p.Track], detections[p.Detection], timestamp);
-            }
+            // 1. Strong detections against every track. 2. Weak detections only against confirmed tracks that are
+            // still unmatched: they keep a known object alive but can never start a new one (ByteTrack).
+            Associate(detections, detCount, timestamp, strong: true);
+            Associate(detections, detCount, timestamp, strong: false);
 
             // 3. Unmatched tracks coast and may go Occluded or Lost.
             for (var t = 0; t < _tracks.Count; t++)
                 if (!_trackMatched[t]) ApplyMiss(_tracks[t], timestamp);
 
-            // 4. Unmatched detections start candidates, unless they duplicate a track that was just matched.
+            // 4. Unmatched strong detections start candidates, unless they duplicate a track that was just matched.
             for (var d = 0; d < detCount; d++)
             {
                 if (_detMatched[d]) continue;
                 var det = detections[d];
-                if (det.Confidence < _s.ConfidenceLow) continue;
+                if (det.Confidence < _s.SpawnConfidence) continue;
                 if (IsDuplicate(det)) continue;
                 if (_tracks.Count >= _s.MaxTracks) break;
                 Spawn(det, timestamp);
             }
 
             RemoveFinished(timestamp);
+        }
+
+        void Associate(IReadOnlyList<ObjectObservation2D> detections, int detCount, double timestamp, bool strong)
+        {
+            _pairs.Clear();
+            for (var t = 0; t < _tracks.Count; t++)
+            {
+                if (_trackMatched[t]) continue;
+                var track = _tracks[t];
+                if (!strong && track.State != TrackState.Tracked && track.State != TrackState.Occluded) continue;
+                var predicted = Predict(track, timestamp);
+                for (var d = 0; d < detCount; d++)
+                {
+                    if (_detMatched[d]) continue;
+                    var det = detections[d];
+                    var isStrong = det.Confidence >= _s.SpawnConfidence;
+                    if (isStrong != strong) continue;
+
+                    float score;
+                    if (det.ClassId == track.ClassId)
+                    {
+                        score = Score(predicted, det.Box);
+                    }
+                    else
+                    {
+                        var iou = Iou(predicted, det.Box);
+                        score = iou >= _s.CrossClassMinIou ? iou * _s.CrossClassPenalty : 0f;
+                    }
+
+                    if (score > 0f) _pairs.Add(new Pair { Track = t, Detection = d, Score = score });
+                }
+            }
+
+            SortPairsDescending();
+            for (var i = 0; i < _pairs.Count; i++)
+            {
+                var p = _pairs[i];
+                if (_trackMatched[p.Track] || _detMatched[p.Detection]) continue;
+                _trackMatched[p.Track] = true;
+                _detMatched[p.Detection] = true;
+                var det = detections[p.Detection];
+                var track = _tracks[p.Track];
+                if (!strong) LowConfidenceMatches++;
+                if (det.ClassId != track.ClassId) CrossClassMatches++;
+                ApplyMatch(track, det, timestamp);
+            }
+        }
+
+        void Vote(TrackedObject2D t, in ObjectObservation2D det)
+        {
+            if (!_votes.TryGetValue(t.TrackId, out var v))
+            {
+                v = _votePool.Count > 0 ? _votePool.Pop() : new ClassVotes();
+                v.Clear();
+                _votes[t.TrackId] = v;
+            }
+
+            var slot = -1;
+            for (var i = 0; i < v.Count; i++)
+                if (v.Ids[i] == det.ClassId) slot = i;
+            if (slot < 0)
+            {
+                if (v.Count < v.Ids.Length)
+                {
+                    slot = v.Count++;
+                }
+                else
+                {
+                    // Replace the weakest other class.
+                    slot = 0;
+                    for (var i = 1; i < v.Count; i++)
+                        if (v.Weights[i] < v.Weights[slot]) slot = i;
+                }
+
+                v.Ids[slot] = det.ClassId;
+                v.Weights[slot] = 0f;
+            }
+
+            v.Weights[slot] += Mathf.Max(0.05f, det.Confidence);
+            v.Labels[slot] = det.Label;
+
+            var current = -1;
+            var best = 0;
+            for (var i = 0; i < v.Count; i++)
+            {
+                if (v.Ids[i] == t.ClassId) current = i;
+                if (v.Weights[i] > v.Weights[best]) best = i;
+            }
+
+            if (current < 0 || (v.Ids[best] != t.ClassId && v.Weights[best] >= v.Weights[current] * _s.ClassSwitchRatio))
+            {
+                if (current >= 0) ClassSwitches++;
+                t.ClassId = v.Ids[best];
+                if (!string.IsNullOrEmpty(v.Labels[best])) t.Label = v.Labels[best];
+            }
         }
 
         // ---- Per-frame coasting ----
@@ -291,7 +399,7 @@ namespace RealityForge.Perception
             t.LastSeen = timestamp;
             t.LastUpdate = timestamp;
             t.LastAdvance = timestamp;
-            if (!string.IsNullOrEmpty(det.Label)) t.Label = det.Label;
+            Vote(t, det);
 
             switch (t.State)
             {
@@ -327,6 +435,7 @@ namespace RealityForge.Perception
             var unseen = timestamp - t.LastSeen;
             if (t.State == TrackState.Candidate && t.MissedUpdates >= _s.CandidateDropAfterMisses)
             {
+                CandidatesDropped++;
                 t.State = TrackState.Lost;
                 return;
             }
@@ -358,6 +467,7 @@ namespace RealityForge.Perception
             t.FirstSeen = t.LastSeen = t.LastUpdate = t.LastAdvance = timestamp;
             _tracks.Add(t);
             TracksCreated++;
+            Vote(t, det);
         }
 
         void RemoveFinished(double timestamp)
@@ -384,6 +494,12 @@ namespace RealityForge.Perception
         void Release(TrackedObject2D t)
         {
             _residualVelocities.Remove(t.TrackId);
+            if (_votes.TryGetValue(t.TrackId, out var votes))
+            {
+                _votes.Remove(t.TrackId);
+                _votePool.Push(votes);
+            }
+
             t.Label = null;
             _pool.Push(t);
         }

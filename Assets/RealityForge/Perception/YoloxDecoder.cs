@@ -149,7 +149,7 @@ namespace RealityForge.Perception
                     FrameId = frameId,
                     Timestamp = timestamp,
                     ClassId = _classOf[a],
-                    Label = labels != null ? labels.LabelFor(_classOf[a]) : "class " + _classOf[a],
+                    Label = labels != null ? labels.LabelFor(_classOf[a]) : FallbackLabel(_classOf[a]),
                     Confidence = _score[a],
                     Box = box,
                 });
@@ -230,6 +230,15 @@ namespace RealityForge.Perception
         }
 
         // Insertion sort by score, best first. Candidate counts are small, so this beats a general sort and allocates nothing.
+        static readonly string[] FallbackLabels = new string[128];
+
+        /// <summary>"class N" for a class with no label map, built once per class instead of once per detection.</summary>
+        static string FallbackLabel(int classId)
+        {
+            if ((uint)classId >= (uint)FallbackLabels.Length) return "class " + classId;
+            return FallbackLabels[classId] ??= "class " + classId;
+        }
+
         void SortByScoreDescending(int count)
         {
             for (var i = 1; i < count; i++)

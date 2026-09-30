@@ -280,10 +280,10 @@ namespace RealityForge.Tests.EditMode
             // Enough warm-up for any runtime that recompiles hot methods after a few dozen calls.
             for (var i = 0; i < 200; i++) _finder.Find(Left, Right, _path);
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100; i++) _finder.Find(Left, Right, _path);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 100; i++) _finder.Find(Left, Right, _path);
+            });
         }
 
         // ---- Profiling with a time budget ----

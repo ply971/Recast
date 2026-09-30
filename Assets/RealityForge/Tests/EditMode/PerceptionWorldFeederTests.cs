@@ -322,11 +322,10 @@ namespace RealityForge.Tests.EditMode
             rig.Hold(30, Still);
             rig.Feeder.Feed();
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 200; i++) rig.Feeder.Feed();
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 200; i++) rig.Feeder.Feed();
+            });
         }
     }
 }

@@ -198,10 +198,10 @@ namespace RealityForge.Tests.EditMode
             var c = new PerformanceCounters();
             var h = c.Register("x");
             for (var i = 0; i < 1000; i++) c.Record(h, i); // warm up
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100000; i++) c.Record(h, i);
-            var after = GC.GetAllocatedBytesForCurrentThread();
-            Assert.That(after - before, Is.LessThanOrEqualTo(0L), "Record must not allocate");
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 100000; i++) c.Record(h, i);
+            }, "Record must not allocate");
         }
 
         [Test]

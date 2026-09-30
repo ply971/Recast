@@ -583,11 +583,10 @@ namespace RealityForge.Tests.EditMode
             var q = ObjectQuery.Active.WithLabel("cup").Near(Vector3.zero, 5f);
             _world.GetObjects(list, q);
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 200; i++) _world.GetObjects(list, q);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 200; i++) _world.GetObjects(list, q);
+            });
         }
 
         // ---- Navigation dirty events ----

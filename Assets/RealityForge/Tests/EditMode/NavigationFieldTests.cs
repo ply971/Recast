@@ -274,15 +274,14 @@ namespace RealityForge.Tests.EditMode
                 _field.RequestPath(Start, Goal, _path);
             }
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100; i++)
+            AllocationAssert.None(() =>
             {
-                _field.Step();
-                _field.RequestPath(Start, Goal, _path);
-            }
-
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated);
+                for (var i = 0; i < 100; i++)
+                {
+                    _field.Step();
+                    _field.RequestPath(Start, Goal, _path);
+                }
+            });
         }
 
         [Test]

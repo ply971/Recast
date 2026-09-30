@@ -307,15 +307,15 @@ namespace RealityForge.Tests.EditMode
         {
             var store = new ObservationStore();
             for (var i = 0; i < 20; i++) store.Set(new ObjectObservation3D { TrackId = i });
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var n = 0; n < 5000; n++)
-                for (var i = 0; i < 20; i++)
-                {
-                    store.Set(new ObjectObservation3D { TrackId = i, Position = new Vector3(n, 0, 0) });
-                    store.TryGet(i, out _);
-                }
-
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThanOrEqualTo(0L));
+            AllocationAssert.None(() =>
+            {
+                for (var n = 0; n < 5000; n++)
+                    for (var i = 0; i < 20; i++)
+                    {
+                        store.Set(new ObjectObservation3D { TrackId = i, Position = new Vector3(n, 0, 0) });
+                        store.TryGet(i, out _);
+                    }
+            });
         }
 
         [Test]

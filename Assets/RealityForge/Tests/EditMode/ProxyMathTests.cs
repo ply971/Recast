@@ -319,11 +319,10 @@ namespace RealityForge.Tests.EditMode
             var selector = new ProxySelector();
             selector.Select(all, Vector3.zero, true, _s, result);
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 200; i++) selector.Select(all, Vector3.zero, true, _s, result);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 200; i++) selector.Select(all, Vector3.zero, true, _s, result);
+            });
         }
     }
 }

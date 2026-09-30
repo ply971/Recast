@@ -413,10 +413,10 @@ namespace RealityForge.Tests.EditMode
             for (var i = 0; i < 5; i++) _service.BindVirtualToReal(book.StableId, Content(Vector3.up * i), BindingOptions.Default);
             _service.Update();
 
-            var before = System.GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 200; i++) _service.Update();
-            var allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 200; i++) _service.Update();
+            });
         }
 
         // ---- Gizmo state ----

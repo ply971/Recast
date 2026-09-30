@@ -178,10 +178,10 @@ namespace RealityForge.Tests.EditMode
             AddTrack(2, "cup");
             Count();
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 1000; i++) _gate.ShouldRun(Seconds + i * Frame);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated);
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 1000; i++) _gate.ShouldRun(Seconds + i * Frame);
+            });
         }
 
         [Test]
