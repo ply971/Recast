@@ -28,6 +28,9 @@ namespace RealityForge.Perception
 
         [SerializeField] SurpriseSettings _surprise = new SurpriseSettings();
 
+        /// <summary>Look at overlapping tiles of the camera picture as well as the whole frame, so small objects are found.</summary>
+        [SerializeField] bool _tiledDetection = true;
+
         Mode _mode = Mode.Waiting;
         // Two serial ~170 ms A73 detections plus frame quantization exceed the old 350 ms occlusion grace.
         // Keep the 1.2 s loss timeout; this grace only prevents flicker between healthy results.
@@ -217,6 +220,7 @@ namespace RealityForge.Perception
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
             _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise, tracking: _tracking) : null;
             _pipeline.Gate = _gate;
+            _pipeline.Tiles = _tiledDetection ? new TilePlanner() : null;
             _mode = mode;
             Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);
 
@@ -252,6 +256,7 @@ namespace RealityForge.Perception
                 + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
                 + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
                 + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost
+                + " tile_passes=" + _pipeline.TilePasses + " excused=" + _tracker.ExcusedMisses
                 + " cand_dropped=" + _tracker.CandidatesDropped + " weak_matches=" + _tracker.LowConfidenceMatches
                 + " cross_class=" + _tracker.CrossClassMatches + " class_switches=" + _tracker.ClassSwitches
                 + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));

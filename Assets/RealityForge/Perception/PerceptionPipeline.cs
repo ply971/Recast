@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RealityForge.Core;
+using UnityEngine;
 
 namespace RealityForge.Perception
 {
@@ -37,6 +38,15 @@ namespace RealityForge.Perception
         /// Null runs the detector at DetectorHz, as before.
         /// </summary>
         public IDetectionGate Gate { get; set; }
+
+        /// <summary>Optional tiling. Used when the frame source can crop (IRegionFrameSource). Null looks at whole frames.</summary>
+        public TilePlanner Tiles { get; set; }
+
+        public long TilePasses { get; private set; }
+
+        Rect _submitRegion = new Rect(0f, 0f, 1f, 1f);
+        float _submitPixelsX = float.MaxValue;
+        float _submitPixelsY = float.MaxValue;
         public float MeasuredDetectorHz { get; private set; }
         public long FramesSubmitted { get; private set; }
         public long ResultsCollected { get; private set; }
@@ -58,6 +68,55 @@ namespace RealityForge.Perception
         }
 
         /// <summary>Call every frame with the same monotonic clock and origin as FrameInput.Timestamp.</summary>
+        bool Acquire(out FrameInput frame)
+        {
+            if (Tiles != null && _source is IRegionFrameSource regions)
+            {
+                var forceFull = Gate is SurpriseGate surprise && surprise.LastForced;
+                return regions.TryAcquire(Tiles.Next(forceFull), out frame);
+            }
+
+            return _source.TryAcquire(out frame);
+        }
+
+        void RememberRegion(in FrameInput frame)
+        {
+            var region = frame.Region.width > 0f && frame.Region.height > 0f ? frame.Region : new Rect(0f, 0f, 1f, 1f);
+            _submitRegion = region;
+            if (region.width < 0.999f || region.height < 0.999f) TilePasses++;
+
+            // Model pixels per full image width and height, for the tracker's "could this pass have seen it" test.
+            var contentWidth = frame.ContentWidth > 0 ? frame.ContentWidth : frame.Width;
+            var contentHeight = frame.ContentHeight > 0 ? frame.ContentHeight : frame.Height;
+            _submitPixelsX = contentWidth > 0 ? contentWidth / region.width : float.MaxValue;
+            _submitPixelsY = contentHeight > 0 ? contentHeight / region.height : float.MaxValue;
+        }
+
+        /// <summary>
+        /// Detections of a tile come back normalized to the tile. Put them in whole-picture coordinates, and drop boxes
+        /// cut by an inner tile edge: the overlapping neighbour tile or the next whole-frame pass sees them whole.
+        /// </summary>
+        static void MapToFullImage(List<ObjectObservation2D> results, Rect region)
+        {
+            if (region.width >= 0.999f && region.height >= 0.999f) return;
+            const float Edge = 0.01f;
+            for (var i = results.Count - 1; i >= 0; i--)
+            {
+                var d = results[i];
+                var b = d.Box;
+                var cut = (b.xMin < Edge && region.xMin > 0.001f) || (b.xMax > 1f - Edge && region.xMax < 0.999f)
+                          || (b.yMin < Edge && region.yMin > 0.001f) || (b.yMax > 1f - Edge && region.yMax < 0.999f);
+                if (cut)
+                {
+                    results.RemoveAt(i);
+                    continue;
+                }
+
+                d.Box = new Rect(region.x + b.x * region.width, region.y + b.y * region.height, b.width * region.width, b.height * region.height);
+                results[i] = d;
+            }
+        }
+
         public void Tick(double now)
         {
             switch (_detector.State)
@@ -88,6 +147,8 @@ namespace RealityForge.Perception
                     }
 
                     Gate?.OnCollected(now, stats.InferenceMs);
+                    MapToFullImage(_results, _submitRegion);
+                    if (_tracker is ObjectTracker coverage) coverage.SetPassCoverage(_submitRegion, _submitPixelsX, _submitPixelsY);
                     _tracker.Update(_results, stats.CaptureTimestamp);
                     _results.Clear();
                 }
@@ -102,7 +163,7 @@ namespace RealityForge.Perception
 
             if (!_waiting && now >= _nextSubmit && !_detector.Busy && (Gate == null || Gate.ShouldRun(now)))
             {
-                if (_source.TryAcquire(out var frame))
+                if (Acquire(out var frame))
                 {
                     if (_detector.TrySubmit(frame))
                     {
@@ -110,6 +171,7 @@ namespace RealityForge.Perception
                         _submitTime = now;
                         FramesSubmitted++;
                         Gate?.OnSubmitted(now);
+                        RememberRegion(frame);
                     }
                     else
                     {

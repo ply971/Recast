@@ -41,6 +41,18 @@ namespace RealityForge.Core
 
         /// <summary>RGBA32 image already scaled to the model input size. Owned by the frame source and reused, so read it during TrySubmit only.</summary>
         public Texture Image;
+
+        /// <summary>
+        /// The part of the camera picture this frame shows, normalized with y down. Zero size means the whole picture.
+        /// Width and Height above are the region's size in camera pixels.
+        /// </summary>
+        public Rect Region;
+    }
+
+    /// <summary>A frame source that can hand the detector one region of the camera picture at full resolution.</summary>
+    public interface IRegionFrameSource : IFrameSource
+    {
+        bool TryAcquire(Rect region, out FrameInput frame);
     }
 
     public enum DetectorState

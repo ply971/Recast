@@ -35,6 +35,12 @@ namespace RealityForge.Perception
         public float LostAfterSeconds = 1.2f;
 
         public int CandidateDropAfterMisses = 3;
+
+        /// <summary>An object smaller than this, in model input pixels, cannot be expected in a pass: no miss is counted.</summary>
+        public float MinDetectablePixels = 14f;
+
+        /// <summary>Excused time stops counting after this, so an object that is never looked at still expires.</summary>
+        public float MaxExcusedSeconds = 3f;
         public int MaxTracks = 64;
 
         /// <summary>A detection overlapping an existing same-class track by more than this is treated as a duplicate.</summary>
@@ -109,6 +115,38 @@ namespace RealityForge.Perception
 
         public IReadOnlyList<TrackedObject2D> Tracks => _tracks;
 
+        Rect _passRegion = new Rect(0f, 0f, 1f, 1f);
+        float _passPixelsX = float.MaxValue;
+        float _passPixelsY = float.MaxValue;
+        double _lastPassTime = double.NaN;
+
+        /// <summary>
+        /// Describes the next Update: which part of the picture it covered, and how many model pixels one full image
+        /// width and height became. Applies to one Update, then resets to the whole picture.
+        /// </summary>
+        public void SetPassCoverage(Rect region, float pixelsPerImageWidth, float pixelsPerImageHeight)
+        {
+            _passRegion = region.width > 0f && region.height > 0f ? region : new Rect(0f, 0f, 1f, 1f);
+            _passPixelsX = pixelsPerImageWidth;
+            _passPixelsY = pixelsPerImageHeight;
+        }
+
+        /// <summary>Could the pass have seen this track? Objects that left the picture always count as missed.</summary>
+        bool Covered(TrackedObject2D t)
+        {
+            var b = t.Box;
+            var inImage = b.xMax > 0f && b.xMin < 1f && b.yMax > 0f && b.yMin < 1f;
+            if (!inImage || t.Excused >= _s.MaxExcusedSeconds) return true;
+
+            const float Tolerance = 0.005f;
+            var inside = b.xMin >= _passRegion.xMin - Tolerance && b.xMax <= _passRegion.xMax + Tolerance
+                         && b.yMin >= _passRegion.yMin - Tolerance && b.yMax <= _passRegion.yMax + Tolerance;
+            if (!inside) return false;
+            return Mathf.Min(b.width * _passPixelsX, b.height * _passPixelsY) >= _s.MinDetectablePixels;
+        }
+
+        public long ExcusedMisses { get; private set; }
+
         /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
         public ITrackPredictor Predictor { get; set; }
         public long TracksCreated { get; private set; }
@@ -152,9 +190,27 @@ namespace RealityForge.Perception
             Associate(detections, detCount, timestamp, strong: true);
             Associate(detections, detCount, timestamp, strong: false);
 
-            // 3. Unmatched tracks coast and may go Occluded or Lost.
+            // 3. Unmatched tracks coast and may go Occluded or Lost, but only if this pass could have seen them.
+            var passSeconds = double.IsNaN(_lastPassTime) ? 0.0 : Math.Max(0.0, timestamp - _lastPassTime);
+            _lastPassTime = timestamp;
             for (var t = 0; t < _tracks.Count; t++)
-                if (!_trackMatched[t]) ApplyMiss(_tracks[t], timestamp);
+            {
+                if (_trackMatched[t]) continue;
+                var track = _tracks[t];
+                if (Covered(track))
+                {
+                    ApplyMiss(track, timestamp);
+                }
+                else
+                {
+                    track.Excused += passSeconds;
+                    ExcusedMisses++;
+                }
+            }
+
+            _passRegion = new Rect(0f, 0f, 1f, 1f);
+            _passPixelsX = float.MaxValue;
+            _passPixelsY = float.MaxValue;
 
             // 4. Unmatched strong detections start candidates, unless they duplicate a track that was just matched.
             for (var d = 0; d < detCount; d++)
@@ -296,7 +352,7 @@ namespace RealityForge.Perception
                 t.LastAdvance = now;
                 t.Box = Predict(t, now);
 
-                var unseen = now - t.LastSeen;
+                var unseen = now - t.LastSeen - Math.Min(t.Excused, _s.MaxExcusedSeconds);
                 if (t.State == TrackState.Tracked && unseen > _s.OccludeAfterSeconds)
                 {
                     t.State = TrackState.Occluded;
@@ -420,6 +476,7 @@ namespace RealityForge.Perception
             t.LastSeen = timestamp;
             t.LastUpdate = timestamp;
             t.LastAdvance = timestamp;
+            t.Excused = 0;
             Vote(t, det);
 
             switch (t.State)
@@ -453,7 +510,7 @@ namespace RealityForge.Perception
                 _residualVelocities[t.TrackId] = residual * _s.VelocityDecayPerMiss;
             t.Confidence *= 0.92f;
 
-            var unseen = timestamp - t.LastSeen;
+            var unseen = timestamp - t.LastSeen - Math.Min(t.Excused, _s.MaxExcusedSeconds);
             if (t.State == TrackState.Candidate && t.MissedUpdates >= _s.CandidateDropAfterMisses)
             {
                 CandidatesDropped++;
@@ -486,6 +543,7 @@ namespace RealityForge.Perception
             t.EverConfirmed = false;
             t.MissedUpdates = 0;
             t.FirstSeen = t.LastSeen = t.LastUpdate = t.LastAdvance = timestamp;
+            t.Excused = 0;
             _tracks.Add(t);
             TracksCreated++;
             Vote(t, det);

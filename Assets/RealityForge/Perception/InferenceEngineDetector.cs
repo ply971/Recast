@@ -41,7 +41,7 @@ namespace RealityForge.Perception
 
         /// <summary>Loads the model synchronously. Failure is reported through State, never thrown.</summary>
         public InferenceEngineDetector(ModelAsset asset, string name, ClassMap classes, int inputSize = YoloxDecoder.DefaultInputSize,
-            BackendType? backend = null, float scoreThreshold = 0.3f)
+            BackendType? backend = null, float scoreThreshold = 0.2f)
         {
             _name = name;
             _classes = classes ?? new ClassMap();

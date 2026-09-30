@@ -132,8 +132,12 @@ namespace RealityForge.Perception
             }
         }
 
+        /// <summary>True when the last run was forced by a track deadline. Such a run should look at the whole frame.</summary>
+        public bool LastForced { get; private set; }
+
         public bool ShouldRun(double now)
         {
+            LastForced = false;
             if (_tracking != null)
             {
                 // A skipped detector frame is not evidence of occlusion. Refresh before the real tracker ages
@@ -145,8 +149,10 @@ namespace RealityForge.Perception
                 for (var i = 0; i < tracks.Count; i++)
                 {
                     var t = tracks[i];
-                    if (t.State == TrackState.Lost || now < t.LastSeen + horizon - lead) continue;
+                    var excused = Math.Min(t.Excused, _tracking.MaxExcusedSeconds);
+                    if (t.State == TrackState.Lost || now < t.LastSeen + excused + horizon - lead) continue;
                     LastScore = float.PositiveInfinity;
+                    LastForced = true;
                     return true;
                 }
             }
