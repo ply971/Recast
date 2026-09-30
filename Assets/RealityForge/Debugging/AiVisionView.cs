@@ -13,7 +13,7 @@ namespace RealityForge.Debugging
     /// </summary>
     public sealed class AiVisionView : MonoBehaviour
     {
-        public const int MaxBoxes = 32;
+        public const int MaxBoxes = 64;
 
         [SerializeField] RectTransform _boxRoot;
         [SerializeField] GameObject _panelRoot;

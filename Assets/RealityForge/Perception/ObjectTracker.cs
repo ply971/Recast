@@ -34,11 +34,11 @@ namespace RealityForge.Perception
         /// <summary>Unseen for this long: the track is Lost. This is the grace period before a proxy would be dropped.</summary>
         public float LostAfterSeconds = 1.2f;
 
-        public int CandidateDropAfterMisses = 2;
-        public int MaxTracks = 32;
+        public int CandidateDropAfterMisses = 3;
+        public int MaxTracks = 64;
 
         /// <summary>A detection overlapping an existing same-class track by more than this is treated as a duplicate.</summary>
-        public float DuplicateIou = 0.7f;
+        public float DuplicateIou = 0.5f;
 
         /// <summary>
         /// Only detections at least this confident start new candidates. Weaker ones may still keep an existing,
@@ -47,7 +47,7 @@ namespace RealityForge.Perception
         public float SpawnConfidence = 0.45f;
 
         /// <summary>Allow a detection of another class to continue a track when the boxes overlap this much.</summary>
-        public float CrossClassMinIou = 0.5f;
+        public float CrossClassMinIou = 0.6f;
 
         /// <summary>Score multiplier for a cross-class match, so a same-class match always wins a tie.</summary>
         public float CrossClassPenalty = 0.8f;
@@ -60,24 +60,17 @@ namespace RealityForge.Perception
     }
 
     /// <summary>
-    /// IoU tracker with constant-velocity prediction and greedy one-to-one association. Keeps IDs stable
+    /// IoU tracker with camera-aware prediction and optimal one-to-one association in two stages. Keeps IDs stable
     /// across the low detector rate, smooths boxes, and lets an object hide briefly without a new ID.
     /// Track objects and working lists are pooled, so steady-state updates allocate nothing.
     /// </summary>
     public sealed class ObjectTracker : IObjectTracker
     {
-        struct Pair
-        {
-            public int Track;
-            public int Detection;
-            public float Score;
-        }
-
         readonly TrackerSettings _s;
         readonly List<TrackedObject2D> _tracks = new List<TrackedObject2D>(32);
         readonly Stack<TrackedObject2D> _pool = new Stack<TrackedObject2D>(32);
-        readonly List<Pair> _pairs = new List<Pair>(128);
         readonly List<int> _removeScratch = new List<int>(16);
+
         // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
         readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
 
@@ -91,6 +84,10 @@ namespace RealityForge.Perception
 
             public void Clear() => Count = 0;
         }
+
+        readonly HungarianSolver _solver = new HungarianSolver();
+        readonly List<int> _rows = new List<int>(64);
+        readonly List<int> _cols = new List<int>(64);
 
         readonly Dictionary<int, ClassVotes> _votes = new Dictionary<int, ClassVotes>(32);
         readonly Stack<ClassVotes> _votePool = new Stack<ClassVotes>(32);
@@ -150,8 +147,8 @@ namespace RealityForge.Perception
             Array.Clear(_trackMatched, 0, _tracks.Count);
             Array.Clear(_detMatched, 0, detCount);
 
-            // 1. Strong detections against every track. 2. Weak detections only against confirmed tracks that are
-            // still unmatched: they keep a known object alive but can never start a new one (ByteTrack).
+            // 1. Strong detections against every track. 2. Weak detections against tracks still unmatched: they keep a
+            // known object or candidate alive but can never start a new one (ByteTrack).
             Associate(detections, detCount, timestamp, strong: true);
             Associate(detections, detCount, timestamp, strong: false);
 
@@ -175,20 +172,39 @@ namespace RealityForge.Perception
 
         void Associate(IReadOnlyList<ObjectObservation2D> detections, int detCount, double timestamp, bool strong)
         {
-            _pairs.Clear();
+            // Rows: tracks that may take part in this stage. Columns: detections of this stage.
+            _rows.Clear();
+            _cols.Clear();
             for (var t = 0; t < _tracks.Count; t++)
             {
                 if (_trackMatched[t]) continue;
-                var track = _tracks[t];
-                if (!strong && track.State != TrackState.Tracked && track.State != TrackState.Occluded) continue;
-                var predicted = Predict(track, timestamp);
-                for (var d = 0; d < detCount; d++)
-                {
-                    if (_detMatched[d]) continue;
-                    var det = detections[d];
-                    var isStrong = det.Confidence >= _s.SpawnConfidence;
-                    if (isStrong != strong) continue;
+                var state = _tracks[t].State;
+                // Weak detections may feed any live track. They can never start one, and a candidate still needs a
+                // high smoothed confidence to confirm, so a weak-only false positive cannot become an object.
+                if (!strong && state == TrackState.Lost) continue;
+                _rows.Add(t);
+            }
 
+            for (var d = 0; d < detCount; d++)
+            {
+                if (_detMatched[d]) continue;
+                if (detections[d].Confidence >= _s.SpawnConfidence == strong) _cols.Add(d);
+            }
+
+            if (_rows.Count == 0 || _cols.Count == 0) return;
+
+            // Optimal one-to-one assignment on cost = 1 - score. A pair that is not allowed costs more than leaving both
+            // unmatched (the padding cost 1), so the solver never forces it. Crowded scenes of similar objects are
+            // where greedy matching swaps IDs; the optimal assignment avoids that.
+            var n = Math.Max(_rows.Count, _cols.Count);
+            _solver.Reset(n, 1f);
+            for (var r = 0; r < _rows.Count; r++)
+            {
+                var track = _tracks[_rows[r]];
+                var predicted = Predict(track, timestamp);
+                for (var c = 0; c < _cols.Count; c++)
+                {
+                    var det = detections[_cols[c]];
                     float score;
                     if (det.ClassId == track.ClassId)
                     {
@@ -200,19 +216,21 @@ namespace RealityForge.Perception
                         score = iou >= _s.CrossClassMinIou ? iou * _s.CrossClassPenalty : 0f;
                     }
 
-                    if (score > 0f) _pairs.Add(new Pair { Track = t, Detection = d, Score = score });
+                    _solver.Set(r, c, score > 0f ? 1f - Mathf.Min(score, 0.999f) : 2f);
                 }
             }
 
-            SortPairsDescending();
-            for (var i = 0; i < _pairs.Count; i++)
+            _solver.Solve();
+            for (var r = 0; r < _rows.Count; r++)
             {
-                var p = _pairs[i];
-                if (_trackMatched[p.Track] || _detMatched[p.Detection]) continue;
-                _trackMatched[p.Track] = true;
-                _detMatched[p.Detection] = true;
-                var det = detections[p.Detection];
-                var track = _tracks[p.Track];
+                var c = _solver.ColumnOf(r);
+                if (c < 0 || c >= _cols.Count || _solver.Get(r, c) >= 1f) continue;
+                var t = _rows[r];
+                var d = _cols[c];
+                _trackMatched[t] = true;
+                _detMatched[d] = true;
+                var det = detections[d];
+                var track = _tracks[t];
                 if (!strong) LowConfidenceMatches++;
                 if (det.ClassId != track.ClassId) CrossClassMatches++;
                 ApplyMatch(track, det, timestamp);
@@ -355,7 +373,10 @@ namespace RealityForge.Perception
             for (var t = 0; t < _tracks.Count; t++)
             {
                 var track = _tracks[t];
-                if (track.ClassId == det.ClassId && Iou(track.MeasuredBox, det.Box) > _s.DuplicateIou) return true;
+                // Compare with where the track is now predicted to be. The last measured box stays behind when the
+                // phone pans, which let a second track start on an object that already had one.
+                if (track.State == TrackState.Lost) continue;
+                if (track.ClassId == det.ClassId && Iou(track.Box, det.Box) > _s.DuplicateIou) return true;
             }
 
             return false;
@@ -510,23 +531,6 @@ namespace RealityForge.Perception
         {
             if (_trackMatched.Length < tracks) _trackMatched = new bool[Math.Max(tracks, _trackMatched.Length * 2)];
             if (_detMatched.Length < detections) _detMatched = new bool[Math.Max(detections, _detMatched.Length * 2)];
-        }
-
-        // Small lists, so insertion sort is fastest and allocation free.
-        void SortPairsDescending()
-        {
-            for (var i = 1; i < _pairs.Count; i++)
-            {
-                var key = _pairs[i];
-                var j = i - 1;
-                while (j >= 0 && _pairs[j].Score < key.Score)
-                {
-                    _pairs[j + 1] = _pairs[j];
-                    j--;
-                }
-
-                _pairs[j + 1] = key;
-            }
         }
     }
 }

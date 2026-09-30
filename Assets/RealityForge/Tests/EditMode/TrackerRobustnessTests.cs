@@ -118,6 +118,7 @@ namespace RealityForge.Tests.EditMode
             Step(Det(Book, "book", 0.5f, new Rect(0.1f, 0.1f, 0.1f, 0.1f)));
             Step();
             Step();
+            Step();
             Assert.AreEqual(1, _tracker.CandidatesDropped);
             Assert.AreEqual(0, _tracker.Tracks.Count);
         }

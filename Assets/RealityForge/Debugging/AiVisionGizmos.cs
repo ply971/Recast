@@ -8,7 +8,7 @@ namespace RealityForge.Debugging
     /// </summary>
     public sealed class AiVisionGizmos : MonoBehaviour
     {
-        public const int MaxGizmos = 16;
+        public const int MaxGizmos = 32;
 
         [SerializeField] Material _material;
 
