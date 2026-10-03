@@ -23,6 +23,14 @@ namespace RealityForge.Perception
 
         [SerializeField] bool _simulateInEditor = true;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor only: wraps the device detector when perception starts, for example SimLab's phone emulation (rate,
+        /// latency, jitter, drops). Not compiled into builds, so phones always run the detector unwrapped.
+        /// </summary>
+        public static System.Func<IObjectDetector, IObjectDetector> EditorDetectorDecorator;
+#endif
+
         /// <summary>Run the detector only when the surprise gate expects it to reduce map error (PERCEPTION_METHOD.md).</summary>
         [SerializeField] bool _adaptiveDetection = true;
 
@@ -192,6 +200,9 @@ namespace RealityForge.Perception
                 Services.Current.TryGet(out _depth);
                 _model = _settings != null ? _settings.Current.detectorModel : DetectorModel.Nano;
                 _detector = DetectorFactory.CreateForDevice(_classes, _model);
+#if UNITY_EDITOR
+                if (EditorDetectorDecorator != null) _detector = EditorDetectorDecorator(_detector);
+#endif
                 Build(Mode.Device);
                 return;
             }

@@ -7,6 +7,7 @@
         "RealityForge.PhysicsProxies",
         "RealityForge.Bootstrap",
         "RealityForge.SimLab",
+        "RealityForge.Perception",
         "Unity.XR.Management",
         "Unity.XR.ARFoundation",
         "Unity.XR.CoreUtils",

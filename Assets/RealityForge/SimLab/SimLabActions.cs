@@ -85,6 +85,22 @@ namespace RealityForge.SimLab
             board.transform.SetPositionAndRotation(parked, parkedRotation);
         }
 
+        /// <summary>
+        /// The player turns away from the desk (towards the room behind them), holds, and turns back to the pose they
+        /// started from. Nothing on the desk moves, so nothing should be lost.
+        /// </summary>
+        public static IEnumerator LookAway(float holdSeconds, float turnSeconds = 1f)
+        {
+            if (!SimLabRoom.TryGetPhonePose(out var start)) yield break;
+            var away = Quaternion.Euler(10f, 180f, 0f);
+            yield return MovePhone(start.position, away, turnSeconds);
+            yield return new WaitForSeconds(holdSeconds);
+            yield return MovePhone(start.position, start.rotation, turnSeconds);
+        }
+
+        /// <summary>Takes the object out of the room while the phone looks at it, like a hand lifting it out of view.</summary>
+        public static void Remove(SimLabObject obj) => obj.gameObject.SetActive(false);
+
         static float Ease(float t)
         {
             t = Mathf.Clamp01(t);
