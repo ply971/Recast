@@ -3,15 +3,14 @@ using RealityForge.Core;
 namespace RealityForge.Tests.SimLab
 {
     /// <summary>
-    /// D04 with the WorldSpace tracking model. Its confidence collapse is fixed (SimLab S3, S4 and S5 assert that), but
-    /// the D04 move puts the cup in front of the bottle, where the detector reports it only intermittently and the
-    /// bottle's track can take its detections. Those checks stay reported, owned by S3-T10.
+    /// D04 with the WorldSpace tracking model. The move puts the cup in front of the bottle, where the detector merges
+    /// both into one box; world-space association (S3-T10) keeps that box on the cup. Every check is asserted.
     /// </summary>
     public class SimLabD04WorldSpaceTests : SimLabD04Tests
     {
         protected override TrackingModel Model => TrackingModel.WorldSpace;
 
-        protected override string KnownIssue =>
-            "cup in front of the bottle after the move: intermittent cup detections and the bottle track taking them; S3-T10 association, then a detector recall check";
+        /// <summary>S3-T10 world-space association covers the cup-in-front-of-bottle case, so every check is asserted.</summary>
+        protected override string KnownIssue => null;
     }
 }
