@@ -153,6 +153,10 @@ namespace RealityForge.Editor
             var flipY = UiBuilder.Button(panel, "FlipY", "Flip Y: off", 60f, UiBuilder.AccentDark, 26);
             Anchor((RectTransform)flipY.transform, new Vector2(0f, 0f), new Vector2(272f, 12f), new Vector2(240f, 60f));
 
+            // Switches the tracking model for A/B on the phone (S3-T09, device steps in Docs/QA/SIMLAB/S3-T09-RESULTS.md).
+            var tracking = UiBuilder.Button(panel, "TrackingModel", "Tracking: Legacy", 60f, UiBuilder.AccentDark, 26);
+            Anchor((RectTransform)tracking.transform, new Vector2(0f, 0f), new Vector2(528f, 12f), new Vector2(216f, 60f));
+
             var view = new GameObject("DebugOverlayHolder").AddComponent<DebugOverlayView>();
             view.transform.SetParent(canvas.transform, false);
             Set(view, "_root", panel.gameObject);
@@ -161,6 +165,8 @@ namespace RealityForge.Editor
             Set(view, "_flipY", flipY);
             Set(view, "_flipXLabel", flipX.GetComponentInChildren<Text>());
             Set(view, "_flipYLabel", flipY.GetComponentInChildren<Text>());
+            Set(view, "_tracking", tracking);
+            Set(view, "_trackingLabel", tracking.GetComponentInChildren<Text>());
             panel.gameObject.SetActive(false);
         }
 

@@ -264,7 +264,7 @@ namespace RealityForge.Perception
             var fusion = _counters != null ? _counters.Average(_fusionMs) : 0f;
             var frame = _counters != null ? _counters.Average(_counters.FrameMs) : 0f;
             Log.Info(LogCategory.ML,
-                "perf model=" + _pipeline.ModelName + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
+                "perf model=" + _pipeline.ModelName + " tracking=" + _tracking.Model + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
                 + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
                 + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
                 + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost

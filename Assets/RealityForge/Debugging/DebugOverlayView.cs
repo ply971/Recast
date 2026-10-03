@@ -22,9 +22,13 @@ namespace RealityForge.Debugging
         [SerializeField] Text _flipXLabel;
         [SerializeField] Text _flipYLabel;
 
+        /// <summary>Switches TrackingModel between Legacy and WorldSpace, for A/B on the phone (S3-T09).</summary>
+        [SerializeField] Button _tracking;
+        [SerializeField] Text _trackingLabel;
+
         readonly StringBuilder _sb = new StringBuilder(512);
         SettingsService _settings;
-        UnityAction _onFlipX, _onFlipY;
+        UnityAction _onFlipX, _onFlipY, _onTracking;
         float _nextRefresh;
 
         public bool IsShown => _root != null && _root.activeSelf;
@@ -41,6 +45,13 @@ namespace RealityForge.Debugging
                     _onFlipY = () => _settings.Update(s => s.debugFlipImageY = !s.debugFlipImageY);
                     _flipX.onClick.AddListener(_onFlipX);
                     _flipY.onClick.AddListener(_onFlipY);
+                }
+
+                if (_tracking != null)
+                {
+                    _onTracking = () => _settings.Update(s =>
+                        s.trackingModel = s.trackingModel == TrackingModel.WorldSpace ? TrackingModel.Legacy : TrackingModel.WorldSpace);
+                    _tracking.onClick.AddListener(_onTracking);
                 }
 
                 Show(_settings.Current.debugOverlayEnabled);
@@ -61,6 +72,8 @@ namespace RealityForge.Debugging
                     _flipX.onClick.RemoveListener(_onFlipX);
                     _flipY.onClick.RemoveListener(_onFlipY);
                 }
+
+                if (_tracking != null) _tracking.onClick.RemoveListener(_onTracking);
             }
 
             _settings = null;
@@ -69,8 +82,7 @@ namespace RealityForge.Debugging
         void OnSettingsChanged(AppSettings s)
         {
             Show(s.debugOverlayEnabled);
-            if (_flipXLabel != null) _flipXLabel.text = "Flip X: " + (s.debugFlipImageX ? "on" : "off");
-            if (_flipYLabel != null) _flipYLabel.text = "Flip Y: " + (s.debugFlipImageY ? "on" : "off");
+            OnSettingsChangedLabels(s);
         }
 
         void Show(bool visible)
@@ -88,6 +100,7 @@ namespace RealityForge.Debugging
         {
             if (_flipXLabel != null) _flipXLabel.text = "Flip X: " + (s.debugFlipImageX ? "on" : "off");
             if (_flipYLabel != null) _flipYLabel.text = "Flip Y: " + (s.debugFlipImageY ? "on" : "off");
+            if (_trackingLabel != null) _trackingLabel.text = "Tracking: " + s.trackingModel;
         }
 
         void Update()
