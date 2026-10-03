@@ -22,6 +22,7 @@ namespace RealityForge.PhysicsProxies
         readonly List<ProxyBody> _all = new List<ProxyBody>(32);
         readonly List<RealWorldObjectEntity> _query = new List<RealWorldObjectEntity>(64);
         readonly List<RealWorldObjectEntity> _selected = new List<RealWorldObjectEntity>(32);
+        readonly List<RealWorldObjectEntity> _eligible = new List<RealWorldObjectEntity>(64);
         readonly List<int> _stale = new List<int>(16);
         readonly Dictionary<int, ProxyBody> _surfaceBodies = new Dictionary<int, ProxyBody>(8);
         readonly Stack<ProxyBody> _surfacePool = new Stack<ProxyBody>(8);
@@ -154,6 +155,8 @@ namespace RealityForge.PhysicsProxies
 
         void Update()
         {
+            if (_appSettings != null) _settings.Model = _appSettings.Current.trackingModel;
+
             // Follow the registered world: it may appear later than this component, or be replaced.
             if (!_explicitWorld)
             {
@@ -210,7 +213,24 @@ namespace RealityForge.PhysicsProxies
             _world.GetObjects(_query, ObjectQuery.Active);
             var hasViewer = _camera != null && _camera.HasCamera;
             var viewer = hasViewer ? _camera.CameraTransform.position : Vector3.zero;
-            _selector.Select(_query, viewer, hasViewer, _settings, _selected);
+            if (_settings.Model == TrackingModel.WorldSpace)
+            {
+                // Existence with hysteresis decides who may have a proxy; the selector then culls by distance and count.
+                var now = Time.realtimeSinceStartupAsDouble;
+                _eligible.Clear();
+                for (var i = 0; i < _query.Count; i++)
+                {
+                    var e = _query[i];
+                    var has = _bodies.TryGetValue(e.StableId, out var body);
+                    if (ProxyShape.WantsProxy(e.Existence, has, has ? now - body.AcquiredAt : 0.0, _settings)) _eligible.Add(e);
+                }
+
+                _selector.Select(_eligible, viewer, hasViewer, _settings, _selected, 0f);
+            }
+            else
+            {
+                _selector.Select(_query, viewer, hasViewer, _settings, _selected);
+            }
 
             for (var i = 0; i < _selected.Count; i++)
             {

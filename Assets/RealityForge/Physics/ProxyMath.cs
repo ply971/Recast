@@ -50,6 +50,24 @@ namespace RealityForge.PhysicsProxies
 
         /// <summary>Draw a translucent box for every proxy. Off by default, AI Vision turns it on.</summary>
         public bool ShowDebug;
+
+        /// <summary>Legacy or WorldSpace proxy policy (S3-T09). Set from the app setting each frame.</summary>
+        public RealityForge.Core.TrackingModel Model = RealityForge.Core.TrackingModel.Legacy;
+
+        /// <summary>WorldSpace: a proxy is created once existence reaches this probability.</summary>
+        [Range(0f, 1f)] public float CreateExistence = 0.7f;
+
+        /// <summary>WorldSpace: an existing proxy is removed only when existence falls to this probability.</summary>
+        [Range(0f, 1f)] public float DestroyExistence = 0.3f;
+
+        /// <summary>WorldSpace: a proxy lives at least this long, so a short dip cannot make it flicker.</summary>
+        public float MinLifetimeSeconds = 1f;
+
+        /// <summary>
+        /// WorldSpace: above this position standard deviation in meters the proxy is kept but shown as uncertain (the
+        /// reduced flag), instead of being removed.
+        /// </summary>
+        public float UncertainSigma = 0.08f;
     }
 
     /// <summary>What a game or the debug UI can ask about a proxy.</summary>
@@ -117,7 +135,19 @@ namespace RealityForge.PhysicsProxies
         }
 
         public static bool IsReduced(RealWorldObjectEntity e, ProxySettings s) =>
-            e.Confidence < s.ReducedConfidence || e.DepthQuality == RealityForge.Core.DepthQuality.None;
+            s.Model == RealityForge.Core.TrackingModel.WorldSpace
+                ? e.PositionSigma > s.UncertainSigma
+                : e.Confidence < s.ReducedConfidence || e.DepthQuality == RealityForge.Core.DepthQuality.None;
+
+        /// <summary>
+        /// WorldSpace collider hysteresis (S3-T09): a new proxy needs CreateExistence; an existing one stays until
+        /// existence falls to DestroyExistence, and never before MinLifetimeSeconds.
+        /// </summary>
+        public static bool WantsProxy(float existence, bool hasProxy, double proxyAgeSeconds, ProxySettings s)
+        {
+            if (!hasProxy) return existence >= s.CreateExistence;
+            return existence > s.DestroyExistence || proxyAgeSeconds < s.MinLifetimeSeconds;
+        }
     }
 
     /// <summary>
@@ -192,14 +222,19 @@ namespace RealityForge.PhysicsProxies
 
         readonly List<Scored> _scratch = new List<Scored>(64);
 
-        public void Select(IReadOnlyList<RealWorldObjectEntity> candidates, Vector3 viewer, bool hasViewer, ProxySettings s, List<RealWorldObjectEntity> result)
+        public void Select(IReadOnlyList<RealWorldObjectEntity> candidates, Vector3 viewer, bool hasViewer, ProxySettings s, List<RealWorldObjectEntity> result) =>
+            Select(candidates, viewer, hasViewer, s, result, s.MinConfidence);
+
+        /// <summary>Same, with an explicit confidence floor. WorldSpace gates on existence before and passes zero.</summary>
+        public void Select(IReadOnlyList<RealWorldObjectEntity> candidates, Vector3 viewer, bool hasViewer, ProxySettings s, List<RealWorldObjectEntity> result,
+            float minConfidence)
         {
             result.Clear();
             _scratch.Clear();
             for (var i = 0; i < candidates.Count; i++)
             {
                 var e = candidates[i];
-                if (!e.IsActive || e.Confidence < s.MinConfidence) continue;
+                if (!e.IsActive || e.Confidence < minConfidence) continue;
                 var distance = hasViewer ? Vector3.Distance(viewer, e.Position) : 0f;
                 if (hasViewer && s.MaxDistance > 0f && distance > s.MaxDistance) continue;
                 _scratch.Add(new Scored { Entity = e, Score = Score(e, distance) });

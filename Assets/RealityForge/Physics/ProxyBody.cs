@@ -75,6 +75,9 @@ namespace RealityForge.PhysicsProxies
         internal double MeasuredCaptureTimestamp = -1;
         public bool InUse => StableId >= 0;
 
+        /// <summary>When this body was acquired for its current entity, in realtime seconds.</summary>
+        public double AcquiredAt { get; private set; }
+
         Vector3 _fromPosition;
         Quaternion _fromRotation = Quaternion.identity;
         float _moveStart;
@@ -85,6 +88,7 @@ namespace RealityForge.PhysicsProxies
         public void Acquire(int stableId, Vector3 position, Quaternion rotation)
         {
             StableId = stableId;
+            AcquiredAt = Time.realtimeSinceStartupAsDouble;
             CaptureTimestamp = MeasuredCaptureTimestamp = -1;
             State.Reset();
             _root.transform.SetPositionAndRotation(position, rotation);
