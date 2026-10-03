@@ -37,7 +37,19 @@ namespace RealityForge.AR
 
         void OnFrame(ARCameraFrameEventArgs args)
         {
-            if (!args.displayMatrix.HasValue) return;
+            if (!args.displayMatrix.HasValue)
+            {
+#if UNITY_EDITOR
+                // XR Simulation supplies no display matrix. It renders the camera image at the screen's size and
+                // orientation, so the image maps onto the viewport one to one. Checked in the SimLab room on 2026-10-03:
+                // boxes wrap the objects and fused positions are within 5 cm of the truth for a cup and a bottle.
+                // Phones always supply the matrix.
+                _display = Matrix4x4.identity;
+                _haveDisplay = true;
+#endif
+                return;
+            }
+
             _display = args.displayMatrix.Value;
             _haveDisplay = true;
         }

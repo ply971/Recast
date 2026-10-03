@@ -94,7 +94,11 @@ namespace RealityForge.AR
                 var pw = Mathf.Clamp(Mathf.RoundToInt(region.width * image.width), 1, image.width - px);
                 var ph = Mathf.Clamp(Mathf.RoundToInt(region.height * image.height), 1, image.height);
                 var top = Mathf.RoundToInt(region.y * image.height);
-                var py = Mathf.Clamp(_regionYFromBottom ? image.height - top - ph : top, 0, image.height - ph);
+                var rowsFromBottom = _regionYFromBottom;
+#if UNITY_EDITOR
+                rowsFromBottom = true; // XR Simulation stores rows bottom up, see the conversion below.
+#endif
+                var py = Mathf.Clamp(rowsFromBottom ? image.height - top - ph : top, 0, image.height - ph);
 
                 // XRCpuImage cannot enlarge: a crop smaller than the model input keeps its own size inside the letterbox.
                 // This happens when ARCore falls back to a small image, for example after a session restart.
@@ -117,6 +121,13 @@ namespace RealityForge.AR
                     // the app's camera view on 2026-10-01).
                     transformation = rotated ? XRCpuImage.Transformation.MirrorX : XRCpuImage.Transformation.MirrorY,
                 };
+#if UNITY_EDITOR
+                // XR Simulation's CPU image is already an upright Unity texture: rows bottom up, not mirrored. Saved
+                // detector inputs showed it mirrored with MirrorY and upside down with MirrorX | MirrorY (2026-10-03).
+                // ARCore does not run in the editor, so phones are unaffected.
+                rotated = false;
+                conversion.transformation = XRCpuImage.Transformation.None;
+#endif
 
                 var raw = _content.GetRawTextureData<byte>();
                 image.Convert(conversion, raw);
