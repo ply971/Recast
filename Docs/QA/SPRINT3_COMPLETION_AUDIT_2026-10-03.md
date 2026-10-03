@@ -47,7 +47,7 @@ Diagnosis is in the task file. New tests were authored before the corresponding 
 | PlayMode in the open editor (license now active), before the jump-floor fix | 58/59 passed. Failed: `WorldRuntimePlayModeTests.MovingTheRealObjectMovesTheProxyAndTheNextBallLandsThere`, "The proxy followed. Expected 0.5 +/- 0.06, was 0.126". Fixed as described above. |
 | `./Tools/run-unity.ps1 -Tests EditMode -WithGraphics` after the fix | Exit 0. total=471 passed=471 failed=0. |
 | `./Tools/run-unity.ps1 -Tests PlayMode` after the fix | Exit 0. total=59 passed=59 failed=0. |
-| Android development APK | See the commit that records the build result. |
+| `./Tools/run-unity.ps1 -Method RealityForge.Editor.BuildScript.BuildDevelopmentApkBatch -BuildTarget Android` | Exit 0, "Build Finished, Result: Success". `Builds/Android/RealityForge-dev-5a7986a+dirty.apk`, 118,512,533 bytes. `+dirty` is only Unity's own uncommitted ProjectSettings edits. Not installed or run on a phone. |
 | iOS | **Not built.** |
 
 External compile/check harnesses are local audit artifacts in `D:/Unity/work/sprint3-audit-20261003`; they add no project dependency.
