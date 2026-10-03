@@ -237,6 +237,10 @@ namespace RealityForge.Tests.SimLab
                         .Append(" hits ").Append(t.Hits).Append(" missed ").Append(t.MissedUpdates)
                         .Append(" box ").Append(t.Box.center.ToString("F2")).Append(" measured ").Append(t.MeasuredBox.center.ToString("F2"));
             if (Emulator != null)
+                foreach (var d in Emulator.LastDelivered)
+                    sb.Append("\n  detection ").Append(d.Label).Append(' ').Append(d.Confidence.ToString("0.00", CultureInfo.InvariantCulture))
+                        .Append(" box ").Append(d.Box.center.ToString("F2")).Append(' ').Append(d.Box.size.ToString("F2"));
+            if (Emulator != null)
                 sb.Append("\n  emulation submitted ").Append(Emulator.Submitted).Append(" dropped ").Append(Emulator.DroppedDetections).Append(" stalls ").Append(Emulator.Stalls);
             Debug.Log(sb.ToString());
         }
