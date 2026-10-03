@@ -23,7 +23,7 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 |------|------|----------------|--------|------------|----------|
 | Model benchmark | S2-T01, S2-T02 | Nano and Tiny measured on the phone, decision recorded. Follow [MODEL_BENCHMARK.md](../MODEL_BENCHMARK.md) | PENDING | | |
 | D21 Inference soak | S2-T01 | 5 minutes of inference with no crash and no memory growth. A missing model shows the failure screen | PENDING | | |
-| D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | FAILED owner report; controlled repeat pending | fab1a0b+dirty (latest installed during report) | Owner: objects disappear or IDs keep changing. [Captured run and limitations](SGOF_DEVICE_FIX_2026-09-30.md). No quantified ID-switch score. |
+| D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | FAILED owner report; controlled repeat pending | 20d8f53+dirty | Owner retest: IDs change during movement or occlusion. [Captured run and limitations](SGOF_DEVICE_FIX_2026-09-30.md). No quantified ID-switch score. |
 | D03 3D proxy | S2-T04 | The 3D cube stays attached as the camera moves. Jitter at rest is recorded. Weak or missing depth is labelled | PENDING | | |
 | D22 AI Vision alignment | S2-T05 | Outlines sit on the objects in both landscape directions | PENDING | | |
 | D23 Perception clock continuity | S2-T06 | Nonnegative latency after menu delays, mode re-entry and app resume | PENDING | | See TASKS/S2-T06.md diagnosis; pre-fix phone log contains negative latency |

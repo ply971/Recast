@@ -157,12 +157,13 @@ namespace RealityForge.PhysicsProxies
 
             var delta = targetPosition - Position;
             var hold = !moving && delta.magnitude < s.PositionHysteresis;
-            if (hold) return sizeChanged;
+            var holdRotation = Quaternion.Angle(Rotation, targetRotation) < RotationEpsilonDegrees;
+            if (hold && holdRotation) return sizeChanged;
 
             var alpha = 1f - Mathf.Exp(-Mathf.Max(0f, dt) / Mathf.Max(0.001f, s.SmoothingSeconds));
-            var newPosition = Vector3.Lerp(Position, targetPosition, alpha);
-            var newRotation = Quaternion.Slerp(Rotation, targetRotation, alpha);
-            var moved = (newPosition - Position).sqrMagnitude > 1e-10f || Quaternion.Angle(Rotation, newRotation) > RotationEpsilonDegrees;
+            var newPosition = hold ? Position : Vector3.Lerp(Position, targetPosition, alpha);
+            var newRotation = holdRotation ? Rotation : Quaternion.Slerp(Rotation, targetRotation, alpha);
+            var moved = (newPosition - Position).sqrMagnitude > 1e-10f || !holdRotation;
             Position = newPosition;
             Rotation = newRotation;
             return moved || sizeChanged;

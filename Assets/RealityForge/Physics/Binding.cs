@@ -175,6 +175,7 @@ namespace RealityForge.PhysicsProxies
             };
             _bindings.Add(binding);
             _byTarget[key] = binding;
+            if (entity.State == ObjectState.Lost) ApplyLossPolicy(binding);
             return binding;
         }
 
@@ -243,15 +244,20 @@ namespace RealityForge.PhysicsProxies
             {
                 var b = _scratch[i];
                 MarkUnreliable(b);
-                switch (b.Options.OnLoss)
-                {
-                    case LossPolicy.Hide:
-                        SetHidden(b, true);
-                        break;
-                    case LossPolicy.Detach:
-                        End(b, BindingEndReason.Detached);
-                        break;
-                }
+                ApplyLossPolicy(b);
+            }
+        }
+
+        void ApplyLossPolicy(Binding binding)
+        {
+            switch (binding.Options.OnLoss)
+            {
+                case LossPolicy.Hide:
+                    SetHidden(binding, true);
+                    break;
+                case LossPolicy.Detach:
+                    End(binding, BindingEndReason.Detached);
+                    break;
             }
         }
 

@@ -41,6 +41,8 @@ namespace RealityForge.Navigation
 
         void OnEnable() => Services.Current.TryGet(out _settings);
 
+        void OnDisable() => HideAll();
+
         void LateUpdate()
         {
             var visible = _field != null && _field.IsReady && (_alwaysVisible || (_settings != null && _settings.Current.aiVisionMode != AiVisionMode.Off));

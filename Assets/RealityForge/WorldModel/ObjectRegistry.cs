@@ -80,6 +80,9 @@ namespace RealityForge.WorldModel
         public SceneGraph Relations => _relations;
         public WorldSettings Settings => _s;
 
+        /// <summary>Track-ID changes recovered onto an existing stable entity. Not a ground-truth ID-switch count.</summary>
+        public long Reassociations { get; private set; }
+
         /// <summary>Total of active entities that are not merely candidates or lost.</summary>
         public int ActiveCount
         {
@@ -105,6 +108,9 @@ namespace RealityForge.WorldModel
         /// <summary>Applies one 3D observation of a tracked object. Creates the entity on first sight.</summary>
         public RealWorldObjectEntity Apply(in ObjectObservation3D obs, double now)
         {
+            // Duplicate frames must not provide confirmation or rewind an entity's observation clock.
+            if (_byTrack.TryGetValue(obs.TrackId, out var latest) && now <= latest.LastSeen) return latest;
+
             if (_byTrack.TryGetValue(obs.TrackId, out var previous) && previous.ClassId != obs.ClassId)
             {
                 // The tracker reused an ID for another object, for example after a reset. The old entity is gone.
@@ -122,6 +128,7 @@ namespace RealityForge.WorldModel
                 }
 
                 _byTrack[obs.TrackId] = e;
+                if (e.TrackId != obs.TrackId) Reassociations++;
                 e.TrackId = obs.TrackId;
                 Revive(e, obs, now);
                 return e;
@@ -242,6 +249,7 @@ namespace RealityForge.WorldModel
             _surfaces.Clear();
             _relations.Clear();
             _nextStable = 1;
+            Reassociations = 0;
         }
 
         // ---- Surfaces ----
@@ -360,6 +368,8 @@ namespace RealityForge.WorldModel
             e.SurfaceId = -1;
             e.DepthQuality = obs.DepthQuality;
             e.FirstSeen = e.LastSeen = e.LastUpdate = now;
+            e.CaptureTimestamp = -1;
+            e.StaticPoseResidual = 0f;
             e.LostAt = 0;
             e.Observations = 1;
             e.ClampedJumps = 0;
@@ -453,11 +463,13 @@ namespace RealityForge.WorldModel
             var old = e.Position;
             var target = obs.Position;
             var delta = target - e.Position;
+            e.StaticPoseResidual = e.State == ObjectState.TrackedStatic && !blending ? delta.magnitude : 0f;
+            var maxJump = Mathf.Max(0.001f, _s.MaxJumpPerUpdate);
+            var maxStep = Mathf.Min(maxJump, Mathf.Max(Mathf.Min(_s.MinJumpPerUpdate, maxJump), _s.MaxSpeed * dt));
 
             // Keep implausible jumps from teleporting the entity. A reacquire is blended instead, below.
             if (e.BlendRemaining <= 0f)
             {
-                var maxStep = Mathf.Max(0.05f, _s.MaxSpeed * dt);
                 if (delta.magnitude > maxStep)
                 {
                     target = e.Position + delta.normalized * maxStep;
@@ -474,7 +486,7 @@ namespace RealityForge.WorldModel
                 e.BlendRemaining = Mathf.Max(0f, e.BlendRemaining - dt);
                 var t = 1f - e.BlendRemaining / Mathf.Max(0.001f, _s.ReacquireBlendSeconds);
                 var eased = t * t * (3f - 2f * t);
-                e.Position = Vector3.Lerp(e.BlendFrom, obs.Position, eased);
+                e.Position = Vector3.MoveTowards(old, Vector3.Lerp(e.BlendFrom, obs.Position, eased), maxStep);
             }
             else if (!hold)
             {

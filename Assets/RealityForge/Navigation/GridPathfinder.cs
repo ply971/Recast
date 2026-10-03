@@ -57,8 +57,11 @@ namespace RealityForge.Navigation
             path.Clear();
             Expanded = 0;
             if (!_grid.TryCell(start, out var sx, out var sy) || !_grid.TryCell(goal, out var gx, out var gy)) return PathResult.OutsideField;
+            var goalBlocked = _grid.IsBlocked(gx, gy);
             if (!Snap(ref sx, ref sy)) return PathResult.StartBlocked;
             if (!Snap(ref gx, ref gy)) return PathResult.GoalBlocked;
+            // A snapped goal must remain outside the obstacle, including the same-cell fast path.
+            if (goalBlocked) goal = _grid.CellCenter(gx, gy);
 
             var startIndex = _grid.Index(sx, sy);
             var goalIndex = _grid.Index(gx, gy);

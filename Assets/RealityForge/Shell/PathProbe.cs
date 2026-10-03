@@ -44,6 +44,13 @@ namespace RealityForge.Shell
 
         void Update()
         {
+            if (!Services.Current.TryGet(out SettingsService settings) || settings.Current.aiVisionMode == AiVisionMode.Off)
+            {
+                _line.enabled = false;
+                _hasEnds = false;
+                return;
+            }
+
             Services.Current.TryGet(out _field);
             if (_field == null || _markers == null || !_markers.TryGetMarker(0, out var start) || !_markers.TryGetMarker(1, out var goal))
             {
@@ -89,6 +96,12 @@ namespace RealityForge.Shell
         {
             _line.startColor = c;
             _line.endColor = c;
+        }
+
+        void OnDisable()
+        {
+            if (_line != null) _line.enabled = false;
+            _hasEnds = false;
         }
     }
 }

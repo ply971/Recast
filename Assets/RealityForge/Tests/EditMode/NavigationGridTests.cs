@@ -49,6 +49,22 @@ namespace RealityForge.Tests.EditMode
         // ---- Grid ----
 
         [Test]
+        public void ASnappedGoalInTheStartCellNeverEndsInsideAnObstacle()
+        {
+            var blocked = _grid.CellCenter(24, 16);
+            _grid.Add(new Footprint(blocked, Vector2.one * (Cell * 0.4f), 0f));
+            var start = _grid.CellCenter(24, 15);
+            Assert.AreEqual(PathResult.Found, _finder.Find(start, blocked, _path));
+            foreach (var point in _path)
+            {
+                Assert.IsTrue(_grid.TryCell(point, out var x, out var y));
+                Assert.IsFalse(_grid.IsBlocked(x, y));
+            }
+
+            AssertPathAvoidsObstacles();
+        }
+
+        [Test]
         public void TheGridCoversTheDeskAndIsCentredOnIt()
         {
             Assert.AreEqual(48, _grid.Width);

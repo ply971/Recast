@@ -87,6 +87,20 @@ namespace RealityForge.Tests.EditMode
         // ---- Drag ----
 
         [Test]
+        public void ASecondFingerOwnedByUiEndsTheDragWithoutPinchingOrRotating()
+        {
+            Touch(new Vector2(100, 100));
+            Touch(new Vector2(140, 100));
+            _out.Clear();
+            _p[1] = new PointerSample { Id = 1, Position = new Vector2(200, 100), StartedOverUi = true };
+            _touch.Feed(_p, 2, _t + Frame, InputSource.Touch, _out);
+            _p[1].Position = new Vector2(300, 300);
+            _touch.Feed(_p, 2, _t + 2 * Frame, InputSource.Touch, _out);
+            _touch.Feed(_p, 0, _t + 3 * Frame, InputSource.Touch, _out);
+            CollectionAssert.AreEqual(new[] { GestureKind.DragEnd }, Kinds());
+        }
+
+        [Test]
         public void MovingPastTheThresholdStartsADragAndLiftingEndsIt()
         {
             Touch(new Vector2(100, 100));

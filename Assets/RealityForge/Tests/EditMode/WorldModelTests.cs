@@ -131,6 +131,33 @@ namespace RealityForge.Tests.EditMode
         // ---- Stable IDs ----
 
         [Test]
+        public void RepeatedOrOlderObservationsCannotPromoteACandidate()
+        {
+            var e = _world.Apply(Obs(1, Cup, "cup", Vector3.zero), 1);
+            _world.Apply(Obs(1, Cup, "cup", Vector3.one), 1);
+            _world.Apply(Obs(1, Cup, "cup", Vector3.one), 0.5);
+            Assert.AreEqual(ObjectState.Candidate, e.State);
+            Assert.AreEqual(1, e.Observations);
+            Assert.AreEqual(Vector3.zero, e.Position);
+            Assert.AreEqual(1, e.LastSeen);
+            Assert.AreEqual(0, _log.Added);
+        }
+
+        [Test]
+        public void StaleObservationsCannotRewindAnActiveEntityOrEmitUpdates()
+        {
+            var e = Confirm(1, Cup, "cup", Vector3.zero, 1);
+            var observed = e.Observations;
+            var updates = _log.Updated;
+            _world.Apply(Obs(1, Cup, "cup", Vector3.one), 1.05);
+            _world.Apply(Obs(1, Cup, "cup", Vector3.one), 0.5);
+            Assert.AreEqual(observed, e.Observations);
+            Assert.AreEqual(updates, _log.Updated);
+            Assert.AreEqual(1.05, e.LastSeen);
+            Assert.AreEqual(Vector3.zero, e.Position);
+        }
+
+        [Test]
         public void TheStableIdSurvivesManyDetectorCycles()
         {
             var e = _world.Apply(Obs(7, Cup, "cup", Vector3.zero), 0);
@@ -167,6 +194,40 @@ namespace RealityForge.Tests.EditMode
         }
 
         // ---- Movement state machine ----
+
+        [Test]
+        public void ALongObservationGapStillHonorsTheAbsoluteJumpLimit()
+        {
+            var e = Confirm(1, Cup, "cup", Vector3.zero, 0);
+            _world.Apply(Obs(1, Cup, "cup", Vector3.one * 10f), 3);
+            Assert.That(e.Position.magnitude, Is.LessThanOrEqualTo(_world.Settings.MaxJumpPerUpdate + 0.0001f));
+            Assert.AreEqual(1, e.ClampedJumps);
+        }
+
+        [Test]
+        public void AHighObservationRateDoesNotLeaveAMovingObjectBehind()
+        {
+            // 240 observations per second: the speed clamp alone would allow under 2 cm per update, which smoothing
+            // then shrinks further, so the entity would trail a hand-moved object forever.
+            var e = Confirm(1, Book, "book", Vector3.zero, 0);
+            var t = 0.05;
+            const double step = 1.0 / 240.0;
+            for (var i = 1; i <= 240; i++) _world.Apply(Obs(1, Book, "book", Vector3.right * (0.5f * i / 240f)), t += step);
+            for (var i = 0; i < 240; i++) _world.Apply(Obs(1, Book, "book", Vector3.right * 0.5f), t += step);
+
+            Assert.AreEqual(0.5f, e.Position.x, 0.03f);
+        }
+
+        [Test]
+        public void ASparseReacquisitionCannotSkipTheJumpLimit()
+        {
+            var e = Confirm(1, Cup, "cup", Vector3.zero, 0);
+            _world.MarkOccluded(1, 1);
+            _world.Apply(Obs(1, Cup, "cup", Vector3.right * 10f), 2);
+            var previous = e.Position;
+            _world.Apply(Obs(1, Cup, "cup", Vector3.right * 10f), 3);
+            Assert.That(Vector3.Distance(previous, e.Position), Is.LessThanOrEqualTo(_world.Settings.MaxJumpPerUpdate + 0.0001f));
+        }
 
         [Test]
         public void ARealMovementStartsOnceAndEndsWhenTheObjectSettles()

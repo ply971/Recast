@@ -70,6 +70,9 @@ namespace RealityForge.PhysicsProxies
         public int SeenTick { get; set; }
         public bool Reduced { get; set; }
         public float Confidence { get; set; }
+        internal double CaptureTimestamp = -1;
+        internal double FusionTimestamp;
+        internal double MeasuredCaptureTimestamp = -1;
         public bool InUse => StableId >= 0;
 
         Vector3 _fromPosition;
@@ -82,6 +85,7 @@ namespace RealityForge.PhysicsProxies
         public void Acquire(int stableId, Vector3 position, Quaternion rotation)
         {
             StableId = stableId;
+            CaptureTimestamp = MeasuredCaptureTimestamp = -1;
             State.Reset();
             _root.transform.SetPositionAndRotation(position, rotation);
             _body.position = position;

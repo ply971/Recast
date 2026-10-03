@@ -134,6 +134,21 @@ namespace RealityForge.Tests.EditMode
 
         // ---- Binding lifecycle ----
 
+        [TestCase(LossPolicy.Freeze, true, true)]
+        [TestCase(LossPolicy.Hide, true, false)]
+        [TestCase(LossPolicy.Detach, false, true)]
+        public void BindingAnAlreadyLostEntityAppliesThePolicyImmediately(LossPolicy policy, bool active, bool visible)
+        {
+            var book = Place(1, Vector3.zero);
+            _world.MarkLost(1, _now + 0.1);
+            var target = Content(Vector3.up);
+            var binding = _service.BindVirtualToReal(book.StableId, target, new BindingOptions { OnLoss = policy });
+            Assert.AreEqual(active, binding.IsActive);
+            Assert.AreEqual(visible, target.gameObject.activeSelf);
+            Assert.IsFalse(binding.IsReliable);
+            Assert.AreEqual(active ? 1 : 0, _service.Count);
+        }
+
         [Test]
         public void BoundContentFollowsTheObjectAndKeepsItsOffset()
         {

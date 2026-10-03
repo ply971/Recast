@@ -165,6 +165,22 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void MedianHandlesEmptyOddEvenAndOverwrittenWindowsWithoutChangingLast()
+        {
+            var counters = new PerformanceCounters();
+            var handle = counters.Register("movement");
+            Assert.AreEqual(0f, counters.Median(handle));
+            counters.Record(handle, 10f);
+            counters.Record(handle, 90f);
+            Assert.AreEqual(50f, counters.Median(handle));
+            counters.Record(handle, 20f);
+            Assert.AreEqual(20f, counters.Median(handle));
+            Assert.AreEqual(20f, counters.Last(handle));
+            for (var i = 0; i < PerformanceCounters.Window; i++) counters.Record(handle, 30f);
+            Assert.AreEqual(30f, counters.Median(handle));
+        }
+
+        [Test]
         public void WindowRollsOverAndForgetsOldSamples()
         {
             var c = new PerformanceCounters();

@@ -62,6 +62,11 @@ namespace RealityForge.WorldModel
         public double FirstSeen;
         public double LastSeen;
         public double LastUpdate;
+        /// <summary>Capture time of the latest detection feeding this entity; negative when unavailable.</summary>
+        public double CaptureTimestamp = -1;
+
+        /// <summary>Distance from the held static pose to the latest measurement, in meters.</summary>
+        public float StaticPoseResidual;
         public double LostAt;
         public int Observations;
         public int ClampedJumps;
@@ -201,6 +206,15 @@ namespace RealityForge.WorldModel
 
         /// <summary>Anything faster than this in one step is clamped. A phone tracking a hand-held object stays well below it.</summary>
         public float MaxSpeed = 4f;
+
+        /// <summary>
+        /// Smallest step the speed clamp allows. Smoothing trails the measurement, so at a high observation rate a
+        /// pure speed clamp would leave an entity permanently behind a real movement.
+        /// </summary>
+        public float MinJumpPerUpdate = 0.05f;
+
+        /// <summary>Absolute bound per observation, even after a long gap between observations.</summary>
+        public float MaxJumpPerUpdate = 0.25f;
 
         public float ReacquireBlendSeconds = 0.25f;
 

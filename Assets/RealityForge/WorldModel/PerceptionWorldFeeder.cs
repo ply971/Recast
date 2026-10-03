@@ -59,7 +59,8 @@ namespace RealityForge.WorldModel
                 if (_lastFed.TryGetValue(track.TrackId, out var last) && observation.Timestamp <= last) continue;
 
                 _lastFed[track.TrackId] = observation.Timestamp;
-                _world.Apply(observation, observation.Timestamp);
+                var entity = _world.Apply(observation, observation.Timestamp);
+                entity.CaptureTimestamp = track.LastSeen;
                 Applied++;
             }
         }

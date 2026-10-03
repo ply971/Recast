@@ -35,6 +35,13 @@ namespace RealityForge.PhysicsProxies
         float _nextTick;
         float _lastTick;
         int _created;
+        PerformanceCounters _counters;
+        int _movementLatency;
+        int _staticResidual;
+        double _nextMetricsLog;
+        double _lastCapture;
+        double _lastFusion;
+        double _lastProxy;
 
         public ProxySettings Settings => _settings;
         public int ActiveCount => _bodies.Count;
@@ -51,6 +58,15 @@ namespace RealityForge.PhysicsProxies
             PhysicsLayers.ApplyCollisionRules();
             Services.Current.TryGet(out _camera);
             Services.Current.TryGet(out _appSettings);
+            Services.Current.TryGet(out _counters);
+            if (_counters != null)
+            {
+                _movementLatency = _counters.Register("capture_to_proxy_ms");
+                _staticResidual = _counters.Register("static_pose_residual_mm");
+            }
+            _nextMetricsLog = Time.realtimeSinceStartupAsDouble + 10;
+            Services.Current.Unregister<IProxyProvider>();
+            Services.Current.Register<IProxyProvider>(this);
             BuildPool();
             if (_world == null && Services.Current.TryGet(out IRealityWorld world)) Follow(world);
             _lastTick = Time.time;
@@ -59,6 +75,8 @@ namespace RealityForge.PhysicsProxies
 
         void OnDisable()
         {
+            if (Services.Current.TryGet<IProxyProvider>(out var current) && ReferenceEquals(current, this))
+                Services.Current.Unregister<IProxyProvider>();
             Unbind();
             for (var i = 0; i < _all.Count; i++) _all[i].Release();
             for (var i = 0; i < _surfaceAll.Count; i++) _surfaceAll[i].Release();
@@ -149,6 +167,19 @@ namespace RealityForge.PhysicsProxies
             var dt = Mathf.Max(0.001f, Time.time - _lastTick);
             _lastTick = Time.time;
             Tick(dt);
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (now >= _nextMetricsLog && _counters != null)
+            {
+                _nextMetricsLog = now + 10;
+                // The bounded export records evidence at low frequency. Residual is a jitter proxy, not ground truth.
+                Log.Info(LogCategory.Physics, "movement samples=" + _counters.SampleCount(_movementLatency)
+                    + " capture_to_proxy_ms=" + _counters.Average(_movementLatency).ToString("0.0")
+                    + " capture_to_proxy_median_ms=" + _counters.Median(_movementLatency).ToString("0.0")
+                    + " static_pose_residual_mm=" + _counters.Average(_staticResidual).ToString("0.00")
+                    + " capture_s=" + _lastCapture.ToString("0.000") + " fusion_s=" + _lastFusion.ToString("0.000")
+                    + " proxy_s=" + _lastProxy.ToString("0.000")
+                    + " reassociations=" + (_world is ObjectRegistry registry ? registry.Reassociations : 0));
+            }
         }
 
         void FixedUpdate()
@@ -156,7 +187,16 @@ namespace RealityForge.PhysicsProxies
             for (var i = 0; i < _all.Count; i++)
             {
                 var body = _all[i];
-                if (body.InUse && body.Dirty) body.Push(Time.fixedTime, Time.fixedDeltaTime);
+                if (!body.InUse || !body.Dirty) continue;
+                body.Push(Time.fixedTime, Time.fixedDeltaTime);
+                var now = Time.realtimeSinceStartupAsDouble;
+                if (_counters == null || body.CaptureTimestamp < 0 || body.CaptureTimestamp > now
+                    || body.MeasuredCaptureTimestamp == body.CaptureTimestamp) continue;
+                body.MeasuredCaptureTimestamp = body.CaptureTimestamp;
+                _lastCapture = body.CaptureTimestamp;
+                _lastFusion = body.FusionTimestamp;
+                _lastProxy = now;
+                _counters.Record(_movementLatency, (float)((now - body.CaptureTimestamp) * 1000));
             }
         }
 
@@ -264,8 +304,15 @@ namespace RealityForge.PhysicsProxies
             if (typeChanged || sizeChanged) body.Configure(type, body.State.Size);
             body.Reduced = ProxyShape.IsReduced(e, _settings);
             body.Confidence = e.Confidence;
+            if (_counters != null && e.State == ObjectState.TrackedStatic)
+                _counters.Record(_staticResidual, e.StaticPoseResidual * 1000f);
             body.SetDebug(DebugVisible, body.Reduced);
-            if (changed) body.BeginMove(Time.fixedTime, 1f / Mathf.Max(1f, _settings.UpdateHz));
+            if (changed)
+            {
+                body.CaptureTimestamp = e.CaptureTimestamp;
+                body.FusionTimestamp = e.LastSeen;
+                body.BeginMove(Time.fixedTime, 1f / Mathf.Max(1f, _settings.UpdateHz));
+            }
         }
 
         ProxyBody Acquire(RealWorldObjectEntity e)

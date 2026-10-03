@@ -31,6 +31,26 @@ namespace RealityForge.Tests.EditMode
         // ---- Size and type ----
 
         [Test]
+        public void TurningInPlaceUpdatesRotationWithoutMovingThePosition()
+        {
+            var state = new ProxyState();
+            state.Step(0.1f, Vector3.zero, Quaternion.identity, Vector3.one, false, _s, out _);
+            var target = Quaternion.Euler(0f, 90f, 0f);
+            Assert.IsTrue(state.Step(0.1f, Vector3.zero, target, Vector3.one, false, _s, out _));
+            Assert.That(Quaternion.Angle(state.Rotation, target), Is.LessThan(30f));
+            Assert.AreEqual(Vector3.zero, state.Position);
+        }
+
+        [Test]
+        public void SmallRotationNoiseDoesNotMoveAStaticProxy()
+        {
+            var state = new ProxyState();
+            state.Step(0.1f, Vector3.zero, Quaternion.identity, Vector3.one, false, _s, out _);
+            Assert.IsFalse(state.Step(0.1f, Vector3.zero, Quaternion.Euler(0f, 0.1f, 0f), Vector3.one, false, _s, out _));
+            Assert.AreEqual(Quaternion.identity, state.Rotation);
+        }
+
+        [Test]
         public void SizeAddsTheMarginToEachSide()
         {
             var size = ProxyShape.Size(new Vector3(0.2f, 0.1f, 0.15f), _s);

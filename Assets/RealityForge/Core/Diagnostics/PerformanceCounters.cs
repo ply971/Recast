@@ -17,6 +17,7 @@ namespace RealityForge.Core
         readonly List<int> _counts = new List<int>();
         readonly List<int> _next = new List<int>();
         readonly List<double> _sums = new List<double>();
+        readonly float[] _medianScratch = new float[Window];
 
         public int FrameMs { get; }
 
@@ -72,6 +73,17 @@ namespace RealityForge.Core
             if (_counts[handle] == 0) return 0f;
             var index = (_next[handle] - 1 + Window) % Window;
             return _samples[handle][index];
+        }
+
+        /// <summary>Median of the bounded sample window. Call on the owning thread at diagnostic frequency.</summary>
+        public float Median(int handle)
+        {
+            var count = _counts[handle];
+            if (count == 0) return 0f;
+            Array.Copy(_samples[handle], _medianScratch, count);
+            Array.Sort(_medianScratch, 0, count);
+            var middle = count / 2;
+            return count % 2 == 0 ? (_medianScratch[middle - 1] + _medianScratch[middle]) * 0.5f : _medianScratch[middle];
         }
 
         /// <summary>Largest sample in the window. Walks the window, so call from UI at a low rate.</summary>

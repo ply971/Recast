@@ -42,7 +42,8 @@ if ($Tests) {
   $argsList += "-quit"
 }
 
-$p = Start-Process -FilePath $UnityPath -ArgumentList $argsList -PassThru
+$runStarted = [DateTime]::UtcNow
+$p = Start-Process -FilePath $UnityPath -ArgumentList $argsList -PassThru -WindowStyle Hidden
 if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
   Stop-Process -Id $p.Id -Force
   Write-Output "TIMEOUT after $TimeoutSeconds s. Log: $log"
@@ -54,7 +55,7 @@ $errors = Select-String -Path $log -Pattern "error CS\d+|Scripts have compiler e
 Write-Output "compile/error lines: $(@($errors).Count)"
 $errors | Select-Object -First 15 | ForEach-Object { "  " + $_.Line.Trim() }
 
-if ($Tests -and (Test-Path $results)) {
+if ($Tests -and (Test-Path $results) -and (Get-Item -LiteralPath $results).LastWriteTimeUtc -ge $runStarted) {
   [xml]$x = Get-Content $results
   $r = $x.'test-run'
   Write-Output "tests: total=$($r.total) passed=$($r.passed) failed=$($r.failed) skipped=$($r.skipped)"
@@ -63,5 +64,8 @@ if ($Tests -and (Test-Path $results)) {
     if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) }
     Write-Output "FAILED $($t.fullname)`n    $msg"
   }
+} elseif ($Tests) {
+  Write-Output "No fresh test results were produced by this run. Historical XML results are not reported."
+  if ($p.ExitCode -eq 0) { exit 4 }
 }
 exit $p.ExitCode

@@ -128,6 +128,22 @@ namespace RealityForge.Tests.EditMode
         // ---- The real tracker feeding the real world ----
 
         [Test]
+        public void FeederRetainsCaptureTimeSeparatelyFromFusionTime()
+        {
+            var tracker = new FakeTracker();
+            tracker.Live.Add(new TrackedObject2D { TrackId = 1, State = TrackState.Tracked, LastSeen = 0.8 });
+            var store = new ObservationStore();
+            store.Set(new ObjectObservation3D { TrackId = 1, Timestamp = 1.0, Orientation = Quaternion.identity });
+            var world = new ObjectRegistry();
+            var feeder = new PerceptionWorldFeeder(world);
+            feeder.Attach(tracker, store);
+            feeder.Feed();
+            Assert.AreEqual(0.8, world.Objects[0].CaptureTimestamp);
+            Assert.AreEqual(1.0, world.Objects[0].LastSeen);
+            feeder.Detach();
+        }
+
+        [Test]
         public void AStationaryObjectBecomesOneEntityWithAStableId()
         {
             var rig = new Rig();

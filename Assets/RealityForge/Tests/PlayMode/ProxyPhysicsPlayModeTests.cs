@@ -46,6 +46,46 @@ namespace RealityForge.Tests.PlayMode
             return _manager;
         }
 
+        [Test]
+        public void ProxyInformationIsRegisteredForInterfaceConsumersAndRemovedOnDisable()
+        {
+            StartManager();
+            Assert.IsTrue(RealityForge.Core.Services.Current.TryGet<IProxyProvider>(out var provider));
+            Assert.AreSame(_manager, provider);
+            _host.SetActive(false);
+            Assert.IsFalse(RealityForge.Core.Services.Current.TryGet<IProxyProvider>(out _));
+        }
+
+        [UnityTest]
+        public IEnumerator PhysicalProxyUpdatesRecordCaptureLatencyOncePerDetection()
+        {
+            var services = RealityForge.Core.Services.Current;
+            services.TryGet<RealityForge.Core.PerformanceCounters>(out var previous);
+            services.Unregister<RealityForge.Core.PerformanceCounters>();
+            var counters = new RealityForge.Core.PerformanceCounters();
+            services.Register(counters);
+            try
+            {
+                PlaceBook();
+                yield return new WaitForSecondsRealtime(0.25f);
+                _world.Registry.Objects[0].CaptureTimestamp = Time.realtimeSinceStartupAsDouble - 0.2;
+                StartManager().Tick(0.1f);
+                var handle = counters.Register("capture_to_proxy_ms");
+                Assert.AreEqual(0, counters.SampleCount(handle), "Preparing a target is not a physics update.");
+                yield return new WaitForFixedUpdate();
+                yield return null;
+                Assert.AreEqual(1, counters.SampleCount(handle));
+                Assert.That(counters.Last(handle), Is.GreaterThanOrEqualTo(190f));
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(1, counters.SampleCount(handle));
+            }
+            finally
+            {
+                services.Unregister<RealityForge.Core.PerformanceCounters>();
+                if (previous != null) services.Register(previous);
+            }
+        }
+
         GameObject DropBall(Vector3 position)
         {
             var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);

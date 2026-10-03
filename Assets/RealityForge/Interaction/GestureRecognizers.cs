@@ -133,8 +133,10 @@ namespace RealityForge.Interaction
             var a = pointers[0];
             var b = pointers[1];
             if (_mode == Mode.Ignored) return;
-            if (_mode == Mode.None && (a.StartedOverUi || b.StartedOverUi))
+            if (a.StartedOverUi || b.StartedOverUi)
             {
+                if (_dragging) Emit(output, GestureKind.DragEnd, source, _last, Vector2.zero, time);
+                _dragging = false;
                 _mode = Mode.Ignored;
                 return;
             }
