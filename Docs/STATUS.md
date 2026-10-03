@@ -1,5 +1,23 @@
 # Project status
 
+## 2026-10-04: S3-T10 world-space association
+
+- **Where.** S3-T09 was merged to `main` locally (Legacy still the default). S3-T10 is on `sprint-3/S3-T10-world-space-association`, not merged.
+- **What it does.** In WorldSpace, detections are placed on the desk and matched to tracks by place: a gate, 3D-supported matches, existence-only support from merged or faint boxes, re-anchoring, and duplicate suppression and merging.
+- **SimLab, A73 emulation:**
+  - The cup slid in front of the bottle keeps its own track. The bottle has no ID switches (was 8).
+  - D04 passes every check.
+  - S3 and S4 stay at 100% availability with no flicker.
+  - Removal in 1.77 s.
+  - Ghost proxies 0.
+- **Known issues:** one short S2 cup blip (detector recall), and the laptop in S3. See [S3-T10-RESULTS.md](QA/SIMLAB/S3-T10-RESULTS.md).
+- **Device:** not verified on device. The phone A/B check now includes "cup in front of a bottle".
+- **Next:**
+  - S3-T11: multi-view 3D estimator and placement (the laptop is still 25 cm off).
+  - Containment suppression (laptop/keyboard).
+  - ARCore Depth on the A73.
+  - Switching the default to WorldSpace after the phone A/B.
+
 ## 2026-10-03: Sprint 3 merged, virtual test room, S3-T09 tracking
 
 - **Merged.** S3-T07 (Sprint 3 audit) and S3-T08 (SimLab) were merged to `main` locally, at the owner's request, before device evidence; nothing is pushed. The merge also brought in S2-T06 and OpenGL ES 3 only for Android.
