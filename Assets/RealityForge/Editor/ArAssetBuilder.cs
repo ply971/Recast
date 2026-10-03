@@ -86,6 +86,10 @@ namespace RealityForge.Editor
             var origin = originGo.GetComponent<XROrigin>();
             origin.CameraFloorOffsetObject = offset;
             origin.Camera = camera;
+            // Handheld AR: session space is the real world. The default 1.1176 m "standing height" offset raised the
+            // camera above planes and anchors whenever the session reported Device tracking mode (seen in the SimLab
+            // room: camera 1.12 m above the trackables), which put every fused object far behind the desk.
+            origin.CameraYOffset = 0f;
 
             var planes = originGo.GetComponent<ARPlaneManager>();
             planes.planePrefab = planePrefab;

@@ -25,6 +25,23 @@ Not committed to git. Installed by `Tools/install-models.ps1`, hashes in `MLTool
 
 The About screen must credit YOLOX and include the Apache-2.0 notice before release (S6-T05).
 
+## SimLab test-room models (editor only, never shipped)
+
+Used only by the virtual test room (S3-T08). Downloaded from the original sites by `python Tools/sim_assets.py`, checked against SHA-256 hashes in `Tools/sim-assets.lock.json`, and stored in the gitignored `Assets/RealityForge/SimLab/ThirdParty/`. They are not in git and not in the APK: the SimLab assembly compiles only in the editor. ShareTextures forbids redistributing its files, which is why they are always fetched from ShareTextures itself.
+
+| Asset | Source | Licence | Download | Detector class |
+|-------|--------|---------|----------|----------------|
+| WoodenTable_03 | [Poly Haven](https://polyhaven.com/a/WoodenTable_03) | CC0-1.0 | 1.9 MB | surface |
+| multi_cleaner_bottle | [Poly Haven](https://polyhaven.com/a/multi_cleaner_bottle) | CC0-1.0 | 2.1 MB | bottle |
+| book_encyclopedia_set_01 | [Poly Haven](https://polyhaven.com/a/book_encyclopedia_set_01) | CC0-1.0 | 3.9 MB | book |
+| ceramic_vase_01 | [Poly Haven](https://polyhaven.com/a/ceramic_vase_01) | CC0-1.0 | 0.7 MB | vase |
+| classic_laptop | [Poly Haven](https://polyhaven.com/a/classic_laptop) | CC0-1.0 | 3.2 MB | laptop |
+| wooden_bowl_01 | [Poly Haven](https://polyhaven.com/a/wooden_bowl_01) | CC0-1.0 | 2.9 MB | bowl |
+| food_apple_01 | [Poly Haven](https://polyhaven.com/a/food_apple_01) | CC0-1.0 | 1.3 MB | apple (not an app class: distractor) |
+| bananas | [Poly Haven](https://polyhaven.com/a/bananas) | CC0-1.0 | 2.8 MB | banana (not an app class: distractor) |
+| alarm_clock_01 | [Poly Haven](https://polyhaven.com/a/alarm_clock_01) | CC0-1.0 | 2.6 MB | clock |
+| coffee_cup_1 | [ShareTextures](https://www.sharetextures.com/models/equipments/coffee-cup-1) | ShareTextures custom CC0 (no redistribution) | 4.8 MB | cup |
+
 ## Art, audio, fonts
 
 None yet. Placeholders are Unity primitives or editor-generated.

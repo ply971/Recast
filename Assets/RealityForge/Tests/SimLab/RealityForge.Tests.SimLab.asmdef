@@ -1,0 +1,31 @@
+{
+    "name": "RealityForge.Tests.SimLab",
+    "rootNamespace": "RealityForge.Tests.SimLab",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.WorldModel",
+        "RealityForge.PhysicsProxies",
+        "RealityForge.Bootstrap",
+        "RealityForge.SimLab",
+        "Unity.XR.Management",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.ARSubsystems",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_EDITOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

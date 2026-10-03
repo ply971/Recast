@@ -6,6 +6,7 @@
   ./Tools/run-unity.ps1 -Tests EditMode
   ./Tools/run-unity.ps1 -Tests PlayMode
   ./Tools/run-unity.ps1 -Tests EditMode -WithGraphics   (real-model tests need a GPU)
+  ./Tools/run-unity.ps1 -Tests PlayMode -WithGraphics -TestFilter SimLab   (only tests whose name matches)
   ./Tools/run-unity.ps1 -Method RealityForge.Editor.SceneGenerator.GenerateScenesBatch
   ./Tools/run-unity.ps1 -Method RealityForge.Editor.BuildScript.BuildDevelopmentApkBatch -BuildTarget Android
 
@@ -19,7 +20,8 @@ param(
   [string] $UnityPath = "D:\Unity\Editors\6000.3.24f1\Editor\Unity.exe",
   [string] $LogDir = "D:\Unity\work",
   [int] $TimeoutSeconds = 1500,
-  [switch] $WithGraphics
+  [switch] $WithGraphics,
+  [string] $TestFilter = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,6 +38,7 @@ if ($BuildTarget) { $argsList += @("-buildTarget", $BuildTarget) }
 if ($Tests) {
   New-Item -ItemType Directory -Force (Split-Path $results) | Out-Null
   $argsList += @("-runTests", "-testPlatform", $Tests, "-testResults", "`"$results`"")
+  if ($TestFilter) { $argsList += @("-testFilter", $TestFilter) }
 } elseif ($Method) {
   $argsList += @("-executeMethod", $Method)
 } else {

@@ -51,7 +51,7 @@ MonoBehaviour:
   m_OriginBaseGameObject: {fileID: 856202265501584473}
   m_CameraFloorOffsetObject: {fileID: 5318612254461343036}
   m_RequestedTrackingOriginMode: 0
-  m_CameraYOffset: 1.1176
+  m_CameraYOffset: 0
 --- !u!114 &3614660689733870380
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -312,12 +312,12 @@ MonoBehaviour:
       m_Name: Position
       m_Type: 0
       m_ExpectedControlType: Vector3
-      m_Id: 18396e58-2fe7-4ede-9b53-7f7877b6b57e
+      m_Id: 5940286d-c92c-48a6-9b29-423295b1e1e1
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: 9fb86726-8d9f-47e0-98d1-a2dadfeab165
+        m_Id: 4ad432e3-1d1e-425a-a067-3ba72815c9c7
         m_Path: <XRHMD>/centerEyePosition
         m_Interactions: 
         m_Processors: 
@@ -325,7 +325,7 @@ MonoBehaviour:
         m_Action: Position
         m_Flags: 0
       - m_Name: 
-        m_Id: 83887eba-7a82-4989-bb19-f41a801daa8d
+        m_Id: 93f9326a-931a-43be-8594-8d802551aff9
         m_Path: <HandheldARInputDevice>/devicePosition
         m_Interactions: 
         m_Processors: 
@@ -341,12 +341,12 @@ MonoBehaviour:
       m_Name: Rotation
       m_Type: 0
       m_ExpectedControlType: Quaternion
-      m_Id: ec87121a-e55e-42df-8d95-744d597e0cd6
+      m_Id: 807754c4-2dad-41f7-8674-9c17c3236b16
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings:
       - m_Name: 
-        m_Id: 191a7816-0c57-47dc-beea-79e231a10fdc
+        m_Id: 5adfcf61-b3af-4f17-927b-c60218122939
         m_Path: <XRHMD>/centerEyeRotation
         m_Interactions: 
         m_Processors: 
@@ -354,7 +354,7 @@ MonoBehaviour:
         m_Action: Rotation
         m_Flags: 0
       - m_Name: 
-        m_Id: 0d5cd889-195f-4ac4-bc8d-48436654d7fb
+        m_Id: 14ef6c85-e856-4192-983d-30fe3ad32be7
         m_Path: <HandheldARInputDevice>/deviceRotation
         m_Interactions: 
         m_Processors: 
@@ -370,7 +370,7 @@ MonoBehaviour:
       m_Name: Tracking State
       m_Type: 0
       m_ExpectedControlType: Integer
-      m_Id: d7e0f77a-6ada-4d8e-8910-4a9ef751368a
+      m_Id: 5478fcb5-d622-49ee-a4e5-ba0571bcc9c2
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings: []
@@ -381,7 +381,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: e380c500-43bf-4a2e-9f4f-a59b0502b51e
+    m_Id: 73ae54bd-caa7-43fd-9a12-c28513e9eb3d
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -391,7 +391,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 0
     m_ExpectedControlType: 
-    m_Id: e471942a-b13e-4311-bfd8-109369f1de66
+    m_Id: 49a2c978-4948-4067-8446-2d55de6c2190
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -542,6 +542,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: RealityForge.AR::RealityForge.AR.ArFoundationFrameSource
   _camera: {fileID: 404018364847429555}
   _inputSize: 416
+  _maxCameraWidth: 1920
+  _regionYFromBottom: 0
+  _sensorUprightInLandscapeLeft: 0
 --- !u!114 &259318374213797488
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -583,3 +586,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RealityForge.Perception::RealityForge.Perception.PerceptionDriver
   _simulateInEditor: 1
+  _adaptiveDetection: 1
+  _surprise:
+    Threshold: 0.02
+    MaxIntervalSeconds: 2
+    StalenessPerSecond: 0.5
+    PerDegree: 0.15
+    PerCentimetre: 0.1
+    MovingSpeed: 0.05
+    MovingFactor: 16
+    InitialCostMs: 150
+    CandidateFactor: 10
+    OccludedFactor: 4
+  _tiledDetection: 1

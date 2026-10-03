@@ -1,0 +1,22 @@
+{
+    "name": "RealityForge.SimLab",
+    "rootNamespace": "RealityForge.SimLab",
+    "references": [
+        "RealityForge.Core",
+        "RealityForge.WorldModel",
+        "RealityForge.PhysicsProxies",
+        "Unity.XR.Simulation",
+        "Unity.XR.CoreUtils"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_EDITOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

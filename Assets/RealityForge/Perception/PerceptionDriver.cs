@@ -215,7 +215,7 @@ namespace RealityForge.Perception
 
         void Build(Mode mode)
         {
-            _fusion = new DepthFusion(_projector, _depth);
+            _fusion = new DepthFusion(_projector, _depth) { Surfaces = _planes as ISupportSurfaceRaycaster };
             _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
             _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise, tracking: _tracking) : null;

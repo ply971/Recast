@@ -72,3 +72,9 @@ Docs/TestResults/
 # Unity MCP screenshots (editor testing only)
 /Assets/Screenshots/
 /Assets/Screenshots.meta
+
+# SimLab test-room models: downloaded by Tools/sim_assets.py, never committed or shipped (S3-T08)
+/Assets/RealityForge/SimLab/ThirdParty/
+/Assets/RealityForge/SimLab/ThirdParty.meta
+/Assets/RealityForge/SimLab/Generated/
+/Assets/RealityForge/SimLab/Generated.meta
