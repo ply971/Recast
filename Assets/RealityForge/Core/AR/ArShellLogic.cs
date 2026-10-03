@@ -175,7 +175,9 @@ namespace RealityForge.Core
     /// <summary>Short prompts shown while scanning (1 to 2 sentences, PROJECT_SPEC.md section 2.12).</summary>
     public static class CoachingText
     {
-        public static string For(SessionStatus status, LimitedReason reason, int planeCount, int placedCount)
+        /// <param name="modeOwnsPlacement">True when the mode places its own content (Free Builder), so the shell does not
+        /// ask for a marker cube; the mode shows its own instructions.</param>
+        public static string For(SessionStatus status, LimitedReason reason, int planeCount, int placedCount, bool modeOwnsPlacement = false)
         {
             switch (status)
             {
@@ -185,6 +187,7 @@ namespace RealityForge.Core
                     return ForLimited(reason);
                 case SessionStatus.Tracking:
                     if (planeCount == 0) return "Scan the desk. Move your phone slowly from side to side.";
+                    if (modeOwnsPlacement) return "Surface found.";
                     if (placedCount == 0) return "Surface found. Tap it to place a cube.";
                     return "Walk around the cube. Tap to place more.";
                 default:

@@ -45,3 +45,7 @@ Used only by the virtual test room (S3-T08). Downloaded from the original sites 
 ## Art, audio, fonts
 
 None yet. Placeholders are Unity primitives or editor-generated.
+
+## Free Builder props
+
+None third-party. The ten props (robot, tower, ramp, portal, target, ball, crate, light, block, pillar) are built from Unity primitives by `Assets/RealityForge/Editor/BuilderAssetGenerator.cs`, with URP materials it creates (S4-T01).
