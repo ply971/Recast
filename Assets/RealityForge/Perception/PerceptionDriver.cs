@@ -163,6 +163,7 @@ namespace RealityForge.Perception
 
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
+            _tracking.Model = _settings != null ? _settings.Current.trackingModel : TrackingModel.Legacy;
 
             // The player can switch models in Settings. Restart perception on the other one.
             if (_mode == Mode.Device && _settings != null && _settings.Current.detectorModel != _model)
@@ -269,6 +270,7 @@ namespace RealityForge.Perception
                 + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost
                 + " tile_passes=" + _pipeline.TilePasses + " excused=" + _tracker.ExcusedMisses
                 + " cand_dropped=" + _tracker.CandidatesDropped + " weak_matches=" + _tracker.LowConfidenceMatches
+                + " lost_evidence=" + _tracker.LostByEvidence + " lost_timeout=" + _tracker.LostByTimeout
                 + " cross_class=" + _tracker.CrossClassMatches + " class_switches=" + _tracker.ClassSwitches
                 + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));
         }
@@ -279,12 +281,28 @@ namespace RealityForge.Perception
             Plane? support = null;
             if (_planes != null && _planes.TryGetSupportPlane(out var plane)) support = plane;
 
+            var worldSpace = _tracking.Model == TrackingModel.WorldSpace;
             var tracks = _tracker.Tracks;
             for (var i = 0; i < tracks.Count; i++)
             {
                 var t = tracks[i];
                 if (t.State != TrackState.Tracked) continue;
-                if (_fusion.TryFuse(t, now, support, out var obs)) _store.Set(obs);
+                if (!worldSpace)
+                {
+                    if (_fusion.TryFuse(t, now, support, out var obs)) _store.Set(obs);
+                    continue;
+                }
+
+                // WorldSpace: geometry changes only with measurements (section 7). Place the measured box with the camera
+                // pose of its own frame, once per measurement. Fusing the coasting prediction at the current pose dragged
+                // objects away along wrong rays when the camera turned (SimLab S4), and that wrong position then fed the
+                // predictor and the visibility test.
+                if (_store.TryGet(t.TrackId, out var last) && last.Timestamp >= t.LastSeen) continue;
+                var predicted = t.Box;
+                t.Box = t.MeasuredBox;
+                var placed = _fusion.TryFuse(t, t.LastSeen, support, out var measured);
+                t.Box = predicted;
+                if (placed) _store.Set(measured);
             }
 
             if (_counters != null)

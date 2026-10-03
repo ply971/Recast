@@ -25,6 +25,7 @@ namespace RealityForge.WorldModel
 
         ObjectRegistry _registry;
         PerceptionWorldFeeder _feeder;
+        SettingsService _appSettings;
         IPlaneProvider _planes;
         ICameraProvider _camera;
         float _nextSurface;
@@ -75,6 +76,9 @@ namespace RealityForge.WorldModel
             var services = Services.Current;
             if (services.TryGet(out IObjectTracker tracker) && services.TryGet(out ObservationStore store)) _feeder.Attach(tracker, store);
             else _feeder.Detach();
+
+            if (_appSettings == null) services.TryGet(out _appSettings);
+            _settings.Model = _appSettings != null ? _appSettings.Current.trackingModel : TrackingModel.Legacy;
 
             _feeder.Feed();
             _registry.Tick(Time.realtimeSinceStartupAsDouble);

@@ -78,11 +78,12 @@ namespace RealityForge.Perception
 
         /// <summary>
         /// WorldSpace: without depth, nothing shows whether an unknown occluder such as a hand stands in front, so the
-        /// object is only this likely to be really visible. With P_D 0.6 this gives about -4 log-odds per second
-        /// looked at: a certain object reaches the 0.3 proxy threshold after about 1.7 s, which outlasts a 1.5 s
-        /// occlusion and still removes a taken object within 2 s (S3-T09 S3 and S5).
+        /// object is only this likely to be really visible. With P_D 0.6 this gives about -4.1 log-odds per second
+        /// looked at: a certain object reaches the 0.3 proxy threshold after about 1.68 s. That outlasts a 1.5 s
+        /// occlusion plus one pass interval, and with about 0.3 s of pipeline delay removes a taken object in about
+        /// 2 s (S3-T09 S3 and S5). Without depth the two cannot be told apart, so this window is narrow.
         /// </summary>
-        public float UnverifiedVisibility = 0.72f;
+        public float UnverifiedVisibility = 0.735f;
 
         /// <summary>WorldSpace: a candidate confirms only once this sure that it exists.</summary>
         public float ConfirmExistence = 0.9f;
@@ -179,6 +180,10 @@ namespace RealityForge.Perception
 
         public long ExcusedMisses { get; private set; }
 
+        /// <summary>WorldSpace: tracks lost on evidence of absence, and on the long unseen timeout.</summary>
+        public long LostByEvidence { get; private set; }
+        public long LostByTimeout { get; private set; }
+
         /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
         public ITrackPredictor Predictor { get; set; }
         public long TracksCreated { get; private set; }
@@ -274,6 +279,11 @@ namespace RealityForge.Perception
                 // Weak detections may feed any live track. They can never start one, and a candidate still needs a
                 // high smoothed confidence to confirm, so a weak-only false positive cannot become an object.
                 if (!strong && state == TrackState.Lost) continue;
+
+                // WorldSpace: an object the camera cannot see cannot have produced a detection. Without this, a
+                // detection in the room behind the player latched onto a desk object's track during a look-away.
+                if (_s.Model == TrackingModel.WorldSpace && state != TrackState.Candidate
+                    && Predictor is ITrackVisibility view && view.TryGetVisibleFraction(_tracks[t], timestamp, out var seen) && seen <= 0f) continue;
                 _rows.Add(t);
             }
 
@@ -400,7 +410,11 @@ namespace RealityForge.Perception
                 // which only detector passes provide (ApplyWorldSpaceMiss).
                 if (_s.Model == TrackingModel.WorldSpace && (t.State == TrackState.Tracked || t.State == TrackState.Occluded))
                 {
-                    if (now - t.LastSeen > _s.LongUnseenSeconds) t.State = TrackState.Lost;
+                    if (now - t.LastSeen > _s.LongUnseenSeconds)
+                    {
+                        t.State = TrackState.Lost;
+                        LostByTimeout++;
+                    }
                 }
                 else if ((t.State == TrackState.Tracked || t.State == TrackState.Occluded) && unseen > _s.LostAfterSeconds)
                     t.State = TrackState.Lost;
@@ -588,7 +602,7 @@ namespace RealityForge.Perception
         void ApplyWorldSpaceMiss(TrackedObject2D t, double timestamp, double passSeconds)
         {
             var box = Predict(t, timestamp);
-            var visible = VisibleFraction(t, box);
+            var visible = VisibleFraction(t, box, timestamp);
             var covered = visible > 0f && InPass(box) ? 1f : 0f;
             if (covered <= 0f)
             {
@@ -623,18 +637,24 @@ namespace RealityForge.Perception
             }
 
             if ((t.State == TrackState.Tracked || t.State == TrackState.Occluded) && t.ExistenceLogOdds <= _s.LostLogOdds)
+            {
                 t.State = TrackState.Lost;
+                LostByEvidence++;
+            }
         }
 
         /// <summary>
-        /// Share of the predicted box the camera could see: the part inside the picture, minus the part behind the most
-        /// overlapping nearer track. On a desk seen from above, a box that reaches lower in the picture is nearer.
+        /// Share of the object the camera could see: inside the view (from its 3D position when the predictor knows it,
+        /// else from the predicted box), minus the part behind the most overlapping nearer track. On a desk seen from
+        /// above, a box that reaches lower in the picture is nearer.
         /// </summary>
-        float VisibleFraction(TrackedObject2D t, Rect box)
+        float VisibleFraction(TrackedObject2D t, Rect box, double timestamp)
         {
             var area = box.width * box.height;
             if (area <= 0f) return 0f;
-            var inside = Overlap(box, new Rect(0f, 0f, 1f, 1f)) / area;
+            float inside;
+            if (Predictor is ITrackVisibility view && view.TryGetVisibleFraction(t, timestamp, out var fraction)) inside = fraction;
+            else inside = Overlap(box, new Rect(0f, 0f, 1f, 1f)) / area;
             if (inside <= 0f) return 0f;
 
             var hidden = 0f;
