@@ -16,6 +16,10 @@ namespace RealityForge.AR
 
         XROrigin _origin;
 
+        // Reused by TryGetSupportPlane, which runs every perception frame.
+        static readonly List<ARPlane> Candidates = new List<ARPlane>(16);
+        static readonly List<Vector2> Shapes = new List<Vector2>(16);
+
         // Reused to avoid per-tap allocations.
         static readonly List<ARRaycastHit> Hits = new List<ARRaycastHit>(16);
 
@@ -95,23 +99,18 @@ namespace RealityForge.AR
             if (_origin == null) _origin = _planes.GetComponent<XROrigin>();
             var cameraHeight = _origin != null && _origin.Camera != null ? _origin.Camera.transform.position.y : float.MaxValue;
 
-            ARPlane best = null;
-            var bestArea = 0f;
-            var bestHeight = 0f;
+            Candidates.Clear();
+            Shapes.Clear();
             foreach (var p in _planes.trackables)
             {
                 if (p.alignment != PlaneAlignment.HorizontalUp || p.subsumedBy != null) continue;
-                var area = p.size.x * p.size.y;
-                var height = p.transform.position.y;
-                if (DeskPlaneRule.IsBetter(height, area, best != null, bestHeight, bestArea, cameraHeight))
-                {
-                    bestArea = area;
-                    bestHeight = height;
-                    best = p;
-                }
+                Candidates.Add(p);
+                Shapes.Add(new Vector2(p.transform.position.y, p.size.x * p.size.y));
             }
 
-            if (best == null) return false;
+            var index = DeskPlaneRule.Choose(Shapes, cameraHeight);
+            if (index < 0) return false;
+            var best = Candidates[index];
             plane = new Plane(best.transform.up, best.transform.position);
             return true;
         }
