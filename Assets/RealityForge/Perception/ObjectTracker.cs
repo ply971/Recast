@@ -113,6 +113,10 @@ namespace RealityForge.Perception
         // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
         readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
 
+        // WorldSpace: when each track was last looked at (seen, or missed by a pass that covered it). Absence evidence
+        // counts the time since then, so tile passes that skip the object do not slow its removal.
+        readonly Dictionary<int, double> _lastLooked = new Dictionary<int, double>(32);
+
         /// <summary>Confidence-weighted class votes per track. A detector often flips between similar classes.</summary>
         sealed class ClassVotes
         {
@@ -528,6 +532,7 @@ namespace RealityForge.Perception
             t.Box = smoothed;
             if (_s.Model == TrackingModel.WorldSpace)
             {
+                _lastLooked[t.TrackId] = timestamp;
                 t.ExistenceLogOdds = ExistenceModel.Match(t.ExistenceLogOdds, _s.DetectionProbability, det.Confidence, _s.FalseAlarmRate);
                 t.Confidence = t.Existence;
             }
@@ -610,7 +615,16 @@ namespace RealityForge.Perception
                 ExcusedMisses++;
             }
 
-            var seconds = (float)Math.Min(passSeconds, _s.MaxEvidenceSeconds);
+            // Time out of view never counts. Time in view but skipped by a tile pass counts at the next covering pass.
+            if (!_lastLooked.TryGetValue(t.TrackId, out var looked) || visible <= 0f) looked = timestamp;
+            var seconds = 0f;
+            if (covered > 0f)
+            {
+                seconds = (float)Math.Min(Math.Max(0.0, timestamp - looked), _s.MaxEvidenceSeconds);
+                looked = timestamp;
+            }
+
+            _lastLooked[t.TrackId] = looked;
             t.ExistenceLogOdds = ExistenceModel.Miss(t.ExistenceLogOdds, _s.DetectionProbability * _s.UnverifiedVisibility, visible, covered, seconds,
                 _s.ReferencePassSeconds);
             t.Confidence = t.Existence;
@@ -734,6 +748,7 @@ namespace RealityForge.Perception
         void Release(TrackedObject2D t)
         {
             _residualVelocities.Remove(t.TrackId);
+            _lastLooked.Remove(t.TrackId);
             if (_votes.TryGetValue(t.TrackId, out var votes))
             {
                 _votes.Remove(t.TrackId);

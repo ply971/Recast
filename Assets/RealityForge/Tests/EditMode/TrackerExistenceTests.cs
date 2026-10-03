@@ -133,6 +133,39 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void TilePassesThatSkipTheObjectDoNotSlowItsRemoval()
+        {
+            // Half the passes look at another tile. The object is looked at for the same time, so it loses the same
+            // belief as with only full passes (SimLab S5 removal was slow when tiles were frequent).
+            var t = Confirm();
+            for (var i = 0; i < 10; i++)
+            {
+                if (i % 2 == 0) _tracker.SetPassCoverage(new Rect(0f, 0f, 0.3f, 0.3f), 416f, 416f);
+                Step();
+            }
+
+            var withTiles = t.ExistenceLogOdds;
+
+            var reference = new ObjectTracker(new TrackerSettings { Model = TrackingModel.WorldSpace });
+            var time = 0.0;
+            for (var i = 0; i < 8; i++)
+            {
+                time += Pass;
+                reference.Update(new List<ObjectObservation2D> { Det() }, time);
+                reference.Advance(time);
+            }
+
+            for (var i = 0; i < 10; i++)
+            {
+                time += Pass;
+                reference.Update(new List<ObjectObservation2D>(), time);
+                reference.Advance(time);
+            }
+
+            Assert.That(withTiles, Is.EqualTo(reference.Tracks[0].ExistenceLogOdds).Within(0.01f));
+        }
+
+        [Test]
         public void AnObjectBehindANearerTrackLosesBeliefMoreSlowly()
         {
             var hiddenTracker = new ObjectTracker(new TrackerSettings { Model = TrackingModel.WorldSpace });
