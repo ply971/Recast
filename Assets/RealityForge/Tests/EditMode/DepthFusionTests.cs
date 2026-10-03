@@ -152,6 +152,45 @@ namespace RealityForge.Tests.EditMode
             Assert.That(o.Position.z, Is.GreaterThan(0.5f));
         }
 
+        /// <summary>A detected surface of limited extent, for example a desk top.</summary>
+        sealed class SurfaceAt : ISupportSurfaceRaycaster
+        {
+            readonly Plane _plane;
+            public bool Hit = true;
+            public SurfaceAt(float height) => _plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
+
+            public bool TryRaycastSupport(Ray ray, out float distance, out Vector3 normal)
+            {
+                normal = Vector3.up;
+                return _plane.Raycast(ray, out distance) && Hit;
+            }
+        }
+
+        [Test]
+        public void NoDepthPlacesTheObjectOnTheSurfaceItsBottomRayReachesNotTheLargestPlane()
+        {
+            // Found in the virtual test room (S3-T08): the floor plane was larger than the desk, so every object on the
+            // desk was placed on the floor, about 0.75 m too low and far behind the desk.
+            _poses.Record(1.0, new Vector3(0, 1.5f, 0), Quaternion.Euler(45, 0, 0));
+            var fusion = new DepthFusion(_projector, null) { Surfaces = new SurfaceAt(0.75f) };
+            var floor = new Plane(Vector3.up, Vector3.zero);
+
+            Assert.That(fusion.TryFuse(Track(0.5f, 0.5f, 0.1f, 0.15f), 1.0, floor, out var o), Is.True);
+            Assert.That(o.Position.y - o.Extents.y * 0.5f, Is.EqualTo(0.75f).Within(0.002f), "rests on the desk");
+            Assert.That(o.UsedDepth, Is.False);
+        }
+
+        [Test]
+        public void NoDepthFallsBackToTheSupportPlaneWhenNoSurfaceIsHit()
+        {
+            _poses.Record(1.0, new Vector3(0, 1.5f, 0), Quaternion.Euler(45, 0, 0));
+            var fusion = new DepthFusion(_projector, null) { Surfaces = new SurfaceAt(0.75f) { Hit = false } };
+            var floor = new Plane(Vector3.up, Vector3.zero);
+
+            Assert.That(fusion.TryFuse(Track(0.5f, 0.5f, 0.1f, 0.15f), 1.0, floor, out var o), Is.True);
+            Assert.That(o.Position.y - o.Extents.y * 0.5f, Is.EqualTo(0f).Within(0.002f), "rests on the fallback plane");
+        }
+
         [Test]
         public void UnavailableDepthDeviceFallsBackLikeNoDepth()
         {

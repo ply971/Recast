@@ -55,6 +55,12 @@ namespace RealityForge.Perception
         readonly float[] _samples;
         readonly float[] _deviation;
 
+        /// <summary>
+        /// Optional. Without depth, places each object on the surface the ray through its box bottom actually reaches,
+        /// for example the desk rather than a larger floor plane. The support plane passed to TryFuse is the fallback.
+        /// </summary>
+        public ISupportSurfaceRaycaster Surfaces { get; set; }
+
         public DepthFusion(IViewProjector projector, IDepthProvider depth, FusionSettings settings = null)
         {
             _projector = projector ?? throw new ArgumentNullException(nameof(projector));
@@ -107,10 +113,18 @@ namespace RealityForge.Perception
             }
             else
             {
-                if (!support.HasValue) return false;
                 var bottom = new Vector2(center.x, vMin);
                 if (!_projector.TryImageUvToRay(bottom, timestamp, out var bottomRay, out var bottomDot) || bottomDot <= 1e-4f) return false;
-                if (!support.Value.Raycast(bottomRay, out var enter) || enter <= 0f) return false;
+                float enter;
+                if (Surfaces != null && Surfaces.TryRaycastSupport(bottomRay, out var hitDistance, out var hitNormal) && hitDistance > 0f)
+                {
+                    enter = hitDistance;
+                    up = hitNormal;
+                }
+                else if (!support.HasValue || !support.Value.Raycast(bottomRay, out enter) || enter <= 0f)
+                {
+                    return false;
+                }
 
                 var contact = bottomRay.GetPoint(enter);
                 var z = enter * bottomDot;

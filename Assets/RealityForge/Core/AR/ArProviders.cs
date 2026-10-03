@@ -86,7 +86,8 @@ namespace RealityForge.Core
         bool TryRaycast(Vector2 screenPoint, out PlaneHit hit);
 
         /// <summary>
-        /// The infinite plane of the largest detected horizontal surface, taken to be the desk that objects rest on.
+        /// The infinite plane of the desk that objects rest on: the highest detected horizontal surface below the camera
+        /// that is big enough to be a table, or the largest one when none qualifies (DeskPlaneRule).
         /// Returns false when no horizontal plane is known yet.
         /// </summary>
         bool TryGetSupportPlane(out Plane plane);
