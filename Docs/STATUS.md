@@ -1,8 +1,27 @@
 # Project status
 
+## 2026-10-03: Sprint 3 merged, virtual test room, S3-T09 tracking
+
+- **Merged.** S3-T07 (Sprint 3 audit) and S3-T08 (SimLab) were merged to `main` locally, at the owner's request, before device evidence; nothing is pushed. The merge also brought in S2-T06 and OpenGL ES 3 only for Android.
+- **Tests.** Unity tests run again in batch mode: EditMode 520/520, PlayMode 59 passed (plus 10 SimLab tests that skip without a GPU), SimLab 10/10 with `-WithGraphics`. The development APK builds.
+- **SimLab (S3-T08).** A virtual desk room rendered through the real AR, detector and world-model code in the editor, scored against ground truth (`python Tools/sim_assets.py`, then RealityForge > Play With AR Simulation (Test Room), or the SimLab tests). It found and fixed three placement bugs:
+  - objects fused onto the floor;
+  - the camera 1.12 m above the planes;
+  - a laptop taken for the desk.
+- **S3-T09, on branch `sprint-3/S3-T09-track-existence`.** A WorldSpace tracking model that keeps existence separate from geometry. Under A73 emulation in SimLab, cup and bottle proxies stay available 100% through a 1.5 s occlusion and a 10 s look-away (Legacy 47-88%), with no flicker and no ID switches, and a removed cup loses its proxy in 1.8 s.
+  - Known issues for S3-T10 and a separate task: cup/bottle mixing when one stands in front of the other, and the laptop/keyboard double detection.
+  - Legacy stays the default. The debug overlay's Tracking button switches models on the phone.
+  - See [S3-T09-RESULTS.md](QA/SIMLAB/S3-T09-RESULTS.md).
+- **Device.** All of this is **not verified on device**. D04, D05, D06 and D20 and the S3-T09 A/B checks are pending; see [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md). The S2-T07 perception lifecycle fix is still separate. iOS is not built.
+- **Next tasks.**
+  - S3-T10: world-space association.
+  - S3-T11: multi-view 3D estimator.
+  - Containment suppression (laptop/keyboard).
+  - ARCore Depth check on the A73: Google lists it as Depth API capable.
+
 ## Sprint 3 completion audit: 2026-10-03
 
-Active branch: `sprint-3/S3-T07-completion-audit` in `D:/Unity/work/recast-s3`, authorized by the owner for a full Sprint 3 audit. **Sprint 3 is not accepted as complete.** Targeted repairs and regression tests were added for proxy rotation, duplicate observations, pose-jump limits, binding loss policies, UI touch ownership, navigation endpoints and diagnostics. A separate C# compile check passed, but current Unity testing is blocked by editor startup/licensing failures. Prior test totals below are historical. See [the requirement matrix, actual verification results, remaining blockers and device steps](QA/SPRINT3_COMPLETION_AUDIT_2026-10-03.md). Existing uncommitted perception/settings edits are preserved; nothing was pushed or merged.
+Active branch: `sprint-3/S3-T07-completion-audit` in `D:/Unity/work/recast-s3`, authorized by the owner for a full Sprint 3 audit. **Sprint 3 is not accepted as complete.** Targeted repairs and regression tests were added for proxy rotation, duplicate observations, pose-jump limits, binding loss policies, UI touch ownership, navigation endpoints and diagnostics. (Later the same day the Unity licence was active again and all suites passed; see the section above.) See [the requirement matrix, actual verification results, remaining blockers and device steps](QA/SPRINT3_COMPLETION_AUDIT_2026-10-03.md). Existing uncommitted perception/settings edits are preserved; nothing was pushed or merged.
 
 ## Active Sprint 3 worktree update: 2026-09-30
 
