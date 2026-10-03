@@ -80,6 +80,13 @@ namespace RealityForge.Perception
         /// </summary>
         public ISupportSurfaceRaycaster Surfaces { get; set; }
 
+        /// <summary>
+        /// True when the box touches the edge of the picture, so the object is cut off and its bottom centre is not the
+        /// object's. WorldSpace does not place such boxes (S3-T10): they moved tracks to wrong places during a turn.
+        /// </summary>
+        public static bool IsCutOff(Rect box, float margin = 0.01f) =>
+            box.xMin <= margin || box.yMin <= margin || box.xMax >= 1f - margin || box.yMax >= 1f - margin;
+
         public DepthFusion(IViewProjector projector, IDepthProvider depth, FusionSettings settings = null)
         {
             _projector = projector ?? throw new ArgumentNullException(nameof(projector));

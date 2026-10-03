@@ -79,11 +79,12 @@ namespace RealityForge.Perception
         /// <summary>
         /// WorldSpace: without depth, nothing shows whether an unknown occluder such as a hand stands in front, so the
         /// object is only this likely to be really visible. With P_D 0.6 this gives about -4.1 log-odds per second
-        /// looked at: a certain object reaches the 0.3 proxy threshold after about 1.68 s. That outlasts a 1.5 s
-        /// occlusion plus one pass interval, and with about 0.3 s of pipeline delay removes a taken object in about
-        /// 2 s (S3-T09 S3 and S5). Without depth the two cannot be told apart, so this window is narrow.
+        /// looked at: a certain object reaches the 0.3 proxy threshold after about 1.73 s. That outlasts a 1.5 s
+        /// occlusion plus one pass interval, and removes a taken object in about 1.8 s (SimLab S3 and S5, measured
+        /// after S3-T09 counted evidence by time looked at). Without depth the two cannot be told apart, so this
+        /// window is narrow.
         /// </summary>
-        public float UnverifiedVisibility = 0.735f;
+        public float UnverifiedVisibility = 0.72f;
 
         /// <summary>WorldSpace: a candidate confirms only once this sure that it exists.</summary>
         public float ConfirmExistence = 0.9f;
@@ -96,6 +97,38 @@ namespace RealityForge.Perception
 
         /// <summary>WorldSpace: the longest stretch one pass may count as looked at, so a stall is not a long look.</summary>
         public float MaxEvidenceSeconds = 0.5f;
+
+        /// <summary>
+        /// WorldSpace association (S3-T10): a track may take a detection only within this horizontal distance on the
+        /// desk, plus GateMetersPerSecond for every second since the track was last seen, up to GateMaxMeters.
+        /// </summary>
+        public float GateMeters = 0.12f;
+
+        public float GateMetersPerSecond = 0.3f;
+        public float GateMaxMeters = 0.45f;
+
+        /// <summary>
+        /// WorldSpace: within this distance (plus NearMetersPerSecond per second unseen, up to NearMaxMeters) a detection
+        /// of the track's class matches even when the predicted boxes no longer overlap, a detection of another class
+        /// may continue the track, and a new detection is a duplicate rather than a new object.
+        /// </summary>
+        public float NearMeters = 0.06f;
+
+        public float NearMetersPerSecond = 0.15f;
+        public float NearMaxMeters = 0.2f;
+
+        /// <summary>WorldSpace: score of a match supported only by 3D. Below any real overlap, so overlap wins a tie.</summary>
+        public float NearScore = 0.15f;
+
+        /// <summary>WorldSpace: least overlap for a detection of another class to continue a track that 3D supports.</summary>
+        public float CrossClassWorldMinIou = 0.3f;
+
+        /// <summary>
+        /// WorldSpace: detections between this and ConfidenceLow can only keep an existing track alive, and only when 3D
+        /// places them at that track (within the near radius). A cup turned in front of a bottle was seen only as a
+        /// faint merged box (SimLab S2).
+        /// </summary>
+        public float FaintConfidence = 0.1f;
     }
 
     /// <summary>
@@ -141,6 +174,10 @@ namespace RealityForge.Perception
         public long ClassSwitches { get; private set; }
         bool[] _trackMatched = new bool[32];
         bool[] _detMatched = new bool[64];
+
+        // WorldSpace association: each detection's place on the desk for the current Update.
+        Vector3[] _detPosition = new Vector3[64];
+        bool[] _detPlaced = new bool[64];
         int _nextId = 1;
 
         public event Action<TrackEvent> Changed;
@@ -190,6 +227,13 @@ namespace RealityForge.Perception
 
         /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
         public ITrackPredictor Predictor { get; set; }
+
+        /// <summary>WorldSpace: places detections on the desk for world-space association (S3-T10). Optional.</summary>
+        public IDetectionLocator Locator { get; set; }
+
+        /// <summary>WorldSpace: pairs ruled out by distance on the desk, and matches only 3D supported.</summary>
+        public long GatedPairs { get; private set; }
+        public long WorldMatches { get; private set; }
         public long TracksCreated { get; private set; }
         public long TracksConfirmed { get; private set; }
         public long TracksLost { get; private set; }
@@ -225,6 +269,10 @@ namespace RealityForge.Perception
 
             Array.Clear(_trackMatched, 0, _tracks.Count);
             Array.Clear(_detMatched, 0, detCount);
+            Array.Clear(_detPlaced, 0, detCount);
+            if (_s.Model == TrackingModel.WorldSpace && Locator != null)
+                for (var d = 0; d < detCount; d++)
+                    _detPlaced[d] = Locator.TryLocate(detections[d], timestamp, out _detPosition[d]);
 
             // 1. Strong detections against every track. 2. Weak detections against tracks still unmatched: they keep a
             // known object or candidate alive but can never start a new one (ByteTrack).
@@ -264,11 +312,45 @@ namespace RealityForge.Perception
                 var det = detections[d];
                 if (det.Confidence < _s.SpawnConfidence) continue;
                 if (IsDuplicate(det)) continue;
+                if (_s.Model == TrackingModel.WorldSpace && _detPlaced[d] && IsWorldDuplicate(det, _detPosition[d])) continue;
+
+                // WorldSpace: an object cut off at the picture edge cannot be placed, so it could not be checked against
+                // existing tracks. Wait until it is fully in view (SimLab S4: duplicates spawned while turning back).
+                if (_s.Model == TrackingModel.WorldSpace && Locator != null && DepthFusion.IsCutOff(det.Box)) continue;
                 if (_tracks.Count >= _s.MaxTracks) break;
                 Spawn(det, timestamp);
             }
 
+            if (_s.Model == TrackingModel.WorldSpace) MergeWorldDuplicates();
             RemoveFinished(timestamp);
+        }
+
+        /// <summary>WorldSpace: younger tracks ended because an older one of the class stood at the same place.</summary>
+        public long MergedDuplicates { get; private set; }
+
+        /// <summary>
+        /// WorldSpace: two confirmed tracks of one class at the same place on the desk are one object. Two candidates
+        /// that started before either had a 3D position can both confirm (SimLab S4, during the scan); once both are
+        /// placed, the one with fewer hits ends and the object keeps the established ID.
+        /// </summary>
+        void MergeWorldDuplicates()
+        {
+            if (!(Predictor is ITrackLocation locate)) return;
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                var a = _tracks[i];
+                if ((a.State != TrackState.Tracked && a.State != TrackState.Occluded) || !locate.TryGetPosition(a, out var pa)) continue;
+                for (var j = i + 1; j < _tracks.Count; j++)
+                {
+                    var b = _tracks[j];
+                    if (b.ClassId != a.ClassId || (b.State != TrackState.Tracked && b.State != TrackState.Occluded)) continue;
+                    if (!locate.TryGetPosition(b, out var pb) || Horizontal(pa, pb) > _s.NearMeters) continue;
+                    var younger = a.Hits < b.Hits ? a : b;
+                    younger.State = TrackState.Lost;
+                    MergedDuplicates++;
+                    if (ReferenceEquals(younger, a)) break;
+                }
+            }
         }
 
         void Associate(IReadOnlyList<ObjectObservation2D> detections, int detCount, double timestamp, bool strong)
@@ -291,10 +373,13 @@ namespace RealityForge.Perception
                 _rows.Add(t);
             }
 
+            // WorldSpace also lets faint detections (down to FaintConfidence) keep an existing track alive, but only where
+            // 3D puts them at that track's place (ByteTrack's low-score stage, world-space gated).
+            var floor = _s.Model == TrackingModel.WorldSpace && Locator != null ? Mathf.Min(_s.FaintConfidence, _s.ConfidenceLow) : _s.ConfidenceLow;
             for (var d = 0; d < detCount; d++)
             {
                 if (_detMatched[d]) continue;
-                if (detections[d].Confidence < _s.ConfidenceLow) continue;
+                if (detections[d].Confidence < floor) continue;
                 if (detections[d].Confidence >= _s.SpawnConfidence == strong) _cols.Add(d);
             }
 
@@ -305,22 +390,44 @@ namespace RealityForge.Perception
             // where greedy matching swaps IDs; the optimal assignment avoids that.
             var n = Math.Max(_rows.Count, _cols.Count);
             _solver.Reset(n, 1f);
+            var worldSpace = _s.Model == TrackingModel.WorldSpace;
             for (var r = 0; r < _rows.Count; r++)
             {
                 var track = _tracks[_rows[r]];
                 var predicted = Predict(track, timestamp);
+                var located = worldSpace && Predictor is ITrackLocation locate && locate.TryGetPosition(track, out _trackPosition);
+                var unseen = (float)Math.Max(0.0, timestamp - track.LastSeen);
+                var gate = Mathf.Min(_s.GateMeters + _s.GateMetersPerSecond * unseen, _s.GateMaxMeters);
+                var near = Mathf.Min(_s.NearMeters + _s.NearMetersPerSecond * unseen, _s.NearMaxMeters);
                 for (var c = 0; c < _cols.Count; c++)
                 {
-                    var det = detections[_cols[c]];
+                    var d = _cols[c];
+                    var det = detections[d];
+                    var iou = Iou(predicted, det.Box);
+                    var faint = det.Confidence < _s.ConfidenceLow;
                     float score;
-                    if (det.ClassId == track.ClassId)
+                    if (faint) score = 0f;
+                    else if (det.ClassId == track.ClassId) score = Score(predicted, det.Box);
+                    else score = iou >= _s.CrossClassMinIou ? iou * _s.CrossClassPenalty : 0f;
+
+                    if (located && _detPlaced[d])
                     {
-                        score = Score(predicted, det.Box);
-                    }
-                    else
-                    {
-                        var iou = Iou(predicted, det.Box);
-                        score = iou >= _s.CrossClassMinIou ? iou * _s.CrossClassPenalty : 0f;
+                        // World-space association: boxes can overlap for objects far apart in depth (a cup in front
+                        // of a bottle), and stop overlapping for the same object after a drift. Distance on the desk
+                        // decides which pairs are possible at all.
+                        var distance = Horizontal(_trackPosition, _detPosition[d]);
+                        if (distance > gate)
+                        {
+                            if (score > 0f) GatedPairs++;
+                            score = 0f;
+                        }
+                        else if (distance <= near)
+                        {
+                            if (det.ClassId == track.ClassId)
+                                score = Mathf.Max(score, 0.001f + _s.NearScore * (1f - distance / Mathf.Max(near, 1e-4f)));
+                            else if (iou >= _s.CrossClassWorldMinIou)
+                                score = Mathf.Max(score, iou * _s.CrossClassPenalty);
+                        }
                     }
 
                     _solver.Set(r, c, score > 0f ? 1f - Mathf.Min(score, 0.999f) : 2f);
@@ -338,9 +445,11 @@ namespace RealityForge.Perception
                 _detMatched[d] = true;
                 var det = detections[d];
                 var track = _tracks[t];
+                if (_s.Model == TrackingModel.WorldSpace && _detPlaced[d]) WorldMatches++;
                 if (!strong) LowConfidenceMatches++;
                 if (det.ClassId != track.ClassId) CrossClassMatches++;
-                ApplyMatch(track, det, timestamp);
+                if (IsSupportOnly(track, det, timestamp)) ApplySupport(track, det, timestamp);
+                else ApplyMatch(track, det, timestamp);
             }
         }
 
@@ -485,6 +594,32 @@ namespace RealityForge.Perception
 
         static float Diagonal(Rect r) => Mathf.Sqrt(r.width * r.width + r.height * r.height);
 
+        Vector3 _trackPosition;
+
+        static float Horizontal(Vector3 a, Vector3 b)
+        {
+            var dx = a.x - b.x;
+            var dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// WorldSpace: a new detection of a class at the place of a live track of that class is the same object, even
+        /// when a cut tile box overlaps the track's box too little for the 2D check (SimLab S2 duplicate bottle).
+        /// </summary>
+        bool IsWorldDuplicate(in ObjectObservation2D det, Vector3 position)
+        {
+            if (!(Predictor is ITrackLocation locate)) return false;
+            for (var t = 0; t < _tracks.Count; t++)
+            {
+                var track = _tracks[t];
+                if (track.State == TrackState.Lost || track.ClassId != det.ClassId) continue;
+                if (locate.TryGetPosition(track, out var p) && Horizontal(p, position) <= _s.NearMeters + _s.NearMetersPerSecond * 0.5f) return true;
+            }
+
+            return false;
+        }
+
         bool IsDuplicate(in ObjectObservation2D det)
         {
             for (var t = 0; t < _tracks.Count; t++)
@@ -503,7 +638,10 @@ namespace RealityForge.Perception
         {
             var dt = (float)Math.Max(0.001, timestamp - t.LastUpdate);
             var predicted = Predict(t, timestamp, out var cameraCompensated, out var cameraBox);
-            var a = _s.BoxSmoothing;
+
+            // WorldSpace re-anchoring (OC-SORT): after coasting, the prediction has drifted; trust the new box.
+            var reanchor = _s.Model == TrackingModel.WorldSpace && t.MissedUpdates > 0;
+            var a = reanchor ? 1f : _s.BoxSmoothing;
 
             var smoothed = new Rect(
                 Mathf.Lerp(predicted.x, det.Box.x, a),
@@ -513,9 +651,13 @@ namespace RealityForge.Perception
 
             var measuredVelocity = (smoothed.center - t.MeasuredBox.center) / dt;
             measuredVelocity = Vector2.ClampMagnitude(measuredVelocity, _s.MaxSpeedPerSecond);
-            t.Velocity = Vector2.Lerp(t.Velocity, measuredVelocity, _s.VelocitySmoothing);
+            t.Velocity = reanchor ? Vector2.zero : Vector2.Lerp(t.Velocity, measuredVelocity, _s.VelocitySmoothing);
 
-            if (cameraCompensated)
+            if (reanchor)
+            {
+                _residualVelocities.Remove(t.TrackId);
+            }
+            else if (cameraCompensated)
             {
                 // A pan is already present in cameraBox. Learn only the remaining displacement so we do not
                 // add camera motion twice, while a moving object can coast through missed detections.
@@ -572,6 +714,36 @@ namespace RealityForge.Perception
                     break;
             }
         }
+
+        /// <summary>
+        /// WorldSpace: a faint detection, or one of another class that only 3D allowed (less overlap than a real class
+        /// flip), shows the object is still there but does not measure it: a cup in front of a bottle comes back as one
+        /// tall merged box. Such matches add existence evidence only (S3-T10).
+        /// </summary>
+        bool IsSupportOnly(TrackedObject2D t, in ObjectObservation2D det, double timestamp)
+        {
+            if (_s.Model != TrackingModel.WorldSpace || t.State == TrackState.Candidate) return false;
+            if (det.Confidence < _s.ConfidenceLow) return true;
+            return det.ClassId != t.ClassId && Iou(Predict(t, timestamp), det.Box) < _s.CrossClassMinIou;
+        }
+
+        /// <summary>
+        /// Evidence that the object still exists, without touching its box, last-seen time or class votes. Geometry
+        /// changes only with measurements of the object itself (ARCHITECTURE.md section 7). A merged box once made the
+        /// cup's proxy a 33 cm capsule that a ball rolled off (SimLab D04).
+        /// </summary>
+        void ApplySupport(TrackedObject2D t, in ObjectObservation2D det, double timestamp)
+        {
+            t.ExistenceLogOdds = ExistenceModel.Match(t.ExistenceLogOdds, _s.DetectionProbability, det.Confidence, _s.FalseAlarmRate);
+            t.Confidence = t.Existence;
+            t.MissedUpdates = 0;
+            t.Excused = 0;
+            _lastLooked[t.TrackId] = timestamp;
+            SupportMatches++;
+        }
+
+        /// <summary>WorldSpace: matches that only supported existence (IsSupportOnly).</summary>
+        public long SupportMatches { get; private set; }
 
         void ApplyMiss(TrackedObject2D t, double timestamp)
         {
@@ -765,6 +937,11 @@ namespace RealityForge.Perception
         {
             if (_trackMatched.Length < tracks) _trackMatched = new bool[Math.Max(tracks, _trackMatched.Length * 2)];
             if (_detMatched.Length < detections) _detMatched = new bool[Math.Max(detections, _detMatched.Length * 2)];
+            if (_detPlaced.Length < detections)
+            {
+                _detPlaced = new bool[Math.Max(detections, _detPlaced.Length * 2)];
+                _detPosition = new Vector3[_detPlaced.Length];
+            }
         }
     }
 }

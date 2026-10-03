@@ -164,6 +164,7 @@ namespace RealityForge.Perception
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
             _tracking.Model = _settings != null ? _settings.Current.trackingModel : TrackingModel.Legacy;
+            if (_tracker.Predictor is ReprojectionPredictor reprojection) reprojection.AbsoluteFallback = _tracking.Model == TrackingModel.WorldSpace;
 
             // The player can switch models in Settings. Restart perception on the other one.
             if (_mode == Mode.Device && _settings != null && _settings.Current.detectorModel != _model)
@@ -229,6 +230,7 @@ namespace RealityForge.Perception
         {
             _fusion = new DepthFusion(_projector, _depth) { Surfaces = _planes as ISupportSurfaceRaycaster };
             _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
+            _tracker.Locator = new DetectionLocator(_fusion, _planes);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
             _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise, tracking: _tracking) : null;
             _pipeline.Gate = _gate;
@@ -271,6 +273,8 @@ namespace RealityForge.Perception
                 + " tile_passes=" + _pipeline.TilePasses + " excused=" + _tracker.ExcusedMisses
                 + " cand_dropped=" + _tracker.CandidatesDropped + " weak_matches=" + _tracker.LowConfidenceMatches
                 + " lost_evidence=" + _tracker.LostByEvidence + " lost_timeout=" + _tracker.LostByTimeout
+                + " gated=" + _tracker.GatedPairs + " world_matches=" + _tracker.WorldMatches + " support=" + _tracker.SupportMatches
+                + " merged=" + _tracker.MergedDuplicates
                 + " cross_class=" + _tracker.CrossClassMatches + " class_switches=" + _tracker.ClassSwitches
                 + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));
         }
@@ -298,6 +302,7 @@ namespace RealityForge.Perception
                 // objects away along wrong rays when the camera turned (SimLab S4), and that wrong position then fed the
                 // predictor and the visibility test.
                 if (_store.TryGet(t.TrackId, out var last) && last.Timestamp >= t.LastSeen) continue;
+                if (DepthFusion.IsCutOff(t.MeasuredBox)) continue;
                 var predicted = t.Box;
                 t.Box = t.MeasuredBox;
                 var placed = _fusion.TryFuse(t, t.LastSeen, support, out var measured);
