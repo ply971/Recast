@@ -55,6 +55,9 @@ namespace RealityForge.Core
 
         public bool debugFlipImageY;
         public DepthOcclusionMode depthOcclusion = DepthOcclusionMode.Auto;
+
+        /// <summary>Existence model for tracks and entities (S3-T09). Legacy until WorldSpace passes acceptance.</summary>
+        public TrackingModel trackingModel = TrackingModel.Legacy;
         public bool handTrackingEnabled;
 
         public float masterVolume = 1f;

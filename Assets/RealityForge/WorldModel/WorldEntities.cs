@@ -15,6 +15,12 @@ namespace RealityForge.WorldModel
         Occluded,
         /// <summary>Grace period exceeded. The proxy is off. The entity is remembered briefly so its ID can come back.</summary>
         Lost,
+
+        /// <summary>
+        /// WorldSpace only: unseen for a long while (10 s by default) but with no evidence that it is gone, for example
+        /// because the player looked away. The proxy stays, marked stale, and the entity can be reacquired.
+        /// </summary>
+        Dormant,
     }
 
     public enum ProxyType
@@ -84,7 +90,17 @@ namespace RealityForge.WorldModel
         internal float BlendRemaining;
         internal Vector3 BlendFrom;
 
-        public bool IsActive => State == ObjectState.TrackedStatic || State == ObjectState.TrackedMoving || State == ObjectState.Occluded;
+        /// <summary>Belief that the object exists, as log-odds (ExistenceModel). Copied from its track.</summary>
+        public float ExistenceLogOdds;
+
+        public float Existence => RealityForge.Core.ExistenceModel.Probability(ExistenceLogOdds);
+
+        /// <summary>Standard deviation of the position in meters, and the relative one of the extents.</summary>
+        public float PositionSigma;
+        public float SizeSigma;
+
+        public bool IsActive => State == ObjectState.TrackedStatic || State == ObjectState.TrackedMoving || State == ObjectState.Occluded
+                                || State == ObjectState.Dormant;
 
         public bool IsMoving => State == ObjectState.TrackedMoving;
 
@@ -122,10 +138,11 @@ namespace RealityForge.WorldModel
         Occluded = 1 << 2,
         Lost = 1 << 3,
         Candidate = 1 << 4,
+        Dormant = 1 << 5,
 
         /// <summary>What games normally want: anything with an active proxy.</summary>
-        Active = Static | Moving | Occluded,
-        All = Static | Moving | Occluded | Lost | Candidate,
+        Active = Static | Moving | Occluded | Dormant,
+        All = Static | Moving | Occluded | Lost | Candidate | Dormant,
     }
 
     /// <summary>Filter for GetObjects. Every field is optional. Results go into a caller-supplied list, so a query allocates nothing.</summary>

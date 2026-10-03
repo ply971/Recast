@@ -344,6 +344,7 @@ namespace RealityForge.WorldModel
                 case ObjectState.TrackedMoving: return StateMask.Moving;
                 case ObjectState.Occluded: return StateMask.Occluded;
                 case ObjectState.Lost: return StateMask.Lost;
+                case ObjectState.Dormant: return StateMask.Dormant;
                 default: return StateMask.Candidate;
             }
         }
