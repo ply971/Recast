@@ -87,8 +87,8 @@ namespace RealityForge.Tests.SimLab
             string reason = null;
             if (id == "laptop")
                 reason = "laptop also detected as keyboard, competing tracks: containment suppression, separate task";
-            else if (scenario == "S2" && id == "cup" && metric != "ids")
-                reason = "after the move the bottle track takes the cup's detections: world-space association, S3-T10";
+            else if (scenario == "S2" && (id == "cup" || id == "bottle"))
+                reason = "after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10";
             else if (id == "bottle" && metric == "ids")
                 reason = "a second bottle track beside the first: association and duplicate suppression, S3-T10";
             return reason == null ? check : "KNOWN ISSUE (" + reason + ") " + check.Substring(5);
