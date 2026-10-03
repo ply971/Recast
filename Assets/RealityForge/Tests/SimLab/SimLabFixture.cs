@@ -36,6 +36,7 @@ namespace RealityForge.Tests.SimLab
         AppFlow _flow;
         SettingsService _settings;
         AiVisionMode _savedVision;
+        TrackingModel _savedModel;
         bool _savedFlipX;
         bool _savedFlipY;
         bool _savedRunInBackground;
@@ -44,6 +45,9 @@ namespace RealityForge.Tests.SimLab
 
         /// <summary>Phone emulation for the detector, or null to run it at editor speed.</summary>
         protected virtual PhoneEmulationProfile Emulation => null;
+
+        /// <summary>Tracking model the app runs with during the test. The player's own setting is restored afterwards.</summary>
+        protected virtual TrackingModel Model => TrackingModel.Legacy;
 
         /// <summary>The emulating detector once perception started, when Emulation is set.</summary>
         protected EmulatedPhoneDetector Emulator { get; private set; }
@@ -60,7 +64,7 @@ namespace RealityForge.Tests.SimLab
                   + (Emulation.DropRate * 100f).ToString("0", CultureInfo.InvariantCulture) + "%, "
                   + (Emulation.StallSeconds * 1000f).ToString("0", CultureInfo.InvariantCulture) + " ms stall per "
                   + Emulation.StallPeriodSeconds.ToString("0", CultureInfo.InvariantCulture) + " s, seed " + Emulation.Seed + ")"
-                : "detector at editor speed") + ", depth " + DepthState() + ", tracking model Legacy";
+                : "detector at editor speed") + ", depth " + DepthState() + ", tracking model " + Model;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -93,11 +97,14 @@ namespace RealityForge.Tests.SimLab
             manager.StartSubsystems();
 
             _savedVision = _settings.Current.aiVisionMode;
+            _savedModel = _settings.Current.trackingModel;
             _savedFlipX = _settings.Current.debugFlipImageX;
             _savedFlipY = _settings.Current.debugFlipImageY;
+            var model = Model;
             _settings.Update(s =>
             {
                 s.aiVisionMode = AiVisionMode.Full;
+                s.trackingModel = model;
                 s.debugFlipImageX = false;
                 s.debugFlipImageY = false;
             });
@@ -122,6 +129,7 @@ namespace RealityForge.Tests.SimLab
             _settings?.Update(s =>
             {
                 s.aiVisionMode = _savedVision;
+                s.trackingModel = _savedModel;
                 s.debugFlipImageX = _savedFlipX;
                 s.debugFlipImageY = _savedFlipY;
             });
@@ -222,6 +230,12 @@ namespace RealityForge.Tests.SimLab
             foreach (var o in Room.Objects)
                 if (o.IsDetectable && o.gameObject.activeInHierarchy && Room.TryRoomToApp(o.Center, out var truth))
                     sb.Append("\n  truth ").Append(o.Id).Append(' ').Append(truth.ToString("F2"));
+            if (Services.Current.TryGet(out IObjectTracker tracker))
+                foreach (var t in tracker.Tracks)
+                    sb.Append("\n  track ").Append(t.TrackId).Append(' ').Append(t.Label).Append(' ').Append(t.State)
+                        .Append(" exist ").Append(t.Existence.ToString("0.00", CultureInfo.InvariantCulture))
+                        .Append(" hits ").Append(t.Hits).Append(" missed ").Append(t.MissedUpdates)
+                        .Append(" box ").Append(t.Box.center.ToString("F2")).Append(" measured ").Append(t.MeasuredBox.center.ToString("F2"));
             if (Emulator != null)
                 sb.Append("\n  emulation submitted ").Append(Emulator.Submitted).Append(" dropped ").Append(Emulator.DroppedDetections).Append(" stalls ").Append(Emulator.Stalls);
             Debug.Log(sb.ToString());

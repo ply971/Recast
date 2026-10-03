@@ -1,5 +1,7 @@
 # S3-T09 Legacy baseline (SimLab)
 
+**Later correction:** the flicker metric here still counted each object's first proxy appearance as a transition. That was fixed during S3-T09, and the Legacy numbers were re-measured with the corrected metric in [S3-T09-RESULTS.md](S3-T09-RESULTS.md). Use those for comparison; availability, ID switches and removal latency are unaffected.
+
 **Simulation result, not device evidence.** This is the current tracking behaviour ("Legacy") measured before any S3-T09 behaviour change, as the owner required. The WorldSpace tracking model will be compared against these numbers.
 
 - **Build:** `5882895` plus the uncommitted baseline tooling, which is committed together with this file. It contains the editor-only detector emulation seam, the emulator, the extended scorer and report, and the scenario tests. None of it changes app behaviour.

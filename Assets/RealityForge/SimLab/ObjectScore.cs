@@ -66,6 +66,12 @@ namespace RealityForge.SimLab
 
         public bool HadProxy;
 
+        /// <summary>Timeline of proxy changes and identity changes, for reading a failed run.</summary>
+        public readonly List<string> Events = new List<string>(32);
+
+        /// <summary>Lowest existence probability of the matched entity after the app first saw the object, or 1.</summary>
+        public float MinExistence = 1f;
+
         /// <summary>Run time the object was removed from the room, or negative.</summary>
         public double RemovedAt = -1;
 

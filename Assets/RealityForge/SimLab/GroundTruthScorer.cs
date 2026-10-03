@@ -137,8 +137,13 @@ namespace RealityForge.SimLab
                     }
 
                     if (score.FirstMatched < 0) score.FirstMatched = time;
-                    if (score.CurrentStableId > 0 && score.CurrentStableId != best.StableId) score.IdChanges++;
+                    if (score.CurrentStableId > 0 && score.CurrentStableId != best.StableId)
+                    {
+                        score.IdChanges++;
+                        Note(score, time, "ID " + score.CurrentStableId + " -> " + best.StableId);
+                    }
                     score.Errors.Add(distance);
+                    score.MinExistence = Mathf.Min(score.MinExistence, best.Existence);
                     score.CurrentError = distance;
                     score.CurrentStableId = best.StableId;
                     if (!score.StableIds.Contains(best.StableId)) score.StableIds.Add(best.StableId);
@@ -152,7 +157,12 @@ namespace RealityForge.SimLab
                 score.EligibleSeconds += dt;
                 if (hasProxy) score.ProxySeconds += dt;
                 if (hasProxy && score.FirstProxy < 0) score.FirstProxy = time;
-                if (score.EligibleSeconds > dt && hasProxy != score.HadProxy) score.ProxyTransitions++;
+                // Flicker is churn after the proxy first appeared; the first appearance is not a transition.
+                if (score.FirstProxy >= 0 && score.FirstProxy < time && hasProxy != score.HadProxy)
+                {
+                    score.ProxyTransitions++;
+                    Note(score, time, (hasProxy ? "proxy on" : "proxy off") + Describe(best));
+                }
                 score.HadProxy = hasProxy;
             }
 
@@ -219,6 +229,17 @@ namespace RealityForge.SimLab
             if (score.RemovalLatency >= 0) return;
             if (!ProxyNear(score.CocoClass, lastTruth, RemovalRadius)) score.RemovalLatency = time - score.RemovedAt;
         }
+
+        static void Note(ObjectScore score, double time, string what)
+        {
+            if (score.Events.Count < 60) score.Events.Add(time.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s " + what);
+        }
+
+        static string Describe(RealWorldObjectEntity e) =>
+            e == null
+                ? " (no matching entity)"
+                : " (#" + e.StableId + " " + e.State + ", existence " + e.Existence.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                  + ", sigma " + e.PositionSigma.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")";
 
         bool ProxyNear(string label, Vector3 point, float radius)
         {

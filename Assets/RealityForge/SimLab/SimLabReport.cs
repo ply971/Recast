@@ -98,6 +98,13 @@ namespace RealityForge.SimLab
                 sb.Append(" | ").Append(Cm(GroundTruthScorer.Percentile(o.Errors, 0.9f))).Append(" |\n");
             }
 
+            sb.Append("\n## Events\n\n");
+            foreach (var o in s.Scores)
+            {
+                if (o.Events.Count == 0) continue;
+                sb.Append("- **").Append(o.Id).Append("**: ").Append(string.Join("; ", o.Events)).Append('\n');
+            }
+
             return sb.ToString();
         }
 
