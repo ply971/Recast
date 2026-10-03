@@ -54,6 +54,14 @@ Ten non-initial Free Builder perf samples from `20:08:08.379` through `20:09:38.
 
 The owner specifically reports that objects disappear or IDs keep changing (D02 failure report; controlled repeat pending). No ID-stability, recognition, physical-alignment, collision or navigation acceptance pass is established. Those behaviors remain **not verified on device** to their acceptance criteria. New-track counts are not a ground-truth ID-switch score.
 
+### D02 retest on `20d8f53+dirty`
+
+The owner reports **IDs change during movement or occlusion**. [Retest evidence](../QA/EVIDENCE/2026-09-30-a73-overlay-retest-20d8f53.txt) records Nano / Quality. Fourteen nonzero, pre-pause perf samples (`20:39:42.593`-`20:41:52.954`, 130.361 s) have median logged `infer_ms=164.2`, `latency_ms=169.45`, `hz=2.65`, `frame_ms=38.5`. The first nonzero sample includes startup frame time `91.7 ms`; it is retained, not hidden. Endpoint counters: `created=2 -> 64` (+62), `lost=0 -> 17`, `gate_runs=17 -> 402` (+385), `gate_skips=33 -> 1903` (+1870). The startup stall counter remains 1. Samples after the pause at `20:42:00.739` are excluded. No still/pan/occlusion boundary or object-level ground truth is available; medians are of logged averages.
+
+AR briefly reinitializes at `20:39:57.106` and `20:41:08.271`, and reports `Limited (InsufficientLight)` at `20:41:46.194` before recovering. These can affect tracking but do not prove the cause of every ID switch. A screenshot shows a visible camera through a hollow detection border; alignment and recognition do not pass from that image.
+
+Source inspection found that successful camera reprojection bypasses the track's learned object velocity. A real-projector regression with 170.1 ms delayed results, camera rotation, a moving cup and a 0.6 s hidden interval fails before correction: without depth it creates three tracks, with depth two; each reports one ID switch and one lost track. This demonstrates a code-level contributor, not complete attribution of the phone failures. The correction combines camera reprojection with separately learned residual object motion, keeping public image-space velocity and existing expiry settings unchanged. Phone improvement remains **not verified on device**.
+
 ## 1. The problem we actually have
 
 RealityForge needs, on a mid-range Android phone with **no LiDAR** (Galaxy A73: Snapdragon 778G, Adreno 642L; Galaxy S10+):

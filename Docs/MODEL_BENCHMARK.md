@@ -14,6 +14,8 @@ Follow-up on gate fix `42ed2f9+dirty`: the APK installed and launched successful
 
 Follow-up on mapping fix `fab1a0b+dirty`: ten pre-pause Free Builder samples on Nano / Quality (`20:08:08.379`-`20:09:38.565`, 90.186 s) give median `infer_ms=169.5`, `latency_ms=175.4`, logged `hz=4.5`, `frame_ms=38.3`. Counters: `created=4 -> 37`, `gate_runs=52 -> 314`, `gate_skips=93 -> 1399`; startup stalls remain 1. Native camera mapping now reports valid, but an opaque overlay defect was also found. [Raw evidence](QA/EVIDENCE/2026-09-30-a73-sgof-fab1a0b.txt). The owner still reports inaccurate tracking. No matched comparison, model-selection decision or device acceptance pass follows.
 
+D02 retest on `20d8f53+dirty`, Nano / Quality: 14 nonzero pre-pause samples over 130.361 s give median `infer_ms=164.2`, `latency_ms=169.45`, logged `hz=2.65`, `frame_ms=38.5`. `created=2 -> 64`, `gate_runs=17 -> 402`, `gate_skips=33 -> 1903`; one startup stall. The owner reports movement/occlusion ID changes. [Evidence and AR interruptions](QA/EVIDENCE/2026-09-30-a73-overlay-retest-20d8f53.txt). No accuracy improvement or model-selection decision is established.
+
 The development APK already contains both models and a switch between them. You do not need to build anything. You need about 30 minutes, a desk and a USB cable.
 
 ## Before you start

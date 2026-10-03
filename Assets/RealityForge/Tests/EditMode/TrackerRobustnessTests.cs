@@ -75,6 +75,16 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void BelowFloorDetectionsCannotKeepAnAbsentObjectAlive()
+        {
+            Confirm();
+            for (var i = 0; i < 10; i++) Step(Det(Cup, "cup", 0.1f));
+            Assert.That(_tracker.LowConfidenceMatches, Is.Zero);
+            Assert.That(_tracker.ConfirmedCount, Is.Zero);
+            Assert.That(_tracker.TracksLost, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ClassFlickerStaysOneTrackWithAStableLabel()
         {
             Confirm();

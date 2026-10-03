@@ -23,6 +23,7 @@ namespace RealityForge.Tests.EditMode
             long _id;
             public Rect LastRegion;
             public double Now;
+            public bool Rotated;
             public string Description => "test regions";
 
             public bool TryAcquire(out FrameInput frame) => TryAcquire(new Rect(0f, 0f, 1f, 1f), out frame);
@@ -42,6 +43,7 @@ namespace RealityForge.Tests.EditMode
                     ContentWidth = Mathf.RoundToInt(pw * scale),
                     ContentHeight = Mathf.RoundToInt(ph * scale),
                     Region = region,
+                    Rotated180 = Rotated,
                 };
                 return true;
             }
@@ -54,6 +56,8 @@ namespace RealityForge.Tests.EditMode
             readonly float _minPixels;
             FrameInput _frame;
             bool _busy;
+            public double Now;
+            public double Delay;
 
             public PixelLimitedDetector(List<Rect> objects, float minPixels)
             {
@@ -76,7 +80,7 @@ namespace RealityForge.Tests.EditMode
             public bool TryCollect(List<ObjectObservation2D> results, out DetectionStats stats)
             {
                 stats = new DetectionStats { InferenceMs = 150, FrameId = _frame.FrameId, CaptureTimestamp = _frame.Timestamp };
-                if (!_busy) return false;
+                if (!_busy || (Delay > 0 && Now - _frame.Timestamp < Delay)) return false;
                 _busy = false;
                 var r = _frame.Region.width > 0f ? _frame.Region : new Rect(0f, 0f, 1f, 1f);
                 var ppx = _frame.ContentWidth / r.width;
@@ -84,12 +88,14 @@ namespace RealityForge.Tests.EditMode
                 {
                     if (o.xMin < r.xMin || o.xMax > r.xMax || o.yMin < r.yMin || o.yMax > r.yMax) continue;
                     if (o.width * ppx < _minPixels) continue;
+                    var box = new Rect((o.x - r.x) / r.width, (o.y - r.y) / r.height, o.width / r.width, o.height / r.height);
+                    if (_frame.Rotated180) box = new Rect(1f - box.xMax, 1f - box.yMax, box.width, box.height);
                     results.Add(new ObjectObservation2D
                     {
                         ClassId = 41,
                         Label = "cup",
                         Confidence = 0.8f,
-                        Box = new Rect((o.x - r.x) / r.width, (o.y - r.y) / r.height, o.width / r.width, o.height / r.height),
+                        Box = box,
                     });
                 }
 
@@ -164,6 +170,29 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void GateAndDelayedTilesStillConfirmSmallObjects()
+        {
+            var settings = new TrackerSettings { OccludeAfterSeconds = 0.5f };
+            var tracker = new ObjectTracker(settings);
+            var source = new RegionSource();
+            var detector = new PixelLimitedDetector(SmallObjects(), 20f) { Delay = 0.1701 };
+            var gate = new SurpriseGate(tracker, new ObservationStore(), null, tracking: settings);
+            var pipeline = new PerceptionPipeline(source, detector, tracker)
+            {
+                DetectorHz = 10f, Tiles = new TilePlanner(), Gate = gate,
+            };
+            for (var frame = 0; frame < 900; frame++)
+            {
+                source.Now = detector.Now = frame / 30.0;
+                pipeline.Tick(source.Now);
+            }
+
+            TestContext.WriteLine($"confirmed={tracker.ConfirmedCount} created={tracker.TracksCreated} tiles={pipeline.TilePasses} runs={gate.Runs}");
+            Assert.That(tracker.ConfirmedCount, Is.EqualTo(12), "Use the same gate and asynchronous latency as the runtime.");
+            Assert.That(tracker.TracksLost, Is.Zero);
+        }
+
+        [Test]
         public void ThePlannerAlternatesWholeFramesWithEveryTile()
         {
             var planner = new TilePlanner(2, 2, 0.2f, 2);
@@ -179,6 +208,29 @@ namespace RealityForge.Tests.EditMode
                 if (r != TilePlanner.Full) tiles.Add(r);
             Assert.AreEqual(4, tiles.Count, "All four tiles come round.");
             Assert.AreEqual(TilePlanner.Full, planner.Next(true), "A forced pass is always the whole frame.");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RotatedInputMapsBoxesBackToTheSameImagePositions(bool tiled)
+        {
+            var objects = new List<Rect> { new Rect(0.12f, 0.18f, 0.08f, 0.1f) };
+            var tracker = new ObjectTracker();
+            var source = new RegionSource { Rotated = true };
+            var pipeline = new PerceptionPipeline(source, new PixelLimitedDetector(objects, 1f), tracker)
+            {
+                DetectorHz = 10f, Tiles = tiled ? new TilePlanner() : null,
+            };
+            for (var frame = 0; frame < 120; frame++)
+            {
+                source.Now = frame / 30.0;
+                pipeline.Tick(source.Now);
+            }
+
+            Assert.That(tracker.ConfirmedCount, Is.EqualTo(1));
+            Assert.That(tracker.TracksCreated, Is.EqualTo(1));
+            Assert.That(Vector2.Distance(tracker.Tracks[0].MeasuredBox.center, objects[0].center), Is.LessThan(1e-5f));
+            Assert.That(Vector2.Distance(tracker.Tracks[0].MeasuredBox.size, objects[0].size), Is.LessThan(1e-5f));
         }
 
         [Test]

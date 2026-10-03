@@ -47,6 +47,12 @@ namespace RealityForge.Core
         /// Width and Height above are the region's size in camera pixels.
         /// </summary>
         public Rect Region;
+
+        /// <summary>
+        /// True when the pixels were turned 180 degrees so the model sees the scene upright. Boxes the detector returns
+        /// are then in the turned picture and must be turned back into camera-image coordinates.
+        /// </summary>
+        public bool Rotated180;
     }
 
     /// <summary>A frame source that can hand the detector one region of the camera picture at full resolution.</summary>

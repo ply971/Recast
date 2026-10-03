@@ -244,6 +244,7 @@ namespace RealityForge.Perception
             for (var d = 0; d < detCount; d++)
             {
                 if (_detMatched[d]) continue;
+                if (detections[d].Confidence < _s.ConfidenceLow) continue;
                 if (detections[d].Confidence >= _s.SpawnConfidence == strong) _cols.Add(d);
             }
 

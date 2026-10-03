@@ -45,6 +45,7 @@ namespace RealityForge.Perception
         public long TilePasses { get; private set; }
 
         Rect _submitRegion = new Rect(0f, 0f, 1f, 1f);
+        bool _submitRotated;
         float _submitPixelsX = float.MaxValue;
         float _submitPixelsY = float.MaxValue;
         public float MeasuredDetectorHz { get; private set; }
@@ -83,6 +84,7 @@ namespace RealityForge.Perception
         {
             var region = frame.Region.width > 0f && frame.Region.height > 0f ? frame.Region : new Rect(0f, 0f, 1f, 1f);
             _submitRegion = region;
+            _submitRotated = frame.Rotated180;
             if (region.width < 0.999f || region.height < 0.999f) TilePasses++;
 
             // Model pixels per full image width and height, for the tracker's "could this pass have seen it" test.
@@ -90,6 +92,18 @@ namespace RealityForge.Perception
             var contentHeight = frame.ContentHeight > 0 ? frame.ContentHeight : frame.Height;
             _submitPixelsX = contentWidth > 0 ? contentWidth / region.width : float.MaxValue;
             _submitPixelsY = contentHeight > 0 ? contentHeight / region.height : float.MaxValue;
+        }
+
+        /// <summary>The model saw the picture turned 180 degrees: turn its boxes back into camera-image coordinates.</summary>
+        static void UnrotateBoxes(List<ObjectObservation2D> results)
+        {
+            for (var i = 0; i < results.Count; i++)
+            {
+                var d = results[i];
+                var b = d.Box;
+                d.Box = new Rect(1f - b.xMax, 1f - b.yMax, b.width, b.height);
+                results[i] = d;
+            }
         }
 
         /// <summary>
@@ -147,6 +161,7 @@ namespace RealityForge.Perception
                     }
 
                     Gate?.OnCollected(now, stats.InferenceMs);
+                    if (_submitRotated) UnrotateBoxes(_results);
                     MapToFullImage(_results, _submitRegion);
                     if (_tracker is ObjectTracker coverage) coverage.SetPassCoverage(_submitRegion, _submitPixelsX, _submitPixelsY);
                     _tracker.Update(_results, stats.CaptureTimestamp);
