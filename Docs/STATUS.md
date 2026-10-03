@@ -1,5 +1,18 @@
 # Project status
 
+## 2026-10-04: Sprint 4 started, S4-T01 Free Builder
+
+- **Where.** Branch `sprint-4/S4-T01-free-builder`, from `main` with S3-T10 merged. Not merged, not pushed.
+- **What.** Free Builder is a real mode now:
+  - a palette of ten props;
+  - placing on the desk or on real objects;
+  - select, drag, pinch, twist, copy and delete, with a button for every gesture;
+  - binding a prop to a tracked real object so it follows;
+  - balls and crates that land on real-object proxies;
+  - reset scene, and AI Vision, proxies, axes and status toggles.
+- **Tests.** EditMode 542/542, PlayMode 74 (+10 GPU-only skips). This includes entering and leaving Free Builder three times through the app state machine, with no props, bindings or listeners left behind.
+- **Device.** D10 (Builder end to end) and D05 (bound content) can now be run; steps are in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md). Not verified on device. D06 now runs in Tiny World.
+
 ## 2026-10-04: WorldSpace tracking is the default
 
 - **Phone A/B (Galaxy A73, build a1cd821).** By the owner's report, WorldSpace was clearly better than Legacy:
