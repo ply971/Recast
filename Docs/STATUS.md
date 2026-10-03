@@ -1,5 +1,27 @@
 # Project status
 
+## 2026-10-04: WorldSpace tracking is the default
+
+- **Phone A/B (Galaxy A73, build a1cd821).** By the owner's report, WorldSpace was clearly better than Legacy:
+  - cup in front of bottle, cup removal and ball-on-cup passed;
+  - labels still moved a little during look-away and slides;
+  - Legacy lost every track for stretches, which WorldSpace never did.
+
+  The log has totals only, so this is the owner's judgement, not a measured ID score. Evidence: [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md).
+- **Changes.** `TrackingModel` defaults to WorldSpace, and S3-T10 is merged to `main` locally. Legacy stays one tap away in the debug overlay.
+- **ARCore Depth.** ARCore lists Environment Depth as supported on the A73. Depth quality is not checked yet.
+- **Still pending on the phone:**
+  - D09 deny paths
+  - D21 soak
+  - D22 alignment
+  - D23 clock
+  - D04 runs 2 to 10
+  - D06
+  - D20
+  - the 20-cycle and settings checks
+
+  None of them blocks Sprint 4, by the owner's decision of 2026-10-04.
+
 ## 2026-10-04: S3-T10 world-space association
 
 - **Where.** S3-T09 was merged to `main` locally (Legacy still the default). S3-T10 is on `sprint-3/S3-T10-world-space-association`, not merged.

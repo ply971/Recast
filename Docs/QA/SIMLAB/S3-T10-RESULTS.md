@@ -70,6 +70,7 @@ The bottle also had a second track from a box cut off at a tile edge.
 | Issue | Diagnosis | Owner |
 |---|---|---|
 | S2 cup: one short proxy blip after the cup is turned beside the bottle, in some runs | Existence only falls on passes with nothing at the cup's place, not even a faint (0.10) or merged box. For about 1.8 s the detector gave nothing usable there. Availability stays at 98%; other runs pass S2 completely. | A detector recall check (separate) |
+| S5 removal close to the 2.0 s limit | Five WorldSpace runs measured 1.76, 1.77, 2.04, 1.90 and 1.61 s; the 2.04 s run (20261004-013304) failed. The spread comes from when the emulated detector passes and the hitch fall relative to the removal. The same seed is used, but editor frame timing differs between runs. The limit is not loosened. | Revisit with S3-T11 (faster absence evidence when the place is clearly visible and empty) |
 | Laptop in S3 (28% availability, flicker) | The laptop is also detected as a keyboard, and no-depth placement puts it at its front edge, 25 to 29 cm from its centre, near the edge of the scorer's 30 cm match radius. It passes S2 and S4 now but not S3. | Containment suppression (separate) and S3-T11 placement |
 
 ## Limitations
