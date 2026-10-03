@@ -15,6 +15,12 @@ namespace RealityForge.WorldModel
         Occluded,
         /// <summary>Grace period exceeded. The proxy is off. The entity is remembered briefly so its ID can come back.</summary>
         Lost,
+
+        /// <summary>
+        /// WorldSpace only: unseen for a long while (10 s by default) but with no evidence that it is gone, for example
+        /// because the player looked away. The proxy stays, marked stale, and the entity can be reacquired.
+        /// </summary>
+        Dormant,
     }
 
     public enum ProxyType
@@ -84,7 +90,17 @@ namespace RealityForge.WorldModel
         internal float BlendRemaining;
         internal Vector3 BlendFrom;
 
-        public bool IsActive => State == ObjectState.TrackedStatic || State == ObjectState.TrackedMoving || State == ObjectState.Occluded;
+        /// <summary>Belief that the object exists, as log-odds (ExistenceModel). Copied from its track.</summary>
+        public float ExistenceLogOdds;
+
+        public float Existence => RealityForge.Core.ExistenceModel.Probability(ExistenceLogOdds);
+
+        /// <summary>Standard deviation of the position in meters, and the relative one of the extents.</summary>
+        public float PositionSigma;
+        public float SizeSigma;
+
+        public bool IsActive => State == ObjectState.TrackedStatic || State == ObjectState.TrackedMoving || State == ObjectState.Occluded
+                                || State == ObjectState.Dormant;
 
         public bool IsMoving => State == ObjectState.TrackedMoving;
 
@@ -122,10 +138,11 @@ namespace RealityForge.WorldModel
         Occluded = 1 << 2,
         Lost = 1 << 3,
         Candidate = 1 << 4,
+        Dormant = 1 << 5,
 
         /// <summary>What games normally want: anything with an active proxy.</summary>
-        Active = Static | Moving | Occluded,
-        All = Static | Moving | Occluded | Lost | Candidate,
+        Active = Static | Moving | Occluded | Dormant,
+        All = Static | Moving | Occluded | Lost | Candidate | Dormant,
     }
 
     /// <summary>Filter for GetObjects. Every field is optional. Results go into a caller-supplied list, so a query allocates nothing.</summary>
@@ -242,6 +259,21 @@ namespace RealityForge.WorldModel
 
         /// <summary>A candidate that is not observed for this long is dropped without any event.</summary>
         public float CandidateTimeoutSeconds = 1f;
+
+        /// <summary>Legacy or WorldSpace existence (S3-T09). Set from the app setting each frame.</summary>
+        public RealityForge.Core.TrackingModel Model = RealityForge.Core.TrackingModel.Legacy;
+
+        /// <summary>WorldSpace: unseen this long, an active entity becomes Dormant. Its proxy stays (section 8).</summary>
+        public float DormantAfterSeconds = 10f;
+
+        /// <summary>WorldSpace: unseen this long, an entity is Lost whatever its existence (section 8).</summary>
+        public float LongUnseenSeconds = 60f;
+
+        /// <summary>
+        /// WorldSpace: an Occluded or Dormant entity unobserved for at least this long can be taken over by a new track
+        /// of its class within ReassociateDistance, keeping its stable ID.
+        /// </summary>
+        public float ReacquireUnseenSeconds = 0.5f;
     }
 
     public readonly struct MoveEvent

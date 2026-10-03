@@ -44,7 +44,16 @@ namespace RealityForge.Core
         /// <summary>Normalized image units per second.</summary>
         public Vector2 Velocity;
 
+        /// <summary>
+        /// Legacy: smoothed detector score, decayed per miss. WorldSpace: the probability that the object exists, derived
+        /// from ExistenceLogOdds.
+        /// </summary>
         public float Confidence;
+
+        /// <summary>Belief that the object exists, as log-odds (ExistenceModel). Updated in both models, used in WorldSpace.</summary>
+        public float ExistenceLogOdds;
+
+        public float Existence => ExistenceModel.Probability(ExistenceLogOdds);
         public int Hits;
         public int MissedUpdates;
         public double FirstSeen;

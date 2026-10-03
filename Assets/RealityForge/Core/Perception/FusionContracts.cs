@@ -66,10 +66,23 @@ namespace RealityForge.Core
         /// <summary>Approximate size in meters: width, height, depth.</summary>
         public Vector3 Extents;
 
+        /// <summary>Legacy confidence: detector score reduced by depth quality. Kept for existing consumers.</summary>
         public float Confidence3D;
         public DepthQuality DepthQuality;
         public bool UsedDepth;
         public int ValidDepthSamples;
+
+        /// <summary>The track's belief that the object exists, as log-odds (ExistenceModel).</summary>
+        public float ExistenceLogOdds;
+
+        /// <summary>
+        /// Standard deviation of the position estimate in meters. Poor or missing depth widens it; it never lowers
+        /// existence (ARCHITECTURE.md section 7).
+        /// </summary>
+        public float PositionSigma;
+
+        /// <summary>Relative standard deviation of the extents, for example 0.3 for plus or minus 30%.</summary>
+        public float SizeSigma;
     }
 
     /// <summary>Recent camera poses, so a detection can be placed with the pose it was captured with.</summary>

@@ -39,6 +39,25 @@ namespace RealityForge.Perception
         public float OkFactor = 0.8f;
         public float LowFactor = 0.5f;
         public float NoDepthFactor = 0.35f;
+
+        /// <summary>Position standard deviation in meters per depth quality (ARCHITECTURE.md section 7).</summary>
+        public float GoodSigma = 0.02f;
+
+        public float OkSigma = 0.04f;
+        public float LowSigma = 0.06f;
+
+        /// <summary>
+        /// Without depth, the box bottom on the plane is the object's front edge, so the centre may sit up to half its
+        /// depth away: sigma = base + this share of the larger horizontal extent.
+        /// </summary>
+        public float NoDepthSigmaBase = 0.05f;
+
+        public float NoDepthSigmaPerExtent = 0.25f;
+
+        /// <summary>Relative standard deviation of the extents with and without depth.</summary>
+        public float DepthSizeSigma = 0.15f;
+
+        public float NoDepthSizeSigma = 0.3f;
     }
 
     /// <summary>
@@ -150,8 +169,23 @@ namespace RealityForge.Perception
                 DepthQuality = usedDepth ? quality : DepthQuality.None,
                 UsedDepth = usedDepth,
                 ValidDepthSamples = valid,
+
+                // Existence is the track's; depth only decides how well the object is placed (section 7).
+                ExistenceLogOdds = track.ExistenceLogOdds,
+                PositionSigma = usedDepth ? SigmaFor(quality) : _s.NoDepthSigmaBase + _s.NoDepthSigmaPerExtent * Mathf.Max(extents.x, extents.z),
+                SizeSigma = usedDepth ? _s.DepthSizeSigma : _s.NoDepthSizeSigma,
             };
             return true;
+        }
+
+        float SigmaFor(DepthQuality q)
+        {
+            switch (q)
+            {
+                case DepthQuality.Good: return _s.GoodSigma;
+                case DepthQuality.Ok: return _s.OkSigma;
+                default: return _s.LowSigma;
+            }
         }
 
         float FactorFor(DepthQuality q)

@@ -1,0 +1,38 @@
+{
+  "scenario": "S2-A73-Legacy",
+  "build": "5effb05+dirty",
+  "conditions": "XR Simulation room, A73 emulation (7 Hz, 150 ms, jitter 3 px + 5%, drop 5%, 300 ms stall per 10 s, seed 20261003), depth unavailable, tracking model Legacy",
+  "time": "20261003-231154",
+  "simulation": true,
+  "samples": 4798,
+  "duration_s": 19.017,
+  "idf1": 0.35,
+  "ghost_proxy_seconds": 4.336,
+  "fusion_ms_median": 0.051,
+  "fusion_ms_p95": 0.06,
+  "unmatched_entity_samples": 8261,
+  "checks": [
+    "PASS the app saw the cup before the scenario (measured 1.000)",
+    "KNOWN ISSUE (after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10) cup proxy availability >= 95% (measured 0.595)",
+    "KNOWN ISSUE (after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10) cup flicker <= 1 per minute (measured 3.588)",
+    "PASS cup no ID switches (measured 0.000)",
+    "KNOWN ISSUE (after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10) bottle proxy availability >= 95% (measured 0.593)",
+    "KNOWN ISSUE (after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10) bottle flicker <= 1 per minute (measured 10.590)",
+    "KNOWN ISSUE (after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10) bottle no ID switches (measured 4.000)",
+    "KNOWN ISSUE (laptop also detected as keyboard, competing tracks: containment suppression, separate task) laptop proxy availability >= 95% (measured 0.753)",
+    "KNOWN ISSUE (laptop also detected as keyboard, competing tracks: containment suppression, separate task) laptop flicker <= 1 per minute (measured 43.589)",
+    "KNOWN ISSUE (laptop also detected as keyboard, competing tracks: containment suppression, separate task) laptop no ID switches (measured 1.000)"
+  ],
+  "objects": [
+    {"id": "laptop", "class": "laptop", "supported": true, "first_match_s": 2.504, "in_view": 4798, "matched": 3198, "stable_ids": [3, 6], "median_error_m": 0.252, "p95_error_m": 0.283, "median_proxy_error_m": 0.251, "median_miss_distance_m": 0.363, "p90_error_m": 0.275, "proxy_availability": 0.753, "flicker_per_min": 43.589, "id_switches": 1, "time_to_first_proxy_s": 2.537, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "cup", "class": "cup", "supported": true, "first_match_s": 2.299, "in_view": 4798, "matched": 2674, "stable_ids": [2], "median_error_m": 0.046, "p95_error_m": 0.112, "median_proxy_error_m": 0.045, "median_miss_distance_m": -1, "p90_error_m": 0.098, "proxy_availability": 0.595, "flicker_per_min": 3.588, "id_switches": 0, "time_to_first_proxy_s": 2.33, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bottle", "class": "bottle", "supported": true, "first_match_s": 2.024, "in_view": 4798, "matched": 3807, "stable_ids": [1, 5, 7, 8], "median_error_m": 0.065, "p95_error_m": 0.13, "median_proxy_error_m": 0.061, "median_miss_distance_m": 0.342, "p90_error_m": 0.113, "proxy_availability": 0.593, "flicker_per_min": 10.59, "id_switches": 4, "time_to_first_proxy_s": 2.054, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_flat", "class": "book", "supported": true, "first_match_s": -1, "in_view": 4798, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "clock", "class": "clock", "supported": true, "first_match_s": -1, "in_view": 4798, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bowl", "class": "bowl", "supported": true, "first_match_s": -1, "in_view": 238, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "apple", "class": "apple", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bananas", "class": "banana", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_row", "class": "book", "supported": true, "first_match_s": -1, "in_view": 315, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "vase", "class": "vase", "supported": true, "first_match_s": -1, "in_view": 4062, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1}
+  ]
+}

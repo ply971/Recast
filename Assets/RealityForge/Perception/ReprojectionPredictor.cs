@@ -15,7 +15,7 @@ namespace RealityForge.Perception
     /// the phone then moves the prediction with the picture, so a panning camera no longer breaks association.
     /// This predictor supplies camera motion; ObjectTracker adds the separately learned motion of the object.
     /// </summary>
-    public sealed class ReprojectionPredictor : ITrackPredictor
+    public sealed class ReprojectionPredictor : ITrackPredictor, ITrackVisibility
     {
         readonly ObservationStore _store;
         readonly IViewProjector _projector;
@@ -88,6 +88,21 @@ namespace RealityForge.Perception
         }
 
         /// <summary>The image rectangle (normalized, y down) covered by the observation's 3D box at the given time.</summary>
+        public bool TryGetVisibleFraction(TrackedObject2D track, double timestamp, out float fraction)
+        {
+            fraction = 0f;
+            if (_projector == null || _store == null || !_store.TryGet(track.TrackId, out var obs)) return false;
+
+            // A corner that cannot be projected is behind the camera: the object is out of view.
+            if (!TryProjectBox(obs, timestamp, out var rect)) return true;
+            var area = rect.width * rect.height;
+            if (area <= 0f) return true;
+            var w = Mathf.Min(rect.xMax, 1f) - Mathf.Max(rect.xMin, 0f);
+            var h = Mathf.Min(rect.yMax, 1f) - Mathf.Max(rect.yMin, 0f);
+            fraction = w > 0f && h > 0f ? Mathf.Clamp01(w * h / area) : 0f;
+            return true;
+        }
+
         public bool TryProjectBox(in ObjectObservation3D obs, double timestamp, out Rect rect)
         {
             rect = default;

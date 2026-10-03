@@ -63,6 +63,39 @@ namespace RealityForge.Perception
 
         public float MaxSpeedPerSecond = 3f;
         public float VelocityDecayPerMiss = 0.85f;
+
+        /// <summary>Legacy or WorldSpace existence (S3-T09). Set from the app setting each frame.</summary>
+        public TrackingModel Model = TrackingModel.Legacy;
+
+        /// <summary>WorldSpace: chance the detector finds a visible object it covered, in one reference pass.</summary>
+        public float DetectionProbability = 0.6f;
+
+        /// <summary>WorldSpace: chance of a false detection at one place in one pass. Match evidence is P_D x score / this.</summary>
+        public float FalseAlarmRate = 0.05f;
+
+        /// <summary>WorldSpace: the pass length DetectionProbability refers to, the A73's 7 Hz.</summary>
+        public float ReferencePassSeconds = 1f / 7f;
+
+        /// <summary>
+        /// WorldSpace: without depth, nothing shows whether an unknown occluder such as a hand stands in front, so the
+        /// object is only this likely to be really visible. With P_D 0.6 this gives about -4.1 log-odds per second
+        /// looked at: a certain object reaches the 0.3 proxy threshold after about 1.68 s. That outlasts a 1.5 s
+        /// occlusion plus one pass interval, and with about 0.3 s of pipeline delay removes a taken object in about
+        /// 2 s (S3-T09 S3 and S5). Without depth the two cannot be told apart, so this window is narrow.
+        /// </summary>
+        public float UnverifiedVisibility = 0.735f;
+
+        /// <summary>WorldSpace: a candidate confirms only once this sure that it exists.</summary>
+        public float ConfirmExistence = 0.9f;
+
+        /// <summary>WorldSpace: existence at or below this log-odds is evidence of absence, and the track is Lost.</summary>
+        public float LostLogOdds = -2.5f;
+
+        /// <summary>WorldSpace: unseen longer than this, a track is Lost whatever its existence (ARCHITECTURE.md section 8).</summary>
+        public float LongUnseenSeconds = 60f;
+
+        /// <summary>WorldSpace: the longest stretch one pass may count as looked at, so a stall is not a long look.</summary>
+        public float MaxEvidenceSeconds = 0.5f;
     }
 
     /// <summary>
@@ -79,6 +112,10 @@ namespace RealityForge.Perception
 
         // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
         readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
+
+        // WorldSpace: when each track was last looked at (seen, or missed by a pass that covered it). Absence evidence
+        // counts the time since then, so tile passes that skip the object do not slow its removal.
+        readonly Dictionary<int, double> _lastLooked = new Dictionary<int, double>(32);
 
         /// <summary>Confidence-weighted class votes per track. A detector often flips between similar classes.</summary>
         sealed class ClassVotes
@@ -147,6 +184,10 @@ namespace RealityForge.Perception
 
         public long ExcusedMisses { get; private set; }
 
+        /// <summary>WorldSpace: tracks lost on evidence of absence, and on the long unseen timeout.</summary>
+        public long LostByEvidence { get; private set; }
+        public long LostByTimeout { get; private set; }
+
         /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
         public ITrackPredictor Predictor { get; set; }
         public long TracksCreated { get; private set; }
@@ -197,7 +238,11 @@ namespace RealityForge.Perception
             {
                 if (_trackMatched[t]) continue;
                 var track = _tracks[t];
-                if (Covered(track))
+                if (_s.Model == TrackingModel.WorldSpace)
+                {
+                    ApplyWorldSpaceMiss(track, timestamp, passSeconds);
+                }
+                else if (Covered(track))
                 {
                     ApplyMiss(track, timestamp);
                 }
@@ -238,6 +283,11 @@ namespace RealityForge.Perception
                 // Weak detections may feed any live track. They can never start one, and a candidate still needs a
                 // high smoothed confidence to confirm, so a weak-only false positive cannot become an object.
                 if (!strong && state == TrackState.Lost) continue;
+
+                // WorldSpace: an object the camera cannot see cannot have produced a detection. Without this, a
+                // detection in the room behind the player latched onto a desk object's track during a look-away.
+                if (_s.Model == TrackingModel.WorldSpace && state != TrackState.Candidate
+                    && Predictor is ITrackVisibility view && view.TryGetVisibleFraction(_tracks[t], timestamp, out var seen) && seen <= 0f) continue;
                 _rows.Add(t);
             }
 
@@ -360,7 +410,17 @@ namespace RealityForge.Perception
                     Raise(t, TrackChange.Occluded, now);
                 }
 
-                if ((t.State == TrackState.Tracked || t.State == TrackState.Occluded) && unseen > _s.LostAfterSeconds)
+                // WorldSpace: time alone never loses a confirmed track before the long timeout. Loss needs evidence,
+                // which only detector passes provide (ApplyWorldSpaceMiss).
+                if (_s.Model == TrackingModel.WorldSpace && (t.State == TrackState.Tracked || t.State == TrackState.Occluded))
+                {
+                    if (now - t.LastSeen > _s.LongUnseenSeconds)
+                    {
+                        t.State = TrackState.Lost;
+                        LostByTimeout++;
+                    }
+                }
+                else if ((t.State == TrackState.Tracked || t.State == TrackState.Occluded) && unseen > _s.LostAfterSeconds)
                     t.State = TrackState.Lost;
                 else if (t.State == TrackState.Candidate && unseen > _s.LostAfterSeconds)
                     t.State = TrackState.Lost;
@@ -470,7 +530,17 @@ namespace RealityForge.Perception
 
             t.MeasuredBox = smoothed;
             t.Box = smoothed;
-            t.Confidence = Mathf.Lerp(t.Confidence, det.Confidence, _s.ConfidenceSmoothing);
+            if (_s.Model == TrackingModel.WorldSpace)
+            {
+                _lastLooked[t.TrackId] = timestamp;
+                t.ExistenceLogOdds = ExistenceModel.Match(t.ExistenceLogOdds, _s.DetectionProbability, det.Confidence, _s.FalseAlarmRate);
+                t.Confidence = t.Existence;
+            }
+            else
+            {
+                t.Confidence = Mathf.Lerp(t.Confidence, det.Confidence, _s.ConfidenceSmoothing);
+            }
+
             t.Hits++;
             t.Age++;
             t.MissedUpdates = 0;
@@ -483,7 +553,8 @@ namespace RealityForge.Perception
             switch (t.State)
             {
                 case TrackState.Candidate:
-                    if (t.Hits >= _s.ConfirmHits && t.Confidence >= _s.ConfidenceHigh)
+                    var sure = _s.Model == TrackingModel.WorldSpace ? t.Existence >= _s.ConfirmExistence : t.Confidence >= _s.ConfidenceHigh;
+                    if (t.Hits >= _s.ConfirmHits && sure)
                     {
                         t.State = TrackState.Tracked;
                         t.EverConfirmed = true;
@@ -529,6 +600,106 @@ namespace RealityForge.Perception
                 t.State = TrackState.Lost;
         }
 
+        /// <summary>
+        /// WorldSpace miss: lowers existence only by what the pass could have seen. A track outside the picture, outside
+        /// the pass region, too small for the pass, or hidden behind a nearer track keeps its belief (S3-T09).
+        /// </summary>
+        void ApplyWorldSpaceMiss(TrackedObject2D t, double timestamp, double passSeconds)
+        {
+            var box = Predict(t, timestamp);
+            var visible = VisibleFraction(t, box, timestamp);
+            var covered = visible > 0f && InPass(box) ? 1f : 0f;
+            if (covered <= 0f)
+            {
+                t.Excused += passSeconds;
+                ExcusedMisses++;
+            }
+
+            // Time out of view never counts. Time in view but skipped by a tile pass counts at the next covering pass.
+            if (!_lastLooked.TryGetValue(t.TrackId, out var looked) || visible <= 0f) looked = timestamp;
+            var seconds = 0f;
+            if (covered > 0f)
+            {
+                seconds = (float)Math.Min(Math.Max(0.0, timestamp - looked), _s.MaxEvidenceSeconds);
+                looked = timestamp;
+            }
+
+            _lastLooked[t.TrackId] = looked;
+            t.ExistenceLogOdds = ExistenceModel.Miss(t.ExistenceLogOdds, _s.DetectionProbability * _s.UnverifiedVisibility, visible, covered, seconds,
+                _s.ReferencePassSeconds);
+            t.Confidence = t.Existence;
+            if (covered <= 0f) return;
+
+            t.MissedUpdates++;
+            t.Age++;
+            t.Velocity *= _s.VelocityDecayPerMiss;
+            if (_residualVelocities.TryGetValue(t.TrackId, out var residual))
+                _residualVelocities[t.TrackId] = residual * _s.VelocityDecayPerMiss;
+
+            if (t.State == TrackState.Candidate && t.MissedUpdates >= _s.CandidateDropAfterMisses)
+            {
+                CandidatesDropped++;
+                t.State = TrackState.Lost;
+                return;
+            }
+
+            var unseen = timestamp - t.LastSeen - Math.Min(t.Excused, _s.MaxExcusedSeconds);
+            if (t.State == TrackState.Tracked && unseen > _s.OccludeAfterSeconds)
+            {
+                t.State = TrackState.Occluded;
+                Raise(t, TrackChange.Occluded, timestamp);
+            }
+
+            if ((t.State == TrackState.Tracked || t.State == TrackState.Occluded) && t.ExistenceLogOdds <= _s.LostLogOdds)
+            {
+                t.State = TrackState.Lost;
+                LostByEvidence++;
+            }
+        }
+
+        /// <summary>
+        /// Share of the object the camera could see: inside the view (from its 3D position when the predictor knows it,
+        /// else from the predicted box), minus the part behind the most overlapping nearer track. On a desk seen from
+        /// above, a box that reaches lower in the picture is nearer.
+        /// </summary>
+        float VisibleFraction(TrackedObject2D t, Rect box, double timestamp)
+        {
+            var area = box.width * box.height;
+            if (area <= 0f) return 0f;
+            float inside;
+            if (Predictor is ITrackVisibility view && view.TryGetVisibleFraction(t, timestamp, out var fraction)) inside = fraction;
+            else inside = Overlap(box, new Rect(0f, 0f, 1f, 1f)) / area;
+            if (inside <= 0f) return 0f;
+
+            var hidden = 0f;
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                var other = _tracks[i];
+                if (ReferenceEquals(other, t) || (other.State != TrackState.Tracked && other.State != TrackState.Occluded)) continue;
+                if (other.Box.yMax <= box.yMax) continue;
+                hidden = Mathf.Max(hidden, Overlap(box, other.Box) / area);
+            }
+
+            return Mathf.Clamp01(inside * (1f - hidden));
+        }
+
+        /// <summary>Whether the current pass looked at this box with enough model pixels to find it.</summary>
+        bool InPass(Rect b)
+        {
+            const float Tolerance = 0.005f;
+            var inside = b.xMin >= _passRegion.xMin - Tolerance && b.xMax <= _passRegion.xMax + Tolerance
+                         && b.yMin >= _passRegion.yMin - Tolerance && b.yMax <= _passRegion.yMax + Tolerance;
+            if (!inside) return false;
+            return Mathf.Min(b.width * _passPixelsX, b.height * _passPixelsY) >= _s.MinDetectablePixels;
+        }
+
+        static float Overlap(Rect a, Rect b)
+        {
+            var w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            var h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return w > 0f && h > 0f ? w * h : 0f;
+        }
+
         void Spawn(in ObjectObservation2D det, double timestamp)
         {
             var t = _pool.Count > 0 ? _pool.Pop() : new TrackedObject2D();
@@ -538,7 +709,10 @@ namespace RealityForge.Perception
             t.State = TrackState.Candidate;
             t.Box = t.MeasuredBox = det.Box;
             t.Velocity = Vector2.zero;
-            t.Confidence = det.Confidence;
+            t.ExistenceLogOdds = _s.Model == TrackingModel.WorldSpace
+                ? ExistenceModel.Match(0f, _s.DetectionProbability, det.Confidence, _s.FalseAlarmRate)
+                : 0f;
+            t.Confidence = _s.Model == TrackingModel.WorldSpace ? t.Existence : det.Confidence;
             t.Hits = 1;
             t.Age = 1;
             t.EverConfirmed = false;
@@ -574,6 +748,7 @@ namespace RealityForge.Perception
         void Release(TrackedObject2D t)
         {
             _residualVelocities.Remove(t.TrackId);
+            _lastLooked.Remove(t.TrackId);
             if (_votes.TryGetValue(t.TrackId, out var votes))
             {
                 _votes.Remove(t.TrackId);

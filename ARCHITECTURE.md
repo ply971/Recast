@@ -95,15 +95,16 @@ Names below are fixed. Exact signatures are finalized in the task that creates t
 | Type | Minimum fields |
 |------|----------------|
 | `ObjectObservation2D` | frameId, classId/label, confidence, bbox, mask/contour (optional), embedding (optional), source timestamp |
-| `TrackedObject2D` | trackId, label, smoothed bbox/mask, age, lostFrames, velocity2D |
-| `ObjectObservation3D` | trackId, world position, orientation estimate, extents, confidence3D, depth sample quality |
-| `RealWorldObjectEntity` | stableId, semantic label, current pose, extents, movement state, proxy type, lastSeen, confidence, tags/game roles |
+| `TrackedObject2D` | trackId, label, smoothed bbox/mask, age, lostFrames, velocity2D, existence (log-odds) |
+| `ObjectObservation3D` | trackId, world position, orientation estimate, extents, confidence3D, depth sample quality, position and size uncertainty |
+| `RealWorldObjectEntity` | stableId, semantic label, current pose, extents, movement state, proxy type, lastSeen, confidence, existence, position and size covariance, tags/game roles |
 | `SurfaceEntity` | surfaceId, plane type, center pose, bounds/polygon, tracking quality |
 | `RelationEdge` | subjectId, relation (on/near/left/right/in-front/holding), objectId, confidence |
 | `PerformanceMetrics` | camera FPS, render FPS, detector ms/FPS, tracking ms, fusion ms, active proxy count, memory/thermal warning |
 
 Rules:
 - Observation confidence and entity stability are separate. Entity IDs survive detector update cycles.
+- Existence (is the object there?) and geometric uncertainty (how well is it placed?) are separate fields. Contract changes are additive: the older `confidence` fields stay and are derived read-only from the new state, so existing consumers keep compiling (decision 2026-10-03, S3-T09).
 - Every observation carries a capture timestamp so end-to-end latency can be measured.
 - Data contracts are plain types with no Unity object references, so EditMode tests can construct them.
 
@@ -112,7 +113,7 @@ Rules:
 1. **Frame acquisition:** explicit timestamps and throttling. Document orientation and color space. No per-frame allocations.
 2. **Detect/segment:** small mobile model, 10 to 20 classes, run off the render-critical path. Target 8 to 15 inference updates per second, or lower if the tracker stays stable. Detector-only fallback if segmentation is too slow.
 3. **Track:** persistent IDs between low-rate detections. Interpolate between detections. Re-identification only if ID switches are a measured problem.
-4. **Depth fusion:** prefer AR depth. Robust median centroid plus extents from valid samples. Reject outliers and low-quality depth. No-depth fallback: project onto the supporting plane and mark reduced confidence.
+4. **Depth fusion:** prefer AR depth. Robust median centroid plus extents from valid samples. Reject outliers and low-quality depth. No-depth fallback: project onto the surface the object stands on. **Missing or poor depth widens the position and size uncertainty (covariance). It never lowers existence**, the belief that the object is there. Existence and geometric uncertainty are separate quantities (decision 2026-10-03, S3-T09).
 5. **Pose:** position plus approximate orientation from the supporting plane or principal geometry. Full arbitrary 6DoF is a non-goal.
 6. **Proxy:** box/capsule/convex from extents, with margins, smoothing and hysteresis. No mesh reconstruction.
 
@@ -127,8 +128,11 @@ Model-load failure MUST produce a diagnostic message and a non-ML fallback scree
 | Tracked-Static | Stable ID, low velocity | Proxy active. Normal gameplay. |
 | Tracked-Moving | Velocity/pose delta above threshold | Update proxy at controlled rate. Flag navigation dirty. |
 | Occluded | Missed for a short grace period | Freeze or predict briefly. Do not delete or teleport. |
-| Lost | Grace period exceeded | Disable proxy. Emit `OnObjectLost`. |
+| Dormant | Unseen for 10 s, up to the long unseen timeout | Proxy stays, marked stale. Can be reacquired with its ID. Looking away never removes proxies. |
+| Lost | **Evidence of absence** (its region is visible, the detector ran on it, and the expected detection rate there is high, yet it is not detected), **or** unseen for longer than the long unseen timeout (configurable, default 60 s) | Disable proxy. Emit `OnObjectLost`. |
 | Reacquired | Matching track/entity returns | Blend to new pose. Restore game binding if confidence is enough. |
+
+Loss is decided by evidence, not by a short timer (decision 2026-10-03, S3-T09). The `TrackingModel` setting keeps the previous behaviour as `Legacy` (Lost after the short grace period; no-depth observations at reduced confidence) for A/B comparison in SimLab.
 
 Events emitted by the world model: object added, updated, lost, `OnObjectMoveStarted`, `OnObjectPoseUpdated`, `OnObjectMoveEnded`. Poses that jump implausibly are clamped and blended, never applied raw.
 

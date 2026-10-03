@@ -23,6 +23,14 @@ namespace RealityForge.Perception
 
         [SerializeField] bool _simulateInEditor = true;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor only: wraps the device detector when perception starts, for example SimLab's phone emulation (rate,
+        /// latency, jitter, drops). Not compiled into builds, so phones always run the detector unwrapped.
+        /// </summary>
+        public static System.Func<IObjectDetector, IObjectDetector> EditorDetectorDecorator;
+#endif
+
         /// <summary>Run the detector only when the surprise gate expects it to reduce map error (PERCEPTION_METHOD.md).</summary>
         [SerializeField] bool _adaptiveDetection = true;
 
@@ -155,6 +163,7 @@ namespace RealityForge.Perception
 
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
+            _tracking.Model = _settings != null ? _settings.Current.trackingModel : TrackingModel.Legacy;
 
             // The player can switch models in Settings. Restart perception on the other one.
             if (_mode == Mode.Device && _settings != null && _settings.Current.detectorModel != _model)
@@ -192,6 +201,9 @@ namespace RealityForge.Perception
                 Services.Current.TryGet(out _depth);
                 _model = _settings != null ? _settings.Current.detectorModel : DetectorModel.Nano;
                 _detector = DetectorFactory.CreateForDevice(_classes, _model);
+#if UNITY_EDITOR
+                if (EditorDetectorDecorator != null) _detector = EditorDetectorDecorator(_detector);
+#endif
                 Build(Mode.Device);
                 return;
             }
@@ -252,12 +264,13 @@ namespace RealityForge.Perception
             var fusion = _counters != null ? _counters.Average(_fusionMs) : 0f;
             var frame = _counters != null ? _counters.Average(_counters.FrameMs) : 0f;
             Log.Info(LogCategory.ML,
-                "perf model=" + _pipeline.ModelName + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
+                "perf model=" + _pipeline.ModelName + " tracking=" + _tracking.Model + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
                 + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
                 + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
                 + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost
                 + " tile_passes=" + _pipeline.TilePasses + " excused=" + _tracker.ExcusedMisses
                 + " cand_dropped=" + _tracker.CandidatesDropped + " weak_matches=" + _tracker.LowConfidenceMatches
+                + " lost_evidence=" + _tracker.LostByEvidence + " lost_timeout=" + _tracker.LostByTimeout
                 + " cross_class=" + _tracker.CrossClassMatches + " class_switches=" + _tracker.ClassSwitches
                 + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));
         }
@@ -268,12 +281,28 @@ namespace RealityForge.Perception
             Plane? support = null;
             if (_planes != null && _planes.TryGetSupportPlane(out var plane)) support = plane;
 
+            var worldSpace = _tracking.Model == TrackingModel.WorldSpace;
             var tracks = _tracker.Tracks;
             for (var i = 0; i < tracks.Count; i++)
             {
                 var t = tracks[i];
                 if (t.State != TrackState.Tracked) continue;
-                if (_fusion.TryFuse(t, now, support, out var obs)) _store.Set(obs);
+                if (!worldSpace)
+                {
+                    if (_fusion.TryFuse(t, now, support, out var obs)) _store.Set(obs);
+                    continue;
+                }
+
+                // WorldSpace: geometry changes only with measurements (section 7). Place the measured box with the camera
+                // pose of its own frame, once per measurement. Fusing the coasting prediction at the current pose dragged
+                // objects away along wrong rays when the camera turned (SimLab S4), and that wrong position then fed the
+                // predictor and the visibility test.
+                if (_store.TryGet(t.TrackId, out var last) && last.Timestamp >= t.LastSeen) continue;
+                var predicted = t.Box;
+                t.Box = t.MeasuredBox;
+                var placed = _fusion.TryFuse(t, t.LastSeen, support, out var measured);
+                t.Box = predicted;
+                if (placed) _store.Set(measured);
             }
 
             if (_counters != null)
