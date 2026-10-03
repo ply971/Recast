@@ -161,6 +161,39 @@ namespace RealityForge.Tests.EditMode
             Assert.That(_device.TryImageUvToViewport(Vector2.zero, out _), Is.False);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ACameraAspectCropPreservesViewportAndWorldRoundTrips(bool transposed)
+        {
+            // A 4:3 camera image cropped to a 20:9 display occupies the middle 60% vertically.
+            var crop = Matrix4x4.TRS(new Vector3(0f, 0.2f, 0f), Quaternion.identity, new Vector3(1f, 0.6f, 1f));
+            _device.SetMatrices(transposed ? crop.transpose : crop, Projection());
+            var uv = new Vector2(0.25f, 0.35f);
+            Assert.That(_device.TryImageUvToViewport(uv, out var viewport), Is.True);
+            Assert.That(Vector2.Distance(viewport, new Vector2(0.25f, 0.25f)), Is.LessThan(1e-5f));
+            Assert.That(_device.TryImageUvToRay(uv, 0.0, out var ray, out _), Is.True);
+            Assert.That(_device.TryWorldToImageUv(ray.GetPoint(2f), 0.0, out var returned), Is.True);
+            Assert.That(Vector2.Distance(returned, uv), Is.LessThan(1e-4f));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CameraShaderRowVectorLayoutIncludesItsThirdRowTranslation(bool reversed)
+        {
+            // Matches ARCoreBackground.shader: mul(float4(u, v, 1, 0), display).xy.
+            // The unused rows need not make this 4x4 invertible; the 2D affine transform is invertible.
+            var display = Matrix4x4.zero;
+            display.m00 = reversed ? -1f : 1f;
+            display.m11 = reversed ? -0.6f : 0.6f;
+            display.m20 = reversed ? 1f : 0f;
+            display.m21 = reversed ? 0.8f : 0.2f;
+            _device.SetCameraDisplayMatrix(display, Projection());
+            var viewport = new Vector2(0.2f, 0.7f);
+            var shaderUv = display.transpose * new Vector4(viewport.x, viewport.y, 1f, 0f);
+            Assert.That(_device.TryImageUvToViewport(new Vector2(shaderUv.x, shaderUv.y), out var mapped), Is.True);
+            Assert.That(Vector2.Distance(mapped, viewport), Is.LessThan(1e-5f));
+        }
+
         [Test]
         public void TheDebugFlipsMirrorTheImagePointBeforeMapping()
         {
@@ -274,15 +307,15 @@ namespace RealityForge.Tests.EditMode
         {
             var store = new ObservationStore();
             for (var i = 0; i < 20; i++) store.Set(new ObjectObservation3D { TrackId = i });
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var n = 0; n < 5000; n++)
-                for (var i = 0; i < 20; i++)
-                {
-                    store.Set(new ObjectObservation3D { TrackId = i, Position = new Vector3(n, 0, 0) });
-                    store.TryGet(i, out _);
-                }
-
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThanOrEqualTo(0L));
+            AllocationAssert.None(() =>
+            {
+                for (var n = 0; n < 5000; n++)
+                    for (var i = 0; i < 20; i++)
+                    {
+                        store.Set(new ObjectObservation3D { TrackId = i, Position = new Vector3(n, 0, 0) });
+                        store.TryGet(i, out _);
+                    }
+            });
         }
 
         [Test]

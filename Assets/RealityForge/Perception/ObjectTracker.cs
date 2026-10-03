@@ -34,35 +34,74 @@ namespace RealityForge.Perception
         /// <summary>Unseen for this long: the track is Lost. This is the grace period before a proxy would be dropped.</summary>
         public float LostAfterSeconds = 1.2f;
 
-        public int CandidateDropAfterMisses = 2;
-        public int MaxTracks = 32;
+        public int CandidateDropAfterMisses = 3;
+
+        /// <summary>An object smaller than this, in model input pixels, cannot be expected in a pass: no miss is counted.</summary>
+        public float MinDetectablePixels = 14f;
+
+        /// <summary>Excused time stops counting after this, so an object that is never looked at still expires.</summary>
+        public float MaxExcusedSeconds = 3f;
+        public int MaxTracks = 64;
 
         /// <summary>A detection overlapping an existing same-class track by more than this is treated as a duplicate.</summary>
-        public float DuplicateIou = 0.7f;
+        public float DuplicateIou = 0.5f;
+
+        /// <summary>
+        /// Only detections at least this confident start new candidates. Weaker ones may still keep an existing,
+        /// confirmed track alive (two-stage association, as in ByteTrack), but never create one.
+        /// </summary>
+        public float SpawnConfidence = 0.45f;
+
+        /// <summary>Allow a detection of another class to continue a track when the boxes overlap this much.</summary>
+        public float CrossClassMinIou = 0.6f;
+
+        /// <summary>Score multiplier for a cross-class match, so a same-class match always wins a tie.</summary>
+        public float CrossClassPenalty = 0.8f;
+
+        /// <summary>A track's class changes only when another class has this many times the votes of the current one.</summary>
+        public float ClassSwitchRatio = 1.5f;
 
         public float MaxSpeedPerSecond = 3f;
         public float VelocityDecayPerMiss = 0.85f;
     }
 
     /// <summary>
-    /// IoU tracker with constant-velocity prediction and greedy one-to-one association. Keeps IDs stable
+    /// IoU tracker with camera-aware prediction and optimal one-to-one association in two stages. Keeps IDs stable
     /// across the low detector rate, smooths boxes, and lets an object hide briefly without a new ID.
     /// Track objects and working lists are pooled, so steady-state updates allocate nothing.
     /// </summary>
     public sealed class ObjectTracker : IObjectTracker
     {
-        struct Pair
-        {
-            public int Track;
-            public int Detection;
-            public float Score;
-        }
-
         readonly TrackerSettings _s;
         readonly List<TrackedObject2D> _tracks = new List<TrackedObject2D>(32);
         readonly Stack<TrackedObject2D> _pool = new Stack<TrackedObject2D>(32);
-        readonly List<Pair> _pairs = new List<Pair>(128);
         readonly List<int> _removeScratch = new List<int>(16);
+
+        // Object motion left after camera compensation. Keep the public image-space velocity unchanged.
+        readonly Dictionary<int, Vector2> _residualVelocities = new Dictionary<int, Vector2>(32);
+
+        /// <summary>Confidence-weighted class votes per track. A detector often flips between similar classes.</summary>
+        sealed class ClassVotes
+        {
+            public readonly int[] Ids = new int[4];
+            public readonly float[] Weights = new float[4];
+            public readonly string[] Labels = new string[4];
+            public int Count;
+
+            public void Clear() => Count = 0;
+        }
+
+        readonly HungarianSolver _solver = new HungarianSolver();
+        readonly List<int> _rows = new List<int>(64);
+        readonly List<int> _cols = new List<int>(64);
+
+        readonly Dictionary<int, ClassVotes> _votes = new Dictionary<int, ClassVotes>(32);
+        readonly Stack<ClassVotes> _votePool = new Stack<ClassVotes>(32);
+
+        public long CrossClassMatches { get; private set; }
+        public long LowConfidenceMatches { get; private set; }
+        public long CandidatesDropped { get; private set; }
+        public long ClassSwitches { get; private set; }
         bool[] _trackMatched = new bool[32];
         bool[] _detMatched = new bool[64];
         int _nextId = 1;
@@ -75,6 +114,41 @@ namespace RealityForge.Perception
         }
 
         public IReadOnlyList<TrackedObject2D> Tracks => _tracks;
+
+        Rect _passRegion = new Rect(0f, 0f, 1f, 1f);
+        float _passPixelsX = float.MaxValue;
+        float _passPixelsY = float.MaxValue;
+        double _lastPassTime = double.NaN;
+
+        /// <summary>
+        /// Describes the next Update: which part of the picture it covered, and how many model pixels one full image
+        /// width and height became. Applies to one Update, then resets to the whole picture.
+        /// </summary>
+        public void SetPassCoverage(Rect region, float pixelsPerImageWidth, float pixelsPerImageHeight)
+        {
+            _passRegion = region.width > 0f && region.height > 0f ? region : new Rect(0f, 0f, 1f, 1f);
+            _passPixelsX = pixelsPerImageWidth;
+            _passPixelsY = pixelsPerImageHeight;
+        }
+
+        /// <summary>Could the pass have seen this track? Objects that left the picture always count as missed.</summary>
+        bool Covered(TrackedObject2D t)
+        {
+            var b = t.Box;
+            var inImage = b.xMax > 0f && b.xMin < 1f && b.yMax > 0f && b.yMin < 1f;
+            if (!inImage || t.Excused >= _s.MaxExcusedSeconds) return true;
+
+            const float Tolerance = 0.005f;
+            var inside = b.xMin >= _passRegion.xMin - Tolerance && b.xMax <= _passRegion.xMax + Tolerance
+                         && b.yMin >= _passRegion.yMin - Tolerance && b.yMax <= _passRegion.yMax + Tolerance;
+            if (!inside) return false;
+            return Mathf.Min(b.width * _passPixelsX, b.height * _passPixelsY) >= _s.MinDetectablePixels;
+        }
+
+        public long ExcusedMisses { get; private set; }
+
+        /// <summary>Optional ego-motion aware prediction. Null keeps the plain 2D constant-velocity model.</summary>
+        public ITrackPredictor Predictor { get; set; }
         public long TracksCreated { get; private set; }
         public long TracksConfirmed { get; private set; }
         public long TracksLost { get; private set; }
@@ -98,6 +172,7 @@ namespace RealityForge.Perception
             _tracks.Clear();
             _nextId = 1;
             TracksCreated = TracksConfirmed = TracksLost = 0;
+            CrossClassMatches = LowConfidenceMatches = CandidatesDropped = ClassSwitches = 0;
         }
 
         // ---- Detector update ----
@@ -107,52 +182,165 @@ namespace RealityForge.Perception
             var detCount = detections?.Count ?? 0;
             EnsureCapacity(_tracks.Count, detCount);
 
-            // 1. Association candidates: same class, overlap with the track predicted to the capture time.
-            _pairs.Clear();
-            for (var t = 0; t < _tracks.Count; t++)
-            {
-                var track = _tracks[t];
-                var predicted = Predict(track, timestamp);
-                for (var d = 0; d < detCount; d++)
-                {
-                    var det = detections[d];
-                    if (det.ClassId != track.ClassId) continue;
-                    var score = Score(predicted, det.Box);
-                    if (score > 0f) _pairs.Add(new Pair { Track = t, Detection = d, Score = score });
-                }
-            }
-
-            SortPairsDescending();
-
             Array.Clear(_trackMatched, 0, _tracks.Count);
             Array.Clear(_detMatched, 0, detCount);
 
-            // 2. Greedy one-to-one assignment, best score first.
-            for (var i = 0; i < _pairs.Count; i++)
+            // 1. Strong detections against every track. 2. Weak detections against tracks still unmatched: they keep a
+            // known object or candidate alive but can never start a new one (ByteTrack).
+            Associate(detections, detCount, timestamp, strong: true);
+            Associate(detections, detCount, timestamp, strong: false);
+
+            // 3. Unmatched tracks coast and may go Occluded or Lost, but only if this pass could have seen them.
+            var passSeconds = double.IsNaN(_lastPassTime) ? 0.0 : Math.Max(0.0, timestamp - _lastPassTime);
+            _lastPassTime = timestamp;
+            for (var t = 0; t < _tracks.Count; t++)
             {
-                var p = _pairs[i];
-                if (_trackMatched[p.Track] || _detMatched[p.Detection]) continue;
-                _trackMatched[p.Track] = true;
-                _detMatched[p.Detection] = true;
-                ApplyMatch(_tracks[p.Track], detections[p.Detection], timestamp);
+                if (_trackMatched[t]) continue;
+                var track = _tracks[t];
+                if (Covered(track))
+                {
+                    ApplyMiss(track, timestamp);
+                }
+                else
+                {
+                    track.Excused += passSeconds;
+                    ExcusedMisses++;
+                }
             }
 
-            // 3. Unmatched tracks coast and may go Occluded or Lost.
-            for (var t = 0; t < _tracks.Count; t++)
-                if (!_trackMatched[t]) ApplyMiss(_tracks[t], timestamp);
+            _passRegion = new Rect(0f, 0f, 1f, 1f);
+            _passPixelsX = float.MaxValue;
+            _passPixelsY = float.MaxValue;
 
-            // 4. Unmatched detections start candidates, unless they duplicate a track that was just matched.
+            // 4. Unmatched strong detections start candidates, unless they duplicate a track that was just matched.
             for (var d = 0; d < detCount; d++)
             {
                 if (_detMatched[d]) continue;
                 var det = detections[d];
-                if (det.Confidence < _s.ConfidenceLow) continue;
+                if (det.Confidence < _s.SpawnConfidence) continue;
                 if (IsDuplicate(det)) continue;
                 if (_tracks.Count >= _s.MaxTracks) break;
                 Spawn(det, timestamp);
             }
 
             RemoveFinished(timestamp);
+        }
+
+        void Associate(IReadOnlyList<ObjectObservation2D> detections, int detCount, double timestamp, bool strong)
+        {
+            // Rows: tracks that may take part in this stage. Columns: detections of this stage.
+            _rows.Clear();
+            _cols.Clear();
+            for (var t = 0; t < _tracks.Count; t++)
+            {
+                if (_trackMatched[t]) continue;
+                var state = _tracks[t].State;
+                // Weak detections may feed any live track. They can never start one, and a candidate still needs a
+                // high smoothed confidence to confirm, so a weak-only false positive cannot become an object.
+                if (!strong && state == TrackState.Lost) continue;
+                _rows.Add(t);
+            }
+
+            for (var d = 0; d < detCount; d++)
+            {
+                if (_detMatched[d]) continue;
+                if (detections[d].Confidence < _s.ConfidenceLow) continue;
+                if (detections[d].Confidence >= _s.SpawnConfidence == strong) _cols.Add(d);
+            }
+
+            if (_rows.Count == 0 || _cols.Count == 0) return;
+
+            // Optimal one-to-one assignment on cost = 1 - score. A pair that is not allowed costs more than leaving both
+            // unmatched (the padding cost 1), so the solver never forces it. Crowded scenes of similar objects are
+            // where greedy matching swaps IDs; the optimal assignment avoids that.
+            var n = Math.Max(_rows.Count, _cols.Count);
+            _solver.Reset(n, 1f);
+            for (var r = 0; r < _rows.Count; r++)
+            {
+                var track = _tracks[_rows[r]];
+                var predicted = Predict(track, timestamp);
+                for (var c = 0; c < _cols.Count; c++)
+                {
+                    var det = detections[_cols[c]];
+                    float score;
+                    if (det.ClassId == track.ClassId)
+                    {
+                        score = Score(predicted, det.Box);
+                    }
+                    else
+                    {
+                        var iou = Iou(predicted, det.Box);
+                        score = iou >= _s.CrossClassMinIou ? iou * _s.CrossClassPenalty : 0f;
+                    }
+
+                    _solver.Set(r, c, score > 0f ? 1f - Mathf.Min(score, 0.999f) : 2f);
+                }
+            }
+
+            _solver.Solve();
+            for (var r = 0; r < _rows.Count; r++)
+            {
+                var c = _solver.ColumnOf(r);
+                if (c < 0 || c >= _cols.Count || _solver.Get(r, c) >= 1f) continue;
+                var t = _rows[r];
+                var d = _cols[c];
+                _trackMatched[t] = true;
+                _detMatched[d] = true;
+                var det = detections[d];
+                var track = _tracks[t];
+                if (!strong) LowConfidenceMatches++;
+                if (det.ClassId != track.ClassId) CrossClassMatches++;
+                ApplyMatch(track, det, timestamp);
+            }
+        }
+
+        void Vote(TrackedObject2D t, in ObjectObservation2D det)
+        {
+            if (!_votes.TryGetValue(t.TrackId, out var v))
+            {
+                v = _votePool.Count > 0 ? _votePool.Pop() : new ClassVotes();
+                v.Clear();
+                _votes[t.TrackId] = v;
+            }
+
+            var slot = -1;
+            for (var i = 0; i < v.Count; i++)
+                if (v.Ids[i] == det.ClassId) slot = i;
+            if (slot < 0)
+            {
+                if (v.Count < v.Ids.Length)
+                {
+                    slot = v.Count++;
+                }
+                else
+                {
+                    // Replace the weakest other class.
+                    slot = 0;
+                    for (var i = 1; i < v.Count; i++)
+                        if (v.Weights[i] < v.Weights[slot]) slot = i;
+                }
+
+                v.Ids[slot] = det.ClassId;
+                v.Weights[slot] = 0f;
+            }
+
+            v.Weights[slot] += Mathf.Max(0.05f, det.Confidence);
+            v.Labels[slot] = det.Label;
+
+            var current = -1;
+            var best = 0;
+            for (var i = 0; i < v.Count; i++)
+            {
+                if (v.Ids[i] == t.ClassId) current = i;
+                if (v.Weights[i] > v.Weights[best]) best = i;
+            }
+
+            if (current < 0 || (v.Ids[best] != t.ClassId && v.Weights[best] >= v.Weights[current] * _s.ClassSwitchRatio))
+            {
+                if (current >= 0) ClassSwitches++;
+                t.ClassId = v.Ids[best];
+                if (!string.IsNullOrEmpty(v.Labels[best])) t.Label = v.Labels[best];
+            }
         }
 
         // ---- Per-frame coasting ----
@@ -163,9 +351,9 @@ namespace RealityForge.Perception
             {
                 var t = _tracks[i];
                 t.LastAdvance = now;
-                t.Box = Extrapolate(t.MeasuredBox, t.Velocity, (float)(now - t.LastUpdate));
+                t.Box = Predict(t, now);
 
-                var unseen = now - t.LastSeen;
+                var unseen = now - t.LastSeen - Math.Min(t.Excused, _s.MaxExcusedSeconds);
                 if (t.State == TrackState.Tracked && unseen > _s.OccludeAfterSeconds)
                 {
                     t.State = TrackState.Occluded;
@@ -183,8 +371,21 @@ namespace RealityForge.Perception
 
         // ---- Matching ----
 
-        Rect Predict(TrackedObject2D track, double timestamp) =>
-            Extrapolate(track.MeasuredBox, track.Velocity, (float)(timestamp - track.LastUpdate));
+        Rect Predict(TrackedObject2D track, double timestamp) => Predict(track, timestamp, out _, out _);
+
+        Rect Predict(TrackedObject2D track, double timestamp, out bool cameraCompensated, out Rect cameraBox)
+        {
+            cameraBox = default;
+            cameraCompensated = Predictor != null && Predictor.TryPredict(track, timestamp, out cameraBox);
+            var seconds = (float)(timestamp - track.LastUpdate);
+            if (cameraCompensated)
+            {
+                _residualVelocities.TryGetValue(track.TrackId, out var residual);
+                return Extrapolate(cameraBox, residual, seconds);
+            }
+
+            return Extrapolate(track.MeasuredBox, track.Velocity, seconds);
+        }
 
         static Rect Extrapolate(Rect box, Vector2 velocity, float seconds)
         {
@@ -229,7 +430,10 @@ namespace RealityForge.Perception
             for (var t = 0; t < _tracks.Count; t++)
             {
                 var track = _tracks[t];
-                if (track.ClassId == det.ClassId && Iou(track.MeasuredBox, det.Box) > _s.DuplicateIou) return true;
+                // Compare with where the track is now predicted to be. The last measured box stays behind when the
+                // phone pans, which let a second track start on an object that already had one.
+                if (track.State == TrackState.Lost) continue;
+                if (track.ClassId == det.ClassId && Iou(track.Box, det.Box) > _s.DuplicateIou) return true;
             }
 
             return false;
@@ -238,7 +442,7 @@ namespace RealityForge.Perception
         void ApplyMatch(TrackedObject2D t, in ObjectObservation2D det, double timestamp)
         {
             var dt = (float)Math.Max(0.001, timestamp - t.LastUpdate);
-            var predicted = Predict(t, timestamp);
+            var predicted = Predict(t, timestamp, out var cameraCompensated, out var cameraBox);
             var a = _s.BoxSmoothing;
 
             var smoothed = new Rect(
@@ -251,6 +455,19 @@ namespace RealityForge.Perception
             measuredVelocity = Vector2.ClampMagnitude(measuredVelocity, _s.MaxSpeedPerSecond);
             t.Velocity = Vector2.Lerp(t.Velocity, measuredVelocity, _s.VelocitySmoothing);
 
+            if (cameraCompensated)
+            {
+                // A pan is already present in cameraBox. Learn only the remaining displacement so we do not
+                // add camera motion twice, while a moving object can coast through missed detections.
+                var residual = Vector2.ClampMagnitude((smoothed.center - cameraBox.center) / dt, _s.MaxSpeedPerSecond);
+                _residualVelocities.TryGetValue(t.TrackId, out var previous);
+                _residualVelocities[t.TrackId] = Vector2.Lerp(previous, residual, _s.VelocitySmoothing);
+            }
+            else
+            {
+                _residualVelocities.Remove(t.TrackId);
+            }
+
             t.MeasuredBox = smoothed;
             t.Box = smoothed;
             t.Confidence = Mathf.Lerp(t.Confidence, det.Confidence, _s.ConfidenceSmoothing);
@@ -260,7 +477,8 @@ namespace RealityForge.Perception
             t.LastSeen = timestamp;
             t.LastUpdate = timestamp;
             t.LastAdvance = timestamp;
-            if (!string.IsNullOrEmpty(det.Label)) t.Label = det.Label;
+            t.Excused = 0;
+            Vote(t, det);
 
             switch (t.State)
             {
@@ -289,11 +507,14 @@ namespace RealityForge.Perception
             t.MissedUpdates++;
             t.Age++;
             t.Velocity *= _s.VelocityDecayPerMiss;
+            if (_residualVelocities.TryGetValue(t.TrackId, out var residual))
+                _residualVelocities[t.TrackId] = residual * _s.VelocityDecayPerMiss;
             t.Confidence *= 0.92f;
 
-            var unseen = timestamp - t.LastSeen;
+            var unseen = timestamp - t.LastSeen - Math.Min(t.Excused, _s.MaxExcusedSeconds);
             if (t.State == TrackState.Candidate && t.MissedUpdates >= _s.CandidateDropAfterMisses)
             {
+                CandidatesDropped++;
                 t.State = TrackState.Lost;
                 return;
             }
@@ -323,8 +544,10 @@ namespace RealityForge.Perception
             t.EverConfirmed = false;
             t.MissedUpdates = 0;
             t.FirstSeen = t.LastSeen = t.LastUpdate = t.LastAdvance = timestamp;
+            t.Excused = 0;
             _tracks.Add(t);
             TracksCreated++;
+            Vote(t, det);
         }
 
         void RemoveFinished(double timestamp)
@@ -350,6 +573,13 @@ namespace RealityForge.Perception
 
         void Release(TrackedObject2D t)
         {
+            _residualVelocities.Remove(t.TrackId);
+            if (_votes.TryGetValue(t.TrackId, out var votes))
+            {
+                _votes.Remove(t.TrackId);
+                _votePool.Push(votes);
+            }
+
             t.Label = null;
             _pool.Push(t);
         }
@@ -360,23 +590,6 @@ namespace RealityForge.Perception
         {
             if (_trackMatched.Length < tracks) _trackMatched = new bool[Math.Max(tracks, _trackMatched.Length * 2)];
             if (_detMatched.Length < detections) _detMatched = new bool[Math.Max(detections, _detMatched.Length * 2)];
-        }
-
-        // Small lists, so insertion sort is fastest and allocation free.
-        void SortPairsDescending()
-        {
-            for (var i = 1; i < _pairs.Count; i++)
-            {
-                var key = _pairs[i];
-                var j = i - 1;
-                while (j >= 0 && _pairs[j].Score < key.Score)
-                {
-                    _pairs[j + 1] = _pairs[j];
-                    j--;
-                }
-
-                _pairs[j + 1] = key;
-            }
         }
     }
 }

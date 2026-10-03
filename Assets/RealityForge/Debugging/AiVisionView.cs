@@ -13,7 +13,7 @@ namespace RealityForge.Debugging
     /// </summary>
     public sealed class AiVisionView : MonoBehaviour
     {
-        public const int MaxBoxes = 32;
+        public const int MaxBoxes = 64;
 
         [SerializeField] RectTransform _boxRoot;
         [SerializeField] GameObject _panelRoot;
@@ -24,8 +24,7 @@ namespace RealityForge.Debugging
         sealed class Widget
         {
             public RectTransform Root;
-            public Image Fill;
-            public Outline Outline;
+            public DetectionBoxGraphic Box;
             public Text Label;
             public long Key;
             public bool Shown;
@@ -154,9 +153,8 @@ namespace RealityForge.Debugging
             w.Root.anchorMax = max;
             w.Root.offsetMin = Vector2.zero;
             w.Root.offsetMax = Vector2.zero;
-            w.Fill.color = new Color(style.Color.r, style.Color.g, style.Color.b, 0.10f);
-            w.Outline.effectColor = style.Color;
-            w.Outline.effectDistance = new Vector2(style.OutlineWidth, style.OutlineWidth);
+            w.Box.color = style.Color;
+            w.Box.OutlineWidth = style.OutlineWidth;
             w.Label.color = style.Color;
             if (!w.Shown)
             {
@@ -250,12 +248,10 @@ namespace RealityForge.Debugging
 
         Widget CreateWidget(int index)
         {
-            var root = new GameObject("Box" + index, typeof(RectTransform), typeof(Image), typeof(Outline));
+            var root = new GameObject("Box" + index, typeof(RectTransform), typeof(DetectionBoxGraphic));
             root.transform.SetParent(_boxRoot, false);
-            var fill = root.GetComponent<Image>();
-            fill.raycastTarget = false;
-            var outline = root.GetComponent<Outline>();
-            outline.useGraphicAlpha = false;
+            var box = root.GetComponent<DetectionBoxGraphic>();
+            box.raycastTarget = false;
 
             var labelGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
             labelGo.transform.SetParent(root.transform, false);
@@ -274,7 +270,7 @@ namespace RealityForge.Debugging
             lrt.sizeDelta = new Vector2(0f, 34f);
 
             root.SetActive(false);
-            return new Widget { Root = (RectTransform)root.transform, Fill = fill, Outline = outline, Label = label };
+            return new Widget { Root = (RectTransform)root.transform, Box = box, Label = label };
         }
     }
 }

@@ -2,6 +2,20 @@
 
 Goal: choose between YOLOX-Nano and YOLOX-Tiny using measurements from the Samsung Galaxy A73 5G, as the plan requires. Desktop numbers do not count.
 
+## 2026-09-30: initial surprise-gate run failed acceptance
+
+Build `2d0b5b1+dirty`, A73 SM-A736B / Android 14 / Adreno 642L, Nano / Balanced. The owner reports the run did not work. [Raw perf and mode-transition evidence](QA/EVIDENCE/2026-09-30-a73-sgof-2d0b5b1.txt) was recovered from Wi-Fi adb logcat, including its buffered history. AI Vision mode and separate still/pan/cup phase boundaries are not established by these logs.
+
+Seven non-initial Free Builder samples (`19:30:21.022`-`19:31:21.122`, phone clock) give median logged `infer_ms=170.1`, `latency_ms=175.3`, `hz=1.4`, `frame_ms=34.6`. Across 60.100 s, `created` rose 5 -> 32, `gate_runs` 17 -> 90 and `gate_skips` 211 -> 1578. Six samples had no confirmed tracks; one had one. `dropped=0` and `stalls=0` in this segment, but the earlier startup segment logged one stall. Full aggregation rules, ranges and limitations are in [PERCEPTION_METHOD.md](RESEARCH/PERCEPTION_METHOD.md#phone-evidence-captured-2026-09-30).
+
+The earlier ~150 ms / ~7 Hz Nano numbers are approximate historical context, not a matched baseline. Lower detector activity has not demonstrated better tracking or lower energy use. No Tiny comparison was captured, and the object-by-object visual scorecard is incomplete. **No model-selection decision or device gate passes on this evidence.** D04, D06, D20 and motion-to-proxy latency remain **not verified on device** to their full acceptance criteria. The gate/tracker refresh-deadline mismatch must be regression-tested before another comparison.
+
+Follow-up on gate fix `42ed2f9+dirty`: the APK installed and launched successfully. Three post-startup Free Builder samples on **Nano / Quality** give median logged `infer_ms=155.4`, `latency_ms=160.1`, `hz=6.0`, `frame_ms=37.1`. Over their 20.062 s endpoint span, `created=20 -> 44`, `gate_runs=48 -> 124`, `gate_skips=186 -> 432`. This is a different preset and uncontrolled scene, so it does not establish improvement over Balanced. [Evidence](QA/EVIDENCE/2026-09-30-a73-sgof-42ed2f9.txt) and the newly diagnosed camera-projector failure are described in [the research record](RESEARCH/PERCEPTION_METHOD.md#phone-follow-up-on-42ed2f9dirty). No benchmark decision is made.
+
+Follow-up on mapping fix `fab1a0b+dirty`: ten pre-pause Free Builder samples on Nano / Quality (`20:08:08.379`-`20:09:38.565`, 90.186 s) give median `infer_ms=169.5`, `latency_ms=175.4`, logged `hz=4.5`, `frame_ms=38.3`. Counters: `created=4 -> 37`, `gate_runs=52 -> 314`, `gate_skips=93 -> 1399`; startup stalls remain 1. Native camera mapping now reports valid, but an opaque overlay defect was also found. [Raw evidence](QA/EVIDENCE/2026-09-30-a73-sgof-fab1a0b.txt). The owner still reports inaccurate tracking. No matched comparison, model-selection decision or device acceptance pass follows.
+
+D02 retest on `20d8f53+dirty`, Nano / Quality: 14 nonzero pre-pause samples over 130.361 s give median `infer_ms=164.2`, `latency_ms=169.45`, logged `hz=2.65`, `frame_ms=38.5`. `created=2 -> 64`, `gate_runs=17 -> 402`, `gate_skips=33 -> 1903`; one startup stall. The owner reports movement/occlusion ID changes. [Evidence and AR interruptions](QA/EVIDENCE/2026-09-30-a73-overlay-retest-20d8f53.txt). No accuracy improvement or model-selection decision is established.
+
 The development APK already contains both models and a switch between them. You do not need to build anything. You need about 30 minutes, a desk and a USB cable.
 
 ## Before you start
@@ -41,7 +55,7 @@ perf model=yolox_nano preset=Balanced hz=9.8 infer_ms=41.2 latency_ms=68.0 fusio
 |-------|---------|-------------|
 | `hz` | Detections finished per second | 8 to 15, or lower if tracking stays stable |
 | `infer_ms` | Time from submit to result | Lower is better. Must fit inside 1000 / Hz |
-| `latency_ms` | Camera frame to tracker update | Whole movement latency should stay under 250 ms median |
+| `latency_ms` | CPU-image acquisition to result collection, using Unity's monotonic uptime (S2-T06) | Excludes sensor exposure-to-acquisition delay and subsequent fusion/proxy work. The whole movement-latency target remains under 250 ms median; this counter alone cannot prove it. |
 | `frame_ms` | Average render frame time | 33 ms or less (30 FPS minimum) |
 | `dropped` | Frames the detector refused | Should stay near zero |
 | `stalls` | Detector did not answer for 2 s | Must be zero |

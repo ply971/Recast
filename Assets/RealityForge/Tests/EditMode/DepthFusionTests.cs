@@ -242,10 +242,10 @@ namespace RealityForge.Tests.EditMode
             var track = Track(0.5f, 0.5f, 0.2f, 0.2f);
             for (var i = 0; i < 100; i++) fusion.TryFuse(track, 0.0, null, out _);
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 10000; i++) fusion.TryFuse(track, 0.0, null, out _);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.That(allocated, Is.LessThanOrEqualTo(0L));
+            AllocationAssert.None(() =>
+            {
+                for (var i = 0; i < 10000; i++) fusion.TryFuse(track, 0.0, null, out _);
+            });
         }
 
         [Test]

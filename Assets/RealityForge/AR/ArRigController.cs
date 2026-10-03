@@ -19,8 +19,16 @@ namespace RealityForge.AR
 
         readonly CameraPermission _permission = new CameraPermission();
 
+        Camera _poseCamera;
+        Vector3 _lastProbePosition;
+        float _travelled;
+        float _nextProbe;
+
         void OnEnable()
         {
+            _poseCamera = GetComponentInChildren<Camera>(true);
+            _travelled = 0f;
+            _nextProbe = 0f;
             var services = Services.Current;
             Replace<ISessionProvider>(services, _session);
             Replace<IPlaneProvider>(services, _planes);
@@ -29,6 +37,18 @@ namespace RealityForge.AR
             Replace<IFrameSource>(services, _frames);
             Replace<IDepthProvider>(services, _depth);
             Replace<IViewProjector>(services, _projector);
+        }
+
+        // Logs how far the virtual camera moved. If the phone moves and this stays near zero, the pose driver is not tracking.
+        void Update()
+        {
+            if (_poseCamera == null) return;
+            var position = _poseCamera.transform.position;
+            _travelled += Vector3.Distance(position, _lastProbePosition);
+            _lastProbePosition = position;
+            if (Time.unscaledTime < _nextProbe) return;
+            _nextProbe = Time.unscaledTime + 1f;
+            Log.Info(LogCategory.AR, "camera pose pos=" + position.ToString("F2") + " travelled=" + _travelled.ToString("F2") + "m yaw=" + _poseCamera.transform.eulerAngles.y.ToString("F0"));
         }
 
         void OnDisable()

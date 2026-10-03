@@ -59,6 +59,9 @@ namespace RealityForge.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+
+            // Leave the editor on the entry scene, so pressing Play starts the app the way a phone does.
+            EditorSceneManager.OpenScene(paths[0], OpenSceneMode.Single);
             Debug.Log($"[RealityForge] Generated {paths.Count} scenes.");
         }
 
@@ -83,6 +86,7 @@ namespace RealityForge.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             new GameObject("AppRoot").AddComponent<AppRoot>();
+            new GameObject("InteractionInput").AddComponent<RealityForge.Interaction.InteractionInput>();
 
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
@@ -170,24 +174,28 @@ namespace RealityForge.Editor
             var canvas = UiBuilder.CreateCanvas("MenuCanvas", 0);
             var view = canvas.gameObject.AddComponent<MainMenuView>();
 
-            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 96, TextAnchor.UpperCenter, 0f);
+            // Title and buttons are both anchored to the top, so the buttons always start below the title on any
+            // aspect ratio. Landscape phones are about 2.2:1, which leaves roughly 960 canvas units of height.
+            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 84, TextAnchor.UpperCenter, 0f);
             var titleRt = canvas.transform.Find("Title") as RectTransform;
             titleRt.anchorMin = new Vector2(0f, 1f);
             titleRt.anchorMax = new Vector2(1f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -60f);
-            titleRt.sizeDelta = new Vector2(0f, 140f);
+            titleRt.anchoredPosition = new Vector2(0f, -40f);
+            titleRt.sizeDelta = new Vector2(0f, 110f);
 
-            var column = UiBuilder.Column(canvas.transform, "Buttons", new Vector2(900f, 780f), 22f, 0);
-            column.anchoredPosition = new Vector2(0f, -40f);
+            var column = UiBuilder.Column(canvas.transform, "Buttons", new Vector2(900f, 560f), 18f, 0);
+            column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
+            column.pivot = new Vector2(0.5f, 1f);
+            column.anchoredPosition = new Vector2(0f, -175f);
 
-            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 110f, UiBuilder.Accent);
-            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 110f, UiBuilder.Accent);
-            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 110f, UiBuilder.Accent);
-            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 110f, UiBuilder.Accent);
-            var row = UiBuilder.Row(column, "SecondaryRow", 100f, 22f);
-            var settings = UiBuilder.Button(row, "Settings", "Settings", 100f, UiBuilder.AccentDark);
-            var exit = UiBuilder.Button(row, "Exit", "Exit", 100f, UiBuilder.AccentDark);
+            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 96f, UiBuilder.Accent);
+            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 96f, UiBuilder.Accent);
+            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 96f, UiBuilder.Accent);
+            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 96f, UiBuilder.Accent);
+            var row = UiBuilder.Row(column, "SecondaryRow", 88f, 18f);
+            var settings = UiBuilder.Button(row, "Settings", "Settings", 88f, UiBuilder.AccentDark);
+            var exit = UiBuilder.Button(row, "Exit", "Exit", 88f, UiBuilder.AccentDark);
 
             var error = UiBuilder.Label(canvas.transform, "Error", string.Empty, 36, TextAnchor.LowerCenter);
             error.color = new Color(1f, 0.6f, 0.5f);
@@ -321,6 +329,18 @@ namespace RealityForge.Editor
             PrefabUtility.InstantiatePrefab(rig);
             var markerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArAssetBuilder.MarkerPrefabPath);
 
+            // The live world model and the invisible colliders of real objects and the desk (S3-T01 to T03).
+            var world = new GameObject("World");
+            world.AddComponent<RealityForge.WorldModel.WorldRuntime>();
+            var proxies = world.AddComponent<RealityForge.PhysicsProxies.ProxyManager>();
+            world.AddComponent<RealityForge.PhysicsProxies.BindingRuntime>();
+            var lineMaterial = AssetDatabase.LoadAssetAtPath<Material>(ArAssetBuilder.DebugLineMaterialPath);
+            var navigation = world.AddComponent<RealityForge.Navigation.NavigationField>();
+            var navigationView = world.AddComponent<RealityForge.Navigation.NavigationDebugView>();
+            Set(navigationView, "_field", navigation);
+            Set(navigationView, "_material", lineMaterial);
+            Set(proxies, "_debugMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/AR/Materials/ArPlane.mat"));
+
             var canvas = UiBuilder.CreateCanvas("ModeCanvas", 0);
             var view = new GameObject("ModeHudHolder").AddComponent<ModeHudView>();
             view.transform.SetParent(canvas.transform, false);
@@ -360,6 +380,11 @@ namespace RealityForge.Editor
             var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
             Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(520f, 40f), new Vector2(260f, 90f));
 
+            var dropBall = UiBuilder.Button(hud.transform, "DropBall", "Drop ball", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 40f), new Vector2(300f, 90f));
+            var clearBalls = UiBuilder.Button(hud.transform, "ClearBalls", "Clear balls", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 40f), new Vector2(300f, 90f));
+
             var blocking = UiBuilder.Stretch(canvas.transform, "ArBlockingOverlay", new Color(0.02f, 0.04f, 0.08f, 0.94f));
             var blockPanel = UiBuilder.Box(blocking, "Panel", new Vector2(1200f, 640f), UiBuilder.Panel);
             var blockTitle = UiBuilder.Label(blockPanel, "Title", "", 64, TextAnchor.UpperCenter);
@@ -387,6 +412,13 @@ namespace RealityForge.Editor
             Set(place, "_markerPrefab", markerPrefab);
             Set(place, "_undo", undo);
             Set(place, "_clear", clear);
+            var dropper = shell.AddComponent<BallDropper>();
+            Set(dropper, "_drop", dropBall);
+            Set(dropper, "_clear", clearBalls);
+            Set(dropper, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/Shell/Materials/PlacedMarker.mat"));
+            var probe = shell.AddComponent<PathProbe>();
+            Set(probe, "_markers", place);
+            Set(probe, "_material", lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
             Set(arShell, "_indicator", indicator.GetComponent<Image>());

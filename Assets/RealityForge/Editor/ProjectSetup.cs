@@ -39,8 +39,10 @@ namespace RealityForge.Editor
         public static void ApplyAndroidSettings()
         {
             ApplyPlayerSettings();
+            ApplyPhysicsLayers();
             ApplyUrp();
             ApplyXrLoader();
+            ApplyEditorSimulation();
             ApplyArCoreSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("[RealityForge] Android project settings applied.");
@@ -61,6 +63,27 @@ namespace RealityForge.Editor
             }
         }
 
+        /// <summary>Names the layers that real-object proxies and virtual content use, so the physics matrix is readable.</summary>
+        static void ApplyPhysicsLayers()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (assets == null || assets.Length == 0) throw new InvalidOperationException("ProjectSettings/TagManager.asset could not be loaded.");
+
+            var tagManager = new SerializedObject(assets[0]);
+            var layers = tagManager.FindProperty("layers");
+            SetLayer(layers, RealityForge.PhysicsProxies.PhysicsLayers.RealProxy, RealityForge.PhysicsProxies.PhysicsLayers.RealProxyName);
+            SetLayer(layers, RealityForge.PhysicsProxies.PhysicsLayers.Virtual, RealityForge.PhysicsProxies.PhysicsLayers.VirtualName);
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetLayer(SerializedProperty layers, int index, string name)
+        {
+            var slot = layers.GetArrayElementAtIndex(index);
+            if (!string.IsNullOrEmpty(slot.stringValue) && slot.stringValue != name)
+                throw new InvalidOperationException("Layer " + index + " is already named " + slot.stringValue + ".");
+            slot.stringValue = name;
+        }
+
         static void ApplyPlayerSettings()
         {
             PlayerSettings.companyName = CompanyName;
@@ -71,6 +94,12 @@ namespace RealityForge.Editor
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = MinAndroidSdk;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+
+            // ARCore's camera background failed on Vulkan on the reference phone (Galaxy A73, Adreno 642L): the log showed
+            // "Vulkan render thread task handler is inactive" and "texture buffer handle is null" every frame, and the
+            // screen stayed black. OpenGL ES 3 is the widely used path for ARCore, so it is the only API for Android.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
 
             // Landscape only for game modes. One orientation reduces QA (PROJECT_SPEC.md section 2.3).
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -170,6 +199,32 @@ namespace RealityForge.Editor
                 if (!XRPackageMetadataStore.AssignLoader(manager, ArCoreLoaderType, group))
                     throw new InvalidOperationException("Could not assign the ARCore loader for Android.");
             }
+
+            EditorUtility.SetDirty(perBuild);
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(manager);
+        }
+
+        // ---- Editor only: AR Foundation's simulated room, so AR flows can be tried without a phone ----
+
+        const string SimulationLoaderType = "UnityEngine.XR.Simulation.SimulationLoader";
+
+        static void ApplyEditorSimulation()
+        {
+            EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget perBuild);
+            if (perBuild == null) return;
+
+            const BuildTargetGroup group = BuildTargetGroup.Standalone;
+            if (!perBuild.HasSettingsForBuildTarget(group)) perBuild.CreateDefaultSettingsForBuildTarget(group);
+            if (!perBuild.HasManagerSettingsForBuildTarget(group)) perBuild.CreateDefaultManagerSettingsForBuildTarget(group);
+
+            // The loader never starts on its own, so normal Play and tests see no AR device. ArSimulationPlay starts it
+            // for one session on request (menu: RealityForge > Play With AR Simulation).
+            var general = perBuild.SettingsForBuildTarget(group);
+            general.InitManagerOnStart = false;
+            var manager = perBuild.ManagerSettingsForBuildTarget(group);
+            if (!XRPackageMetadataStore.IsLoaderAssigned(SimulationLoaderType, group) && !XRPackageMetadataStore.AssignLoader(manager, SimulationLoaderType, group))
+                throw new InvalidOperationException("Could not assign the XR Simulation loader for the editor.");
 
             EditorUtility.SetDirty(perBuild);
             EditorUtility.SetDirty(general);

@@ -1,0 +1,36 @@
+Verbatim filtered D02 retest logcat. Phone clock preserved; Nano / Quality, phases unlabelled.
+Owner reports ID changes during movement or occlusion. Includes post-pause rows excluded from measured segment.
+
+09-29 20:28:05.524 24914 24970 I Unity   : [App] RealityForge started. 1.0 (20d8f53+dirty) built 2026-09-29T23:22:21Z on samsung SM-A736B | Android OS 14 / API-34 (UP1A.231005.007/A736BXXS9EXH2) | Adreno (TM) 642L | RAM 7333 MB | Unity 6000.3.24f1
+09-29 20:28:35.149 24914 24970 I Unity   : [App] state MainMenu -> ModeLoading (FreeBuilder)
+09-29 20:28:35.403 24914 24970 I Unity   : [AR] session CheckingSupport
+09-29 20:28:35.481 24914 24970 I Unity   : [App] state ModeLoading -> ModePlaying (FreeBuilder)
+09-29 20:28:35.523 24914 24970 I Unity   : [AR] session Initializing
+09-29 20:28:36.742 24914 24970 I Unity   : [AR] camera image mapping valid=True row0=(1.0000,0.0000) row1=(0.0000,-0.8000) translation=(0.0000,0.9000)
+09-29 20:39:32.405 24914 24970 I Unity   : [AR] session Tracking
+09-29 20:39:32.587 24914 24970 I Unity   : [ML] perception started: Device, model yolox_nano, frames from AR camera CPU image, letterboxed to 416
+09-29 20:39:38.704 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=0.0 infer_ms=0.0 latency_ms=0.0 fusion_ms=0.00 frame_ms=33.5 dropped=0 stalls=0 tracks=0 created=0 lost=0 gate_runs=1 gate_skips=0 gate_cost_ms=150
+09-29 20:39:42.593 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=5.1 infer_ms=172.9 latency_ms=177.5 fusion_ms=0.01 frame_ms=91.7 dropped=0 stalls=1 tracks=1 created=2 lost=0 gate_runs=17 gate_skips=33 gate_cost_ms=159
+09-29 20:39:52.620 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=7.0 infer_ms=170.3 latency_ms=175.0 fusion_ms=0.02 frame_ms=43.5 dropped=0 stalls=1 tracks=3 created=5 lost=1 gate_runs=62 gate_skips=93 gate_cost_ms=164
+09-29 20:39:57.106 24914 24970 I Unity   : [AR] session Initializing
+09-29 20:39:57.137 24914 24970 I Unity   : [AR] session Tracking
+09-29 20:40:02.621 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=4.4 infer_ms=165.5 latency_ms=170.4 fusion_ms=0.02 frame_ms=37.4 dropped=0 stalls=1 tracks=1 created=7 lost=4 gate_runs=105 gate_skips=175 gate_cost_ms=154
+09-29 20:40:12.660 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.3 infer_ms=163.1 latency_ms=168.1 fusion_ms=0.02 frame_ms=38.2 dropped=0 stalls=1 tracks=0 created=15 lost=7 gate_runs=147 gate_skips=260 gate_cost_ms=167
+09-29 20:40:22.698 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.0 infer_ms=164.8 latency_ms=169.6 fusion_ms=0.02 frame_ms=34.5 dropped=0 stalls=1 tracks=0 created=15 lost=7 gate_runs=155 gate_skips=511 gate_cost_ms=192
+09-29 20:40:32.715 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.7 infer_ms=165.2 latency_ms=170.1 fusion_ms=0.01 frame_ms=34.9 dropped=0 stalls=1 tracks=0 created=15 lost=7 gate_runs=162 gate_skips=768 gate_cost_ms=186
+09-29 20:40:42.733 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=3.5 infer_ms=165.3 latency_ms=170.5 fusion_ms=0.02 frame_ms=39.3 dropped=0 stalls=1 tracks=2 created=21 lost=7 gate_runs=181 gate_skips=963 gate_cost_ms=167
+09-29 20:40:52.753 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=7.2 infer_ms=164.6 latency_ms=170.0 fusion_ms=0.04 frame_ms=41.5 dropped=0 stalls=1 tracks=2 created=33 lost=9 gate_runs=232 gate_skips=1008 gate_cost_ms=157
+09-29 20:41:02.756 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=7.2 infer_ms=160.8 latency_ms=166.1 fusion_ms=0.04 frame_ms=40.7 dropped=0 stalls=1 tracks=3 created=41 lost=10 gate_runs=285 gate_skips=1037 gate_cost_ms=151
+09-29 20:41:08.271 24914 24970 I Unity   : [AR] session Initializing
+09-29 20:41:09.678 24914 24970 I Unity   : [AR] session Tracking
+09-29 20:41:12.781 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=2.0 infer_ms=160.3 latency_ms=165.5 fusion_ms=0.01 frame_ms=42.4 dropped=0 stalls=1 tracks=0 created=46 lost=14 gate_runs=308 gate_skips=1186 gate_cost_ms=162
+09-29 20:41:22.791 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=2.9 infer_ms=160.4 latency_ms=165.4 fusion_ms=0.01 frame_ms=35.6 dropped=0 stalls=1 tracks=0 created=54 lost=15 gate_runs=337 gate_skips=1345 gate_cost_ms=164
+09-29 20:41:32.820 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=2.4 infer_ms=163.2 latency_ms=168.4 fusion_ms=0.01 frame_ms=38.8 dropped=0 stalls=1 tracks=0 created=60 lost=16 gate_runs=363 gate_skips=1505 gate_cost_ms=175
+09-29 20:41:42.882 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.1 infer_ms=161.5 latency_ms=166.9 fusion_ms=0.01 frame_ms=35.6 dropped=0 stalls=1 tracks=0 created=61 lost=17 gate_runs=393 gate_skips=1651 gate_cost_ms=170
+09-29 20:41:46.194 24914 24970 I Unity   : [AR] session Limited (InsufficientLight)
+09-29 20:41:51.352 24914 24970 I Unity   : [AR] session Tracking
+09-29 20:41:52.954 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.0 infer_ms=163.8 latency_ms=169.3 fusion_ms=0.01 frame_ms=36.1 dropped=0 stalls=1 tracks=0 created=64 lost=17 gate_runs=402 gate_skips=1903 gate_cost_ms=183
+09-29 20:42:00.739 24914 24970 I Unity   : [App] state ModePlaying -> Paused (FreeBuilder)
+09-29 20:42:02.994 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=5.6 infer_ms=168.8 latency_ms=174.1 fusion_ms=0.04 frame_ms=39.4 dropped=0 stalls=1 tracks=2 created=71 lost=17 gate_runs=443 gate_skips=1992 gate_cost_ms=177
+09-29 20:42:13.024 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=4.2 infer_ms=167.3 latency_ms=172.2 fusion_ms=0.03 frame_ms=40.2 dropped=0 stalls=1 tracks=1 created=73 lost=18 gate_runs=481 gate_skips=2093 gate_cost_ms=168
+09-29 20:42:23.033 24914 24970 I Unity   : [ML] perf model=yolox_nano preset=Quality hz=1.0 infer_ms=166.8 latency_ms=171.5 fusion_ms=0.01 frame_ms=34.4 dropped=0 stalls=1 tracks=0 created=75 lost=19 gate_runs=494 gate_skips=2329 gate_cost_ms=171

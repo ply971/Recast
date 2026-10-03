@@ -45,6 +45,12 @@ namespace RealityForge.Core
         /// Used to draw overlays that line up with the camera picture whatever the screen rotation.
         /// </summary>
         bool TryImageUvToViewport(Vector2 imageUv, out Vector2 viewport);
+
+        /// <summary>
+        /// Where a world point appears in the camera image at the given time, as image UV (origin bottom left).
+        /// False when the point is behind the camera or no pose is known. The inverse of TryImageUvToRay.
+        /// </summary>
+        bool TryWorldToImageUv(Vector3 world, double timestamp, out Vector2 imageUv);
     }
 
     /// <summary>A tracked object placed in world space.</summary>

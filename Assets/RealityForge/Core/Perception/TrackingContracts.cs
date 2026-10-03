@@ -52,6 +52,12 @@ namespace RealityForge.Core
         public double LastUpdate;
         public double LastAdvance;
 
+        /// <summary>
+        /// Seconds of detection passes that could not have seen this object (it was outside the region looked at, or
+        /// too small in it). They do not count toward occlusion or loss. Reset when the object is seen.
+        /// </summary>
+        public double Excused;
+
         /// <summary>Number of detector updates the track has lived through.</summary>
         public int Age;
 

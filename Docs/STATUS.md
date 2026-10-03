@@ -1,5 +1,17 @@
 # Project status
 
+## Sprint 3 completion audit: 2026-10-03
+
+Active branch: `sprint-3/S3-T07-completion-audit` in `D:/Unity/work/recast-s3`, authorized by the owner for a full Sprint 3 audit. **Sprint 3 is not accepted as complete.** Targeted repairs and regression tests were added for proxy rotation, duplicate observations, pose-jump limits, binding loss policies, UI touch ownership, navigation endpoints and diagnostics. A separate C# compile check passed, but current Unity testing is blocked by editor startup/licensing failures. Prior test totals below are historical. See [the requirement matrix, actual verification results, remaining blockers and device steps](QA/SPRINT3_COMPLETION_AUDIT_2026-10-03.md). Existing uncommitted perception/settings edits are preserved; nothing was pushed or merged.
+
+## Active Sprint 3 worktree update: 2026-09-30
+
+This update applies to `D:/Unity/work/recast-s3`, branch `sprint-3/S3-T01-world-model-registry`; the older main-branch status below is historical. Phone testing has now occurred and **failed acceptance**: the owner reports poor environment detection, supported by high track creation and few confirmed objects in the captured logs.
+
+Measured results are in [PERCEPTION_METHOD.md](RESEARCH/PERCEPTION_METHOD.md) and [MODEL_BENCHMARK.md](MODEL_BENCHMARK.md). Four faults have been reproduced and patched: gated detections outliving tracker deadlines (`42ed2f9`), and camera display-transform/crop rejection blocking image-to-world projection (`fab1a0b`), opaque filled detection outlines hiding the camera, and camera prediction discarding learned object motion. The normal Unity runner passes **434 EditMode and 57 PlayMode tests**. The owner specifically reports disappearing objects and changing IDs; that remains unresolved. This is not device acceptance; D04, D06, D20 and D22 remain unpassed. See [the exact validation record and repeat steps](QA/SGOF_DEVICE_FIX_2026-09-30.md).
+
+No push or merge has occurred. Further perception research, visual redesign and Sprint 4 have not been completed; reliable phone perception remains the immediate work. iOS is **not built**.
+
 Last updated: 2026-09-19. Branch `main`. Android only for the seminar. iOS deferred.
 
 ## Where we are
@@ -29,6 +41,19 @@ Sprint 3 onwards has **not been started**. The plan makes Sprint 2 a hard gate: 
 | S2-T05 | AI Vision: boxes, IDs, states, 3D gizmos, timings | PlayMode tests on real scenes, 20 enter/exit cycles clean |
 
 Test counts at the last run: 233 EditMode (4 need a GPU and run with `-WithGraphics`), 17 PlayMode, 46 Python, format check clean.
+
+### Sprint 3 (in progress on branch `sprint-3/S3-T01-world-model-registry`, not merged)
+
+| Task | What it is | Result so far |
+|------|-----------|---------------|
+| S3-T01 | World model: stable entity IDs, movement states, queries, scripted mock world | Unity tests pass |
+| S3-T02 | Invisible physics proxies for real objects and the desk | Unity tests pass, a virtual ball lands on a proxy in a physics test |
+| S3-T03 | Perception feeds the world; Drop ball test tool | Unity tests pass. APK built (71a6e1d) |
+| S3-T04 | Bind virtual content to real objects | Unity tests pass |
+| S3-T05 | Touch gestures and an optional hand layer (interface + mock only) | Unity tests pass |
+| S3-T06 | Tabletop navigation grid with A* and a path probe | Unity tests pass. NavMesh comparison recorded in PROJECT_DECISIONS |
+
+All Sprint 3 automated tests pass (401 EditMode, 53 PlayMode on 2026-09-29). Every behaviour is **not verified on the phone** until D04, D06 and D20 are run.
 
 ## What only you can do
 

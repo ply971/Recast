@@ -58,6 +58,7 @@ namespace RealityForge.Tests.PlayMode
                 Object.Destroy(root.gameObject);
             yield return null;
             yield return null;
+            yield return TestScenes.UnloadAll();
             Services.ResetForTests();
         }
 
@@ -140,6 +141,42 @@ namespace RealityForge.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DelayedModeEntryAndReentryUseTheCameraClockForTracksAndFusion()
+        {
+            // The AR source/pose history use application uptime, including time spent in menus.
+            // A scene-local Stopwatch looked correct with mocks but produced negative latency on device.
+            yield return new WaitForSecondsRealtime(1.1f);
+            _settings.Update(s => s.aiVisionMode = AiVisionMode.Full);
+
+            for (var cycle = 0; cycle < 2; cycle++)
+            {
+                var enteredAt = Time.realtimeSinceStartupAsDouble;
+                yield return EnterMode(GameMode.FreeBuilder);
+                Assert.That(Services.Current.TryGet<IObjectTracker>(out var tracker), Is.True);
+                yield return WaitFor(() => tracker.ConfirmedCount == 3, "confirmed tracks on the shared clock");
+                yield return WaitFor(() => Services.Current.TryGet<ObservationStore>(out var st) && st.Count == 3, "fused observations");
+
+                var now = Time.realtimeSinceStartupAsDouble;
+                Services.Current.TryGet<ObservationStore>(out var store);
+                for (var i = 0; i < tracker.Tracks.Count; i++)
+                {
+                    var track = tracker.Tracks[i];
+                    Assert.That(track.LastSeen, Is.InRange(enteredAt, now), "capture clock must include menu time, cycle " + cycle);
+                    Assert.That(store.TryGet(track.TrackId, out var observation), Is.True);
+                    Assert.That(observation.Timestamp, Is.InRange(enteredAt, now), "fusion must query the AR pose-history clock");
+                }
+
+                Services.Current.TryGet<PerformanceCounters>(out var counters);
+                Assert.That(counters.Average(counters.Register("detect_latency_ms")), Is.GreaterThanOrEqualTo(0f));
+                Assert.That(_flow.Pause(), Is.True);
+                Assert.That(_flow.RequestReturnToMenu(), Is.True);
+                Assert.That(_flow.ConfirmReturnToMenu(), Is.True);
+                yield return WaitFor(() => SceneManager.GetSceneByName("MainMenu").isLoaded, "menu before re-entry");
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EachModeShowsOnlyItsOwnDetail()
         {
             yield return EnterMode(GameMode.FreeBuilder);
@@ -168,6 +205,53 @@ namespace RealityForge.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DetectionBoxCenterLeavesTheCameraVisible()
+        {
+            yield return EnterMode(GameMode.FreeBuilder);
+            _settings.Update(s => s.aiVisionMode = AiVisionMode.LabelsAndIds);
+            yield return WaitFor(() => View().ActiveBoxCount > 0, "a detection box");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var box = View().GetComponentInParent<Canvas>().transform.Find("Boxes").GetChild(0);
+            var rect = ((RectTransform)box).rect;
+            var sample = rect.center + new Vector2(rect.width * 0.1f, rect.height * 0.07f);
+            var renderedMesh = box.GetComponent<Graphic>().canvasRenderer.GetMesh();
+            Assert.That(renderedMesh, Is.Not.Null);
+            var mesh = Object.Instantiate(renderedMesh);
+            try
+            {
+                var vertices = mesh.vertices;
+                var colors = mesh.colors32;
+                var triangles = mesh.triangles;
+                var covered = false;
+                for (var i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = (Vector2)vertices[triangles[i]];
+                    var b = (Vector2)vertices[triangles[i + 1]];
+                    var c = (Vector2)vertices[triangles[i + 2]];
+                    var area = Cross(b - a, c - a);
+                    if (Mathf.Abs(area) < 1e-5f) continue;
+                    var u = Cross(b - sample, c - sample) / area;
+                    var v = Cross(c - sample, a - sample) / area;
+                    var w = 1f - u - v;
+                    if (u < 0f || v < 0f || w < 0f) continue;
+                    covered = true;
+                    var alpha = u * colors[triangles[i]].a + v * colors[triangles[i + 1]].a + w * colors[triangles[i + 2]].a;
+                    Assert.That(alpha, Is.InRange(1f, 32f), "Only the faint fill may cover the box interior, never an opaque outline copy.");
+                }
+
+                Assert.That(covered, Is.True, "The test must inspect a rendered fill, not an empty mesh.");
+            }
+            finally
+            {
+                Object.Destroy(mesh);
+            }
+        }
+
+        static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        [UnityTest]
         public IEnumerator HighContrastWidensTheOutlinesAndTheOverlayNeverGrowsItsPool()
         {
             yield return EnterMode(GameMode.FreeBuilder);
@@ -177,16 +261,16 @@ namespace RealityForge.Tests.PlayMode
             yield return new WaitForSeconds(0.2f);
 
             var view = View();
-            var poolBefore = view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(true).Length;
-            var normal = Array.Find(view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(false), o => o.gameObject.activeSelf);
-            var normalWidth = normal.effectDistance.x;
+            var poolBefore = view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(true).Length;
+            var normal = Array.Find(view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(false), o => o.gameObject.activeSelf);
+            var normalWidth = normal.OutlineWidth;
 
             _settings.Update(s => s.highContrast = true);
             yield return new WaitForSeconds(0.3f);
-            Assert.That(normal.effectDistance.x, Is.GreaterThan(normalWidth));
+            Assert.That(normal.OutlineWidth, Is.GreaterThan(normalWidth));
 
             yield return new WaitForSeconds(1.5f);
-            Assert.That(view.GetComponentInParent<Canvas>().GetComponentsInChildren<Outline>(true).Length, Is.EqualTo(poolBefore), "the widget pool never grows");
+            Assert.That(view.GetComponentInParent<Canvas>().GetComponentsInChildren<DetectionBoxGraphic>(true).Length, Is.EqualTo(poolBefore), "the widget pool never grows");
             Assert.That(view.PoolSize, Is.EqualTo(AiVisionView.MaxBoxes));
         }
 

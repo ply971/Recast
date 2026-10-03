@@ -290,3 +290,16 @@ Sprint 2. Task S2-T01.
 3. Force a model-load failure (renamed model file in a dev build).
 
 **Pass:** no crash, no unbounded memory growth, timings shown in diagnostics. A model-load failure shows the diagnostic message and the non-ML fallback screen.
+
+## D23 Perception clock continuity
+
+Sprint 2 corrective task S2-T06. Status: **not verified on device**.
+
+1. Install the S2-T06 development APK on the reference Galaxy A73. Record the build hash, phone/Android version and ARCore version. Select Balanced and YOLOX-Nano; enable Full AI Vision and the timing panel.
+2. Leave the app at the main menu for 30 seconds, then enter Free Builder. Scan a desk containing a bottle, cup and book. Keep perception running for at least 30 seconds; export the log and record 15 to 30 seconds of the screen.
+3. Check every populated `latency_ms` value: it must be finite and nonnegative. This counter measures CPU-image acquisition to result collection, not sensor exposure latency. Record the values; a positive value alone does not demonstrate the performance target was met.
+4. Move the phone slowly around the objects, then briefly hide one object. Record whether IDs and 3D markers remain stable, disappear after extended loss and recover. Compare with D22; any remaining drift or ID churn still needs diagnosis.
+5. Return to the menu, wait 15 seconds, then re-enter Free Builder. Repeat step 2. The latency must not acquire an offset equal to the menu time. Also pause/background the app for 10 seconds, resume and check recovery.
+6. Repeat with YOLOX-Tiny to check the same timing path; do not treat this as selecting the final model. Export separate logs for each model. Re-run D21 and D22 before clearing the Sprint 2 gate.
+
+**Pass for D23:** populated latency values remain finite and nonnegative after delayed entry, re-entry and resume, with no crash or timestamp-offset jump. Record tracking/alignment and performance failures separately; D23 does not replace D02, D03, D21 or D22.

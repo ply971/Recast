@@ -23,8 +23,18 @@ namespace RealityForge.Perception
 
         [SerializeField] bool _simulateInEditor = true;
 
-        readonly Stopwatch _clock = new Stopwatch();
+        /// <summary>Run the detector only when the surprise gate expects it to reduce map error (PERCEPTION_METHOD.md).</summary>
+        [SerializeField] bool _adaptiveDetection = true;
+
+        [SerializeField] SurpriseSettings _surprise = new SurpriseSettings();
+
+        /// <summary>Look at overlapping tiles of the camera picture as well as the whole frame, so small objects are found.</summary>
+        [SerializeField] bool _tiledDetection = true;
+
         Mode _mode = Mode.Waiting;
+        // Two serial ~170 ms A73 detections plus frame quantization exceed the old 350 ms occlusion grace.
+        // Keep the 1.2 s loss timeout; this grace only prevents flicker between healthy results.
+        readonly TrackerSettings _tracking = new TrackerSettings { OccludeAfterSeconds = 0.5f };
         ObjectTracker _tracker;
         PerceptionPipeline _pipeline;
         DepthFusion _fusion;
@@ -40,6 +50,8 @@ namespace RealityForge.Perception
         PerformanceCounters _counters;
         SettingsService _settings;
         PoseHistory _simPoses;
+        readonly PoseHistory _gatePoses = new PoseHistory(120);
+        SurpriseGate _gate;
         int _fusionMs;
         double _nextFusion;
         double _nextPerfLog;
@@ -78,7 +90,7 @@ namespace RealityForge.Perception
             }
 
             _classes = ClassMap.LoadFromResources();
-            _tracker = new ObjectTracker();
+            _tracker = new ObjectTracker(_tracking);
             _store = new ObservationStore();
             _tracker.Changed += OnTrackChanged;
             if (_counters != null) _fusionMs = _counters.Register("fusion_ms");
@@ -91,7 +103,6 @@ namespace RealityForge.Perception
             services.Register<IPerceptionStatus>(this);
             _registered = true;
 
-            _clock.Restart();
             _mode = Mode.Waiting;
         }
 
@@ -122,7 +133,9 @@ namespace RealityForge.Perception
             _mode = Mode.Waiting;
         }
 
-        double Now => _clock.Elapsed.TotalSeconds;
+        // Frame acquisition and AR pose history use this clock too. A per-mode Stopwatch
+        // changes the origin and breaks latency, track aging and pose lookup after menu time.
+        double Now => Time.realtimeSinceStartupAsDouble;
 
         void Update()
         {
@@ -137,6 +150,8 @@ namespace RealityForge.Perception
             var now = Now;
             if (_mode == Mode.Simulated && _camera != null && _camera.HasCamera)
                 _simPoses.Record(now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
+            if (_camera != null && _camera.HasCamera)
+                _gatePoses.Record(now, _camera.CameraTransform.position, _camera.CameraTransform.rotation);
 
             var preset = _settings != null ? _settings.Current.performancePreset : PerformancePreset.Balanced;
             _pipeline.DetectorHz = PerformancePresets.DetectorHz(preset);
@@ -201,7 +216,11 @@ namespace RealityForge.Perception
         void Build(Mode mode)
         {
             _fusion = new DepthFusion(_projector, _depth);
+            _tracker.Predictor = new ReprojectionPredictor(_store, _projector);
             _pipeline = new PerceptionPipeline(_frames, _detector, _tracker, _counters);
+            _gate = _adaptiveDetection ? new SurpriseGate(_tracker, _store, _gatePoses, _surprise, tracking: _tracking) : null;
+            _pipeline.Gate = _gate;
+            _pipeline.Tiles = _tiledDetection ? new TilePlanner() : null;
             _mode = mode;
             Log.Info(LogCategory.ML, "perception started: " + mode + ", model " + _detector.ModelName + ", frames from " + _frames.Description);
 
@@ -236,7 +255,11 @@ namespace RealityForge.Perception
                 "perf model=" + _pipeline.ModelName + " preset=" + preset + " hz=" + _pipeline.MeasuredDetectorHz.ToString("0.0")
                 + " infer_ms=" + inference.ToString("0.0") + " latency_ms=" + latency.ToString("0.0") + " fusion_ms=" + fusion.ToString("0.00")
                 + " frame_ms=" + frame.ToString("0.0") + " dropped=" + _pipeline.FramesDropped + " stalls=" + _pipeline.Stalls
-                + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost);
+                + " tracks=" + _tracker.ConfirmedCount + " created=" + _tracker.TracksCreated + " lost=" + _tracker.TracksLost
+                + " tile_passes=" + _pipeline.TilePasses + " excused=" + _tracker.ExcusedMisses
+                + " cand_dropped=" + _tracker.CandidatesDropped + " weak_matches=" + _tracker.LowConfidenceMatches
+                + " cross_class=" + _tracker.CrossClassMatches + " class_switches=" + _tracker.ClassSwitches
+                + (_gate != null ? " gate_runs=" + _gate.Runs + " gate_skips=" + _gate.Skips + " gate_cost_ms=" + _gate.CostMs.ToString("0") : " gate=off"));
         }
 
         void Fuse(double now)

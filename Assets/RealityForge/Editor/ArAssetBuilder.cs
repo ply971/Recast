@@ -20,6 +20,9 @@ namespace RealityForge.Editor
         public const string RigPrefabPath = "Assets/RealityForge/AR/Prefabs/ArRig.prefab";
         public const string PlanePrefabPath = "Assets/RealityForge/AR/Prefabs/ArPlane.prefab";
         public const string MarkerPrefabPath = "Assets/RealityForge/Shell/Prefabs/PlacedMarker.prefab";
+
+        /// <summary>Unlit, transparent and tinted by vertex colour, so line renderers can pick their own colours.</summary>
+        public const string DebugLineMaterialPath = "Assets/RealityForge/Debugging/Materials/DebugLine.mat";
         const string PlaneMaterialPath = "Assets/RealityForge/AR/Materials/ArPlane.mat";
         const string MarkerMaterialPath = "Assets/RealityForge/Shell/Materials/PlacedMarker.mat";
 
@@ -29,6 +32,7 @@ namespace RealityForge.Editor
             var plane = BuildPlanePrefab();
             BuildRigPrefab(plane);
             BuildMarkerPrefab();
+            LoadOrCreateMaterial(DebugLineMaterialPath, "Universal Render Pipeline/Particles/Unlit", Color.white, transparent: true);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[RealityForge] AR prefabs built.");

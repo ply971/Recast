@@ -23,9 +23,10 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 |------|------|----------------|--------|------------|----------|
 | Model benchmark | S2-T01, S2-T02 | Nano and Tiny measured on the phone, decision recorded. Follow [MODEL_BENCHMARK.md](../MODEL_BENCHMARK.md) | PENDING | | |
 | D21 Inference soak | S2-T01 | 5 minutes of inference with no crash and no memory growth. A missing model shows the failure screen | PENDING | | |
-| D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | PENDING | | |
+| D02 Track moving object | S2-T03 | The same track ID survives normal movement and short hand occlusion | FAILED owner report; controlled repeat pending | 20d8f53+dirty | Owner retest: IDs change during movement or occlusion. [Captured run and limitations](SGOF_DEVICE_FIX_2026-09-30.md). No quantified ID-switch score. |
 | D03 3D proxy | S2-T04 | The 3D cube stays attached as the camera moves. Jitter at rest is recorded. Weak or missing depth is labelled | PENDING | | |
 | D22 AI Vision alignment | S2-T05 | Outlines sit on the objects in both landscape directions | PENDING | | |
+| D23 Perception clock continuity | S2-T06 | Nonnegative latency after menu delays, mode re-entry and app resume | PENDING | | See TASKS/S2-T06.md diagnosis; pre-fix phone log contains negative latency |
 | Depth on the A73 | S2-T04 | Does the phone deliver ARCore depth? The Full mode timing panel says "Depth unavailable" or shows a quality | PENDING | | |
 
 **Sprint 2 is a hard gate.** If tracking and the 3D marker are not reliable on the phone, game features do not start.
@@ -33,3 +34,14 @@ Record each result with the evidence template in DEVICE_TESTS.md and change the 
 ## Sprint 1 exit gate
 
 Passes when every row above is PASS. See ACCEPTANCE_TESTS.md, "Sprint 1".
+
+### Sprint 3 (real-world physics, binding, input, navigation). Branch `sprint-3/S3-T01-world-model-registry`
+
+These need a build from the Sprint 3 branch. All its Unity tests pass.
+
+| Test | Task | Exact steps on the phone | Status | Build hash | Evidence |
+|------|------|--------------------------|--------|------------|----------|
+| D04 Dynamic collision (x10) | S3-T02, S3-T03 | Settings, AI Vision **Full** so proxies show as boxes. Free Builder, scan the desk, put a book on it. Point the centre of the screen at the book and tap **Drop ball**: the ball should land on the book, not sink through. Slide the book a hand-width, wait a second, drop again: the ball should land where the book is now. Repeat with a bottle and a cup. Per run note: same ID before and after the move (AI Vision label), ball hit yes/no, and whether the box lagged. | PENDING | | |
+| D05 Bound content | S3-T04 | No on-screen binding tool yet; the service is tested in code. Verified on device in S4-T01 when the Builder can attach props. | BLOCKED (needs S4-T01 UI) | | |
+| D06 Dynamic path | S3-T06 | Free Builder. Tap two points on the desk on either side of a book (the first two cubes are start and goal). A blue line shows the route around the book; AI Vision on also shows red outlines round obstacles. Move the book onto the route, then off it. Push it so it blocks the whole way: the line turns red and straight. No AR reset between steps. The log line `path probe Found/NoPath` records each change. | PENDING | | |
+| D20 Touch input | S3-T05 | Touch only for now: hand tracking is greyed out in Settings because no provider exists yet (Docs/PROJECT_DECISIONS.md). Check the debug overlay line says `input Touch, hand not available`. | PENDING | | |

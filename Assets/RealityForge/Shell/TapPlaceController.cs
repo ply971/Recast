@@ -29,6 +29,15 @@ namespace RealityForge.Shell
 
         public int Count => _model?.Count ?? 0;
 
+        /// <summary>Where the placed marker with this index stands. False when there is no such marker.</summary>
+        public bool TryGetMarker(int index, out Vector3 position)
+        {
+            position = default;
+            if (index < 0 || index >= _markers.Count || _markers[index] == null) return false;
+            position = _markers[index].transform.position;
+            return true;
+        }
+
         void OnEnable()
         {
             _model = new PlacementModel(_maxMarkers);

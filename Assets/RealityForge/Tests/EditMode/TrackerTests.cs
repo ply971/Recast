@@ -373,7 +373,8 @@ namespace RealityForge.Tests.EditMode
             h.Events.Capacity = 100000;
             h.Run(10.0); // warm up: pools, lists and the harness queues reach their working size
 
-            var tracker = h.Tracker;
+            // Measure a tracker with no subscribers: the harness logs every event as a string, which is test code.
+            var tracker = new ObjectTracker();
             var list = new List<ObjectObservation2D>(16);
             var scene = h.Scene;
             var now = h.Now;
@@ -386,18 +387,17 @@ namespace RealityForge.Tests.EditMode
                 now += 0.1;
             }
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 2000; i++)
+            AllocationAssert.None(() =>
             {
-                list.Clear();
-                scene.Generate(now, 0, list);
-                tracker.Update(list, now);
-                for (var k = 0; k < 6; k++) tracker.Advance(now + k / 60.0);
-                now += 0.1;
-            }
-
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.That(allocated, Is.LessThanOrEqualTo(0L), "tracker update path must not allocate");
+                for (var i = 0; i < 2000; i++)
+                {
+                    list.Clear();
+                    scene.Generate(now, 0, list);
+                    tracker.Update(list, now);
+                    for (var k = 0; k < 6; k++) tracker.Advance(now + k / 60.0);
+                    now += 0.1;
+                }
+            }, "tracker update path must not allocate");
         }
 
         [Test]

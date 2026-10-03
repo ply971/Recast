@@ -43,6 +43,16 @@ namespace RealityForge.Perception
             viewport = imageUv;
             return true;
         }
+
+        public bool TryWorldToImageUv(Vector3 world, double timestamp, out Vector2 imageUv)
+        {
+            imageUv = default;
+            if (!_poses.TryGet(timestamp, out var position, out var rotation)) return false;
+            var local = Quaternion.Inverse(rotation) * (world - position);
+            if (local.z <= 1e-4f) return false;
+            imageUv = new Vector2((local.x / local.z / _tanHalfH + 1f) * 0.5f, (local.y / local.z / _tanHalfV + 1f) * 0.5f);
+            return true;
+        }
     }
 
     /// <summary>Depth image defined by a function of image UV. For tests and the editor demo.</summary>
