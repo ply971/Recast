@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using RealityForge.Core;
+using UnityEngine;
+
+namespace RealityForge.SimLab
+{
+    /// <summary>
+    /// Writes a run's scores to Docs/QA/SIMLAB as Markdown for people and JSON for tools. Every report states that it is
+    /// a simulation result, so it is never mistaken for device evidence.
+    /// </summary>
+    public static class SimLabReport
+    {
+        public const string Folder = "Docs/QA/SIMLAB";
+
+        /// <summary>Writes the report and returns the Markdown path.</summary>
+        public static string Write(string scenario, GroundTruthScorer scorer, IList<string> checks)
+        {
+            var root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            var folder = Path.Combine(root, Folder);
+            Directory.CreateDirectory(folder);
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var name = stamp + "-" + scenario;
+            var build = CommitHash(root);
+
+            File.WriteAllText(Path.Combine(folder, name + ".md"), Markdown(scenario, build, scorer, checks));
+            File.WriteAllText(Path.Combine(folder, name + ".json"), Json(scenario, build, stamp, scorer, checks));
+            return Path.Combine(Folder, name + ".md");
+        }
+
+        static string Markdown(string scenario, string build, GroundTruthScorer s, IList<string> checks)
+        {
+            var sb = new StringBuilder();
+            sb.Append("# SimLab ").Append(scenario).Append('\n').Append('\n');
+            sb.Append("**Simulation result, not device evidence.** XR Simulation in the editor, virtual test room (S3-T08). ");
+            sb.Append("It cannot show ARCore tracking on a real camera, real optics and noise, A73 speed and thermals, or Android lifecycle.\n\n");
+            sb.Append("Build `").Append(build).Append("`, ").Append(s.Samples).Append(" samples.\n\n");
+
+            sb.Append("## Checks\n\n");
+            foreach (var c in checks) sb.Append("- ").Append(c).Append('\n');
+
+            sb.Append("\n## Objects\n\n");
+            sb.Append("| Object | Class | Tracked by app | First match (s) | Recall in view | Stable IDs | Median error (cm) | p95 error (cm) | Median proxy error (cm) | Median miss distance (cm) |\n");
+            sb.Append("|---|---|---|---|---|---|---|---|---|---|\n");
+            foreach (var o in s.Scores)
+            {
+                sb.Append("| ").Append(o.Id).Append(" | ").Append(o.CocoClass).Append(" | ").Append(o.Supported ? "yes" : "no (distractor)");
+                sb.Append(" | ").Append(o.FirstMatched >= 0 ? o.FirstMatched.ToString("0.0", CultureInfo.InvariantCulture) : "never");
+                sb.Append(" | ").Append(o.InView > 0 ? (o.Recall * 100f).ToString("0", CultureInfo.InvariantCulture) + "%" : "not in view");
+                sb.Append(" | ").Append(o.StableIds.Count == 0 ? "-" : string.Join(", ", o.StableIds));
+                sb.Append(" | ").Append(Cm(GroundTruthScorer.Median(o.Errors)));
+                sb.Append(" | ").Append(Cm(GroundTruthScorer.Percentile(o.Errors, 0.95f)));
+                sb.Append(" | ").Append(Cm(GroundTruthScorer.Median(o.ProxyErrors)));
+                sb.Append(" | ").Append(Cm(GroundTruthScorer.Median(o.MissDistances))).Append(" |\n");
+            }
+
+            sb.Append("\nUnmatched entity samples: ").Append(s.UnmatchedEntitySamples);
+            if (s.UnmatchedLabels.Count > 0)
+            {
+                sb.Append(" (");
+                var first = true;
+                foreach (var kv in s.UnmatchedLabels)
+                {
+                    if (!first) sb.Append(", ");
+                    sb.Append(kv.Key).Append(": ").Append(kv.Value);
+                    first = false;
+                }
+
+                sb.Append(')');
+            }
+
+            sb.Append(". An unmatched entity is a duplicate, a wrong class or a misplaced object.\n");
+            return sb.ToString();
+        }
+
+        static string Json(string scenario, string build, string stamp, GroundTruthScorer s, IList<string> checks)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n  \"scenario\": \"").Append(scenario).Append("\",\n  \"build\": \"").Append(build);
+            sb.Append("\",\n  \"time\": \"").Append(stamp).Append("\",\n  \"simulation\": true,\n  \"samples\": ").Append(s.Samples);
+            sb.Append(",\n  \"unmatched_entity_samples\": ").Append(s.UnmatchedEntitySamples).Append(",\n  \"checks\": [");
+            for (var i = 0; i < checks.Count; i++) sb.Append(i == 0 ? "\n    \"" : ",\n    \"").Append(checks[i].Replace("\"", "'")).Append('"');
+            sb.Append("\n  ],\n  \"objects\": [");
+            for (var i = 0; i < s.Scores.Count; i++)
+            {
+                var o = s.Scores[i];
+                sb.Append(i == 0 ? "\n    {" : ",\n    {");
+                sb.Append("\"id\": \"").Append(o.Id).Append("\", \"class\": \"").Append(o.CocoClass).Append("\", \"supported\": ").Append(o.Supported ? "true" : "false");
+                sb.Append(", \"first_match_s\": ").Append(F(o.FirstMatched)).Append(", \"in_view\": ").Append(o.InView).Append(", \"matched\": ").Append(o.Matched);
+                sb.Append(", \"stable_ids\": [").Append(string.Join(", ", o.StableIds)).Append("]");
+                sb.Append(", \"median_error_m\": ").Append(F(GroundTruthScorer.Median(o.Errors)));
+                sb.Append(", \"p95_error_m\": ").Append(F(GroundTruthScorer.Percentile(o.Errors, 0.95f)));
+                sb.Append(", \"median_proxy_error_m\": ").Append(F(GroundTruthScorer.Median(o.ProxyErrors)));
+                sb.Append(", \"median_miss_distance_m\": ").Append(F(GroundTruthScorer.Median(o.MissDistances))).Append('}');
+            }
+
+            sb.Append("\n  ]\n}\n");
+            return sb.ToString();
+        }
+
+        /// <summary>The commit the editor is running, with "+dirty" for uncommitted changes. Falls back to the build data.</summary>
+        static string CommitHash(string root)
+        {
+            try
+            {
+                var hash = Git(root, "rev-parse --short HEAD");
+                if (string.IsNullOrEmpty(hash)) return BuildMetadata.Current.ShortHash;
+                return Git(root, "status --porcelain --untracked-files=no").Length > 0 ? hash + "+dirty" : hash;
+            }
+            catch (Exception)
+            {
+                return BuildMetadata.Current.ShortHash;
+            }
+        }
+
+        static string Git(string root, string args)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo("git", args)
+            {
+                WorkingDirectory = root,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using (var p = System.Diagnostics.Process.Start(info))
+            {
+                var output = p.StandardOutput.ReadToEnd().Trim();
+                p.WaitForExit(5000);
+                return output;
+            }
+        }
+
+        static string Cm(float meters) => meters < 0f ? "-" : (meters * 100f).ToString("0.0", CultureInfo.InvariantCulture);
+
+        static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    }
+}

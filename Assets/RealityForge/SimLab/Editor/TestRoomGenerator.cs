@@ -23,9 +23,6 @@ namespace RealityForge.SimLab.Editor
         /// <summary>Height of the desk top, measured from the Poly Haven model.</summary>
         public const float DeskTop = 0.830f;
 
-        /// <summary>Where the simulated phone starts: standing in front of the desk, looking down at it.</summary>
-        public static readonly Pose PhoneStart = new Pose(new Vector3(0f, 1.30f, -0.70f), Quaternion.Euler(42f, 0f, 0f));
-
         public static bool ModelsInstalled => File.Exists(Model("coffee_cup_1", "3D_coffee_cup_1.fbx"));
 
         [MenuItem("RealityForge/SimLab/Generate Test Room")]
@@ -210,8 +207,8 @@ namespace RealityForge.SimLab.Editor
             if (type == null) throw new InvalidOperationException("XR Simulation is not available: " + SimulationEnvironmentType);
             var env = root.AddComponent(type);
             var so = new SerializedObject(env);
-            SetPose(so, "m_CameraStartingPose", PhoneStart);
-            SetPose(so, "m_DefaultViewPose", PhoneStart);
+            SetPose(so, "m_CameraStartingPose", SimLabRoom.PhoneStart);
+            SetPose(so, "m_DefaultViewPose", SimLabRoom.PhoneStart);
             so.FindProperty("m_CameraMovementBounds").boundsValue = new Bounds(new Vector3(0f, 1.3f, -0.9f), new Vector3(5.8f, 2.5f, 4.1f));
             so.FindProperty("m_DefaultViewPivot").vector3Value = new Vector3(0f, DeskTop, 0f);
             so.FindProperty("m_DefaultViewSize").floatValue = 2f;

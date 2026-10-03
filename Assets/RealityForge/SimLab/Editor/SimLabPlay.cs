@@ -74,7 +74,7 @@ namespace RealityForge.SimLab.Editor
                 return;
             }
 
-            room.StartCoroutine(SimLabActions.ScanDesk(TestRoomGenerator.PhoneStart));
+            room.StartCoroutine(SimLabActions.ScanDesk(SimLabRoom.PhoneStart));
         }
 
         static void OnPlayModeChanged(PlayModeStateChange change)

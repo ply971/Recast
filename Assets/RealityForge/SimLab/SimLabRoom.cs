@@ -12,6 +12,9 @@ namespace RealityForge.SimLab
     [DisallowMultipleComponent]
     public sealed class SimLabRoom : MonoBehaviour
     {
+        /// <summary>Where the simulated phone starts: standing in front of the desk, looking down at it.</summary>
+        public static readonly Pose PhoneStart = new Pose(new Vector3(0f, 1.30f, -0.70f), Quaternion.Euler(42f, 0f, 0f));
+
         readonly List<SimLabObject> _objects = new List<SimLabObject>(16);
 
         /// <summary>The room XR Simulation is currently showing, or null.</summary>
