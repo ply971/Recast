@@ -54,6 +54,8 @@ namespace RealityForge.WorldModel
             for (var i = 0; i < tracks.Count; i++)
             {
                 var track = tracks[i];
+                // Existence also changes on passes that missed the object, which bring no new observation.
+                if (track.State == TrackState.Tracked || track.State == TrackState.Occluded) _world.SetExistence(track.TrackId, track.ExistenceLogOdds);
                 if (track.State != TrackState.Tracked) continue;
                 if (!_store.TryGet(track.TrackId, out var observation)) continue;
                 if (_lastFed.TryGetValue(track.TrackId, out var last) && observation.Timestamp <= last) continue;

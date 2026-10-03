@@ -127,6 +127,9 @@ namespace RealityForge.WorldModel
                     return e;
                 }
 
+                // An active entity taken over from an old track: unlink the old track, so its decaying belief no longer
+                // reaches the entity.
+                if (_byTrack.TryGetValue(e.TrackId, out var previousOwner) && ReferenceEquals(previousOwner, e)) _byTrack.Remove(e.TrackId);
                 _byTrack[obs.TrackId] = e;
                 if (e.TrackId != obs.TrackId) Reassociations++;
                 e.TrackId = obs.TrackId;
@@ -134,7 +137,7 @@ namespace RealityForge.WorldModel
                 return e;
             }
 
-            var wasOccluded = e.State == ObjectState.Occluded;
+            var wasOccluded = e.State == ObjectState.Occluded || e.State == ObjectState.Dormant;
             var wasLost = e.State == ObjectState.Lost;
             if (wasLost)
             {
@@ -195,6 +198,47 @@ namespace RealityForge.WorldModel
             ObjectLost?.Invoke(e);
         }
 
+        /// <summary>
+        /// WorldSpace (ARCHITECTURE.md section 8): an entity unseen for DormantAfterSeconds keeps its proxy as Dormant;
+        /// only the long timeout loses it on time alone. Evidence of absence arrives as a Lost track event instead.
+        /// </summary>
+        void TickWorldSpace(RealWorldObjectEntity e, double now)
+        {
+            if (!e.IsActive) return;
+            var unseen = now - e.LastSeen;
+            if (unseen > _s.LongUnseenSeconds)
+            {
+                if (_byTrack.TryGetValue(e.TrackId, out var tracked) && ReferenceEquals(tracked, e)) _byTrack.Remove(e.TrackId);
+                LoseEntity(e, now);
+            }
+            else if (unseen > _s.DormantAfterSeconds && e.State != ObjectState.Dormant)
+            {
+                if (e.State == ObjectState.TrackedMoving) ObjectMoveEnded?.Invoke(new MoveEvent(e, now));
+                e.State = ObjectState.Dormant;
+                e.Velocity = Vector3.zero;
+            }
+        }
+
+        /// <summary>
+        /// The tracker's belief that the object behind a track exists. In WorldSpace the entity's confidence is this
+        /// probability, so existing consumers read existence through the old field (ARCHITECTURE.md section 6).
+        /// </summary>
+        public void SetExistence(int trackId, float logOdds)
+        {
+            if (!_byTrack.TryGetValue(trackId, out var e)) return;
+            e.ExistenceLogOdds = logOdds;
+            if (_s.Model == TrackingModel.WorldSpace) e.Confidence = e.Existence;
+        }
+
+        /// <summary>Existence and uncertainty from an observation. WorldSpace derives confidence from existence.</summary>
+        void ApplyBelief(RealWorldObjectEntity e, in ObjectObservation3D obs)
+        {
+            e.ExistenceLogOdds = obs.ExistenceLogOdds;
+            e.PositionSigma = obs.PositionSigma;
+            e.SizeSigma = obs.SizeSigma;
+            if (_s.Model == TrackingModel.WorldSpace) e.Confidence = e.Existence;
+        }
+
         /// <summary>Call every frame. Ends movement that stopped being reported and forgets lost entities after the memory window.</summary>
         public void Tick(double now)
         {
@@ -203,7 +247,11 @@ namespace RealityForge.WorldModel
                 var e = _entities[i];
                 if (e.State == ObjectState.TrackedMoving && now - e.LastUpdate > _s.MoveStopSeconds)
                     EndMove(e, now);
-                if (e.IsActive && _s.StaleSeconds > 0f && now - e.LastSeen > _s.StaleSeconds)
+                if (_s.Model == TrackingModel.WorldSpace)
+                {
+                    TickWorldSpace(e, now);
+                }
+                else if (e.IsActive && _s.StaleSeconds > 0f && now - e.LastSeen > _s.StaleSeconds)
                 {
                     if (_byTrack.TryGetValue(e.TrackId, out var tracked) && ReferenceEquals(tracked, e)) _byTrack.Remove(e.TrackId);
                     LoseEntity(e, now);
@@ -364,6 +412,7 @@ namespace RealityForge.WorldModel
             e.Extents = obs.Extents;
             e.Velocity = Vector3.zero;
             e.Confidence = obs.Confidence3D;
+            ApplyBelief(e, obs);
             e.Stability = 0f;
             e.ProxyType = ProxyType.Box;
             e.SurfaceId = -1;
@@ -419,8 +468,19 @@ namespace RealityForge.WorldModel
             for (var i = 0; i < _entities.Count; i++)
             {
                 var c = _entities[i];
-                if (c.State != ObjectState.Lost || c.ClassId != obs.ClassId) continue;
-                if (now - c.LostAt > _s.LostMemorySeconds) continue;
+                if (c.ClassId != obs.ClassId) continue;
+                if (c.State == ObjectState.Lost)
+                {
+                    if (now - c.LostAt > _s.LostMemorySeconds) continue;
+                }
+                else if (_s.Model != TrackingModel.WorldSpace || (c.State != ObjectState.Occluded && c.State != ObjectState.Dormant)
+                         || now - c.LastSeen < _s.ReacquireUnseenSeconds)
+                {
+                    // WorldSpace also hands an unobserved Occluded or Dormant entity to a new track nearby: after a
+                    // look-away or a hand move the tracker may start a new track for the same object (section 8).
+                    continue;
+                }
+
                 var d = Vector3.Distance(c.Position, obs.Position);
                 if (d > bestDist) continue;
                 bestDist = d;
@@ -452,6 +512,7 @@ namespace RealityForge.WorldModel
                 e.Rotation = obs.Orientation;
                 e.Extents = obs.Extents;
                 e.Confidence = Mathf.Lerp(e.Confidence, obs.Confidence3D, _s.ConfidenceSmoothing);
+                ApplyBelief(e, obs);
                 e.DepthQuality = obs.DepthQuality;
                 e.LastSeen = e.LastUpdate = now;
                 e.Observations++;
@@ -503,6 +564,7 @@ namespace RealityForge.WorldModel
                 e.Rotation = Quaternion.Slerp(e.Rotation, obs.Orientation, 0.25f);
             if (ExtentsChanged(e.Extents, obs.Extents)) e.Extents = Vector3.Lerp(e.Extents, obs.Extents, 0.35f);
             e.Confidence = Mathf.Lerp(e.Confidence, obs.Confidence3D, _s.ConfidenceSmoothing);
+            ApplyBelief(e, obs);
             e.DepthQuality = obs.DepthQuality;
             e.LastSeen = e.LastUpdate = now;
             e.Observations++;

@@ -259,6 +259,21 @@ namespace RealityForge.WorldModel
 
         /// <summary>A candidate that is not observed for this long is dropped without any event.</summary>
         public float CandidateTimeoutSeconds = 1f;
+
+        /// <summary>Legacy or WorldSpace existence (S3-T09). Set from the app setting each frame.</summary>
+        public RealityForge.Core.TrackingModel Model = RealityForge.Core.TrackingModel.Legacy;
+
+        /// <summary>WorldSpace: unseen this long, an active entity becomes Dormant. Its proxy stays (section 8).</summary>
+        public float DormantAfterSeconds = 10f;
+
+        /// <summary>WorldSpace: unseen this long, an entity is Lost whatever its existence (section 8).</summary>
+        public float LongUnseenSeconds = 60f;
+
+        /// <summary>
+        /// WorldSpace: an Occluded or Dormant entity unobserved for at least this long can be taken over by a new track
+        /// of its class within ReassociateDistance, keeping its stable ID.
+        /// </summary>
+        public float ReacquireUnseenSeconds = 0.5f;
     }
 
     public readonly struct MoveEvent
