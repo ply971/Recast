@@ -126,6 +126,9 @@ namespace RealityForge.Interaction
 
         public event Action<InteractionEvent> Gesture;
 
+        /// <summary>How many listeners the Gesture event has. Leak tests compare it before and after a mode.</summary>
+        public int SubscriberCount => Gesture?.GetInvocationList().Length ?? 0;
+
         public InputSource LastSource { get; private set; } = InputSource.Touch;
         public bool HandActive => _hand != null && _hand.Active;
         public bool HandTrackingSupported => _handProvider != null && _handProvider.IsSupported;
