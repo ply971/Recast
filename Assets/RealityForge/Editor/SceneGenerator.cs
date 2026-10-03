@@ -4,6 +4,7 @@ using System.IO;
 using RealityForge.Bootstrap;
 using RealityForge.Core;
 using RealityForge.Debugging;
+using RealityForge.Gameplay.Builder;
 using RealityForge.Shell;
 using RealityForge.UI;
 using UnityEditor;
@@ -47,6 +48,7 @@ namespace RealityForge.Editor
             Directory.CreateDirectory(SceneDir);
             ProjectSetup.ApplyAndroidSettings();
             ArAssetBuilder.BuildAll();
+            BuilderAssetGenerator.BuildAll();
             var paths = new List<string>();
 
             paths.Add(BuildBootstrap());
@@ -379,17 +381,10 @@ namespace RealityForge.Editor
             crt.offsetMin = new Vector2(90f, 0f);
             crt.offsetMax = new Vector2(-30f, 0f);
 
-            var undo = UiBuilder.Button(hud.transform, "Undo", "Undo", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)undo.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(220f, 90f));
-            var clear = UiBuilder.Button(hud.transform, "Clear", "Clear", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)clear.transform, new Vector2(0f, 0f), new Vector2(280f, 40f), new Vector2(220f, 90f));
+            // Free Builder owns placement (S4-T01). The other modes keep the shell's test tools until their own sprint.
+            var builder = m.Mode == GameMode.FreeBuilder;
             var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(520f, 40f), new Vector2(260f, 90f));
-
-            var dropBall = UiBuilder.Button(hud.transform, "DropBall", "Drop ball", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 40f), new Vector2(300f, 90f));
-            var clearBalls = UiBuilder.Button(hud.transform, "ClearBalls", "Clear balls", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 40f), new Vector2(300f, 90f));
+            Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(builder ? 300f : 520f, 40f), new Vector2(builder ? 220f : 260f, 90f));
 
             var blocking = UiBuilder.Stretch(canvas.transform, "ArBlockingOverlay", new Color(0.02f, 0.04f, 0.08f, 0.94f));
             var blockPanel = UiBuilder.Box(blocking, "Panel", new Vector2(1200f, 640f), UiBuilder.Panel);
@@ -414,17 +409,8 @@ namespace RealityForge.Editor
 
             var shell = new GameObject("ArShellHolder");
             shell.transform.SetParent(canvas.transform, false);
-            var place = shell.AddComponent<TapPlaceController>();
-            Set(place, "_markerPrefab", markerPrefab);
-            Set(place, "_undo", undo);
-            Set(place, "_clear", clear);
-            var dropper = shell.AddComponent<BallDropper>();
-            Set(dropper, "_drop", dropBall);
-            Set(dropper, "_clear", clearBalls);
-            Set(dropper, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/Shell/Materials/PlacedMarker.mat"));
-            var probe = shell.AddComponent<PathProbe>();
-            Set(probe, "_markers", place);
-            Set(probe, "_material", lineMaterial);
+            if (builder) BuildBuilder(hud.transform, proxies, lineMaterial);
+            else BuildShellTools(hud.transform, shell, markerPrefab, lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
             Set(arShell, "_indicator", indicator.GetComponent<Image>());
@@ -461,7 +447,7 @@ namespace RealityForge.Editor
             resultsOverlay.gameObject.SetActive(false);
 
             SetEnum(view, "_mode", (int)m.Mode);
-            SetInt(view, "_comingInSprint", m.Sprint);
+            SetInt(view, "_comingInSprint", builder ? 0 : m.Sprint);
             Set(view, "_title", title);
             Set(view, "_subtitle", sub);
             Set(view, "_hud", hud);
@@ -478,6 +464,126 @@ namespace RealityForge.Editor
             BuildConfirm(canvas.transform, Modal.ReturnConfirm, "ReturnDialog", "Leave and return to the main menu?", "Leave", "Stay");
 
             return Save(scene, m.SceneName);
+        }
+
+        /// <summary>The Sprint 1 test tools: tap-to-place markers, the path probe between them and the ball dropper.</summary>
+        static void BuildShellTools(Transform hud, GameObject shell, GameObject markerPrefab, Material lineMaterial)
+        {
+            var undo = UiBuilder.Button(hud, "Undo", "Undo", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)undo.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(220f, 90f));
+            var clear = UiBuilder.Button(hud, "Clear", "Clear", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clear.transform, new Vector2(0f, 0f), new Vector2(280f, 40f), new Vector2(220f, 90f));
+            var dropBall = UiBuilder.Button(hud, "DropBall", "Drop ball", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 40f), new Vector2(300f, 90f));
+            var clearBalls = UiBuilder.Button(hud, "ClearBalls", "Clear balls", 90f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 40f), new Vector2(300f, 90f));
+
+            var place = shell.AddComponent<TapPlaceController>();
+            Set(place, "_markerPrefab", markerPrefab);
+            Set(place, "_undo", undo);
+            Set(place, "_clear", clear);
+            var dropper = shell.AddComponent<BallDropper>();
+            Set(dropper, "_drop", dropBall);
+            Set(dropper, "_clear", clearBalls);
+            Set(dropper, "_material", AssetDatabase.LoadAssetAtPath<Material>("Assets/RealityForge/Shell/Materials/PlacedMarker.mat"));
+            var probe = shell.AddComponent<PathProbe>();
+            Set(probe, "_markers", place);
+            Set(probe, "_material", lineMaterial);
+        }
+
+        /// <summary>
+        /// Free Builder (S4-T01): the controller in the scene, the palette on the left, the edit panel for the
+        /// selected prop on the right, scene and view controls along the bottom and a hint line above them.
+        /// </summary>
+        static void BuildBuilder(Transform hud, RealityForge.PhysicsProxies.ProxyManager proxies, Material lineMaterial)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<PropCatalog>(BuilderAssetGenerator.CatalogPath);
+            if (catalog == null) throw new InvalidOperationException("Builder palette missing. Run BuilderAssetGenerator.BuildAll first.");
+
+            var controller = new GameObject("Builder").AddComponent<BuilderController>();
+            Set(controller, "_catalog", catalog);
+            Set(controller, "_proxies", proxies);
+            Set(controller, "_selectionMaterial", AssetDatabase.LoadAssetAtPath<Material>(BuilderAssetGenerator.SelectionMaterialPath));
+            Set(controller, "_lineMaterial", lineMaterial);
+
+            var holder = new GameObject("BuilderViewHolder", typeof(RectTransform));
+            holder.transform.SetParent(hud, false);
+            Stretch((RectTransform)holder.transform);
+            var view = holder.AddComponent<BuilderView>();
+            Set(view, "_controller", controller);
+
+            // Palette: two columns under the mode title.
+            var props = catalog.Props;
+            var palette = new Object[props.Count];
+            for (var i = 0; i < props.Count; i++)
+            {
+                var b = UiBuilder.Button(holder.transform, "Prop_" + props[i].Id, props[i].DisplayName, 80f, UiBuilder.AccentDark, 32);
+                Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(40f + (i % 2) * 162f, -150f - (i / 2) * 92f), new Vector2(150f, 80f));
+                palette[i] = b;
+            }
+
+            SetArray(view, "_palette", palette);
+
+            // Hint line above the bottom row.
+            var hintBox = UiBuilder.Box(holder.transform, "HintBox", new Vector2(1180f, 64f), new Color(0f, 0f, 0f, 0.55f));
+            Anchor(hintBox, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(1180f, 64f));
+            hintBox.GetComponent<Image>().raycastTarget = false;
+            var hint = UiBuilder.Label(hintBox, "Hint", "", 30, TextAnchor.MiddleCenter);
+            Stretch(hint.rectTransform);
+            hint.raycastTarget = false;
+            Set(view, "_hint", hint);
+
+            // Edit panel for the selected prop: the button fallback for every gesture.
+            var panel = UiBuilder.Box(holder.transform, "EditPanel", new Vector2(340f, 730f), new Color(0f, 0f, 0f, 0.5f));
+            Anchor(panel, new Vector2(1f, 1f), new Vector2(-40f, -160f), new Vector2(340f, 730f));
+            var selected = UiBuilder.Label(panel, "Selected", "", 32, TextAnchor.MiddleCenter);
+            Anchor(selected.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(320f, 50f));
+            Set(view, "_editPanel", panel.gameObject);
+            Set(view, "_selectedLabel", selected);
+
+            var row = 0;
+            var bind = EditButton(panel, "Bind", "Bind", row++, 0, wide: true);
+            Set(view, "_bind", bind);
+            Set(view, "_bindLabel", bind.GetComponentInChildren<Text>());
+            Set(view, "_duplicate", EditButton(panel, "Duplicate", "Copy", row, 0));
+            Set(view, "_delete", EditButton(panel, "Delete", "Delete", row++, 1, UiBuilder.Danger));
+            Set(view, "_rotateLeft", EditButton(panel, "RotateLeft", "Turn left", row, 0));
+            Set(view, "_rotateRight", EditButton(panel, "RotateRight", "Turn right", row++, 1));
+            Set(view, "_smaller", EditButton(panel, "Smaller", "Smaller", row, 0));
+            Set(view, "_bigger", EditButton(panel, "Bigger", "Bigger", row++, 1));
+            Set(view, "_nudgeLeft", EditButton(panel, "NudgeLeft", "Left", row, 0));
+            Set(view, "_nudgeRight", EditButton(panel, "NudgeRight", "Right", row++, 1));
+            Set(view, "_nudgeAway", EditButton(panel, "NudgeAway", "Away", row, 0));
+            Set(view, "_nudgeToward", EditButton(panel, "NudgeToward", "Closer", row++, 1));
+            Set(view, "_deselect", EditButton(panel, "Deselect", "Done", row, 0, wide: true));
+            panel.gameObject.SetActive(false);
+
+            // Bottom row: scene reset and the demonstration toggles. Reset AR is the shell's button beside them.
+            Set(view, "_resetScene", BottomButton(holder.transform, "ResetScene", "Reset scene", 40f, 240f, out _));
+            Set(view, "_aiVision", BottomButton(holder.transform, "AiVision", "AI Vision: off", 540f, 300f, out var aiLabel));
+            Set(view, "_aiVisionLabel", aiLabel);
+            Set(view, "_proxies", BottomButton(holder.transform, "Proxies", "Proxies: off", 860f, 240f, out var proxiesLabel));
+            Set(view, "_proxiesLabel", proxiesLabel);
+            Set(view, "_axes", BottomButton(holder.transform, "Axes", "Axes: off", 1120f, 200f, out var axesLabel));
+            Set(view, "_axesLabel", axesLabel);
+            Set(view, "_status", BottomButton(holder.transform, "Status", "Status: off", 1340f, 200f, out var statusLabel));
+            Set(view, "_statusLabel", statusLabel);
+        }
+
+        static Button EditButton(RectTransform panel, string name, string label, int row, int column, Color? color = null, bool wide = false)
+        {
+            var b = UiBuilder.Button(panel, name, label, 78f, color ?? UiBuilder.AccentDark, 30);
+            var width = wide ? 320f : 155f;
+            Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(10f + column * 165f, -70f - row * 88f), new Vector2(width, 78f));
+            return b;
+        }
+
+        static Button BottomButton(Transform parent, string name, string label, float x, float width, out Text text)
+        {
+            var b = UiBuilder.Button(parent, name, label, 90f, UiBuilder.AccentDark, 32);
+            Anchor((RectTransform)b.transform, new Vector2(0f, 0f), new Vector2(x, 40f), new Vector2(width, 90f));
+            text = b.GetComponentInChildren<Text>();
+            return b;
         }
 
         // ---- Helpers ----
@@ -545,6 +651,16 @@ namespace RealityForge.Editor
             var prop = so.FindProperty(field);
             if (prop == null) throw new InvalidOperationException($"{target.GetType().Name} has no serialized field '{field}'.");
             prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetArray(Object target, string field, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null || !prop.isArray) throw new InvalidOperationException($"{target.GetType().Name} has no serialized array '{field}'.");
+            prop.arraySize = values.Length;
+            for (var i = 0; i < values.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

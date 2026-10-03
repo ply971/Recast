@@ -100,7 +100,7 @@ namespace RealityForge.Shell
 
             var planeCount = _planes?.PlaneCount ?? 0;
             var placed = _placement != null ? _placement.Count : 0;
-            var text = CoachingText.For(_session.Status, _session.Reason, planeCount, placed);
+            var text = CoachingText.For(_session.Status, _session.Reason, planeCount, placed, _placement == null);
             if (text != _lastCoaching)
             {
                 _lastCoaching = text;

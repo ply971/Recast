@@ -48,7 +48,7 @@ namespace RealityForge.UI
             _resultsReturn.onClick.AddListener(_onReturn);
 
             if (_title != null) _title.text = DisplayName(_mode);
-            if (_subtitle != null) _subtitle.text = $"Coming in Sprint {_comingInSprint}";
+            if (_subtitle != null) _subtitle.text = _comingInSprint > 0 ? $"Coming in Sprint {_comingInSprint}" : string.Empty;
         }
 
         protected override void Unbind()

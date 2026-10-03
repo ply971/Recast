@@ -137,7 +137,7 @@ namespace RealityForge.Editor
             Save(root, MarkerPrefabPath);
         }
 
-        static Material LoadOrCreateMaterial(string path, string shaderName, Color color, bool transparent)
+        internal static Material LoadOrCreateMaterial(string path, string shaderName, Color color, bool transparent)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var shader = Shader.Find(shaderName);
@@ -168,7 +168,7 @@ namespace RealityForge.Editor
             return material;
         }
 
-        static GameObject Save(GameObject go, string path)
+        internal static GameObject Save(GameObject go, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
