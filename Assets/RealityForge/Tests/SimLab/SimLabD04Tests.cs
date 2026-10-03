@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using NUnit.Framework;
+using RealityForge.Core;
+using RealityForge.PhysicsProxies;
 using RealityForge.SimLab;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -61,6 +63,9 @@ namespace RealityForge.Tests.SimLab
             room.TryRoomToApp(oldSpot + Vector3.up * 0.3f, out var aboveOldSpot);
             room.TryRoomToApp(newSpot + Vector3.up * cup.Size.y, out var cupTop);
             room.TryRoomToApp(oldSpot, out var deskAtOldSpot);
+            if (Services.Current.TryGet(out IProxyProvider proxies) && proxies.TryGet(cupScore.CurrentStableId, out var cupProxy))
+                Debug.Log("[SimLab] cup proxy at drop " + cupProxy.Position.ToString("F3") + " size " + cupProxy.Size.ToString("F3") + " type " + cupProxy.Type
+                          + " truth top " + cupTop.ToString("F3") + " drop at " + aboveCup.ToString("F3"));
             var onCup = DropBall(aboveCup);
             var onDesk = DropBall(aboveOldSpot);
             yield return new WaitForSeconds(2f);
@@ -86,8 +91,10 @@ namespace RealityForge.Tests.SimLab
             Assert.That(checks, Has.None.StartsWith("FAIL"), "See " + report);
         }
 
-        /// <summary>A check reported in every run but not asserted, because it can fail for KnownIssue.</summary>
+        /// <summary>A check reported in every run, asserted once its known issue is fixed (KnownIssue null).</summary>
         string Known(string what, bool passed, float measured) =>
-            (passed ? "PASS " : "KNOWN ISSUE (" + KnownIssue + ") ") + what + " (measured " + measured.ToString("0.000", CultureInfo.InvariantCulture) + ")";
+            KnownIssue == null
+                ? Check(what, passed, measured)
+                : (passed ? "PASS " : "KNOWN ISSUE (" + KnownIssue + ") ") + what + " (measured " + measured.ToString("0.000", CultureInfo.InvariantCulture) + ")";
     }
 }

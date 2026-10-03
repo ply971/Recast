@@ -1,0 +1,38 @@
+{
+  "scenario": "S2-A73-Legacy",
+  "build": "5861047+dirty",
+  "conditions": "XR Simulation room, A73 emulation (7 Hz, 150 ms, jitter 3 px + 5%, drop 5%, 300 ms stall per 10 s, seed 20261003), depth unavailable, tracking model Legacy",
+  "time": "20261004-013048",
+  "simulation": true,
+  "samples": 4613,
+  "duration_s": 19.022,
+  "idf1": 0.363,
+  "ghost_proxy_seconds": 0.895,
+  "fusion_ms_median": 0.046,
+  "fusion_ms_p95": 0.055,
+  "unmatched_entity_samples": 6278,
+  "checks": [
+    "PASS the app saw the cup before the scenario (measured 1.000)",
+    "NOT MET (reported only for Legacy) cup proxy availability >= 95% (measured 0.558)",
+    "NOT MET (reported only for Legacy) cup flicker <= 1 per minute (measured 10.806)",
+    "PASS cup no ID switches (measured 0.000)",
+    "NOT MET (reported only for Legacy) bottle proxy availability >= 95% (measured 0.603)",
+    "NOT MET (reported only for Legacy) bottle flicker <= 1 per minute (measured 3.529)",
+    "NOT MET (reported only for Legacy) bottle no ID switches (measured 3.000)",
+    "NOT MET (reported only for Legacy) laptop proxy availability >= 95% (measured 0.722)",
+    "NOT MET (reported only for Legacy) laptop flicker <= 1 per minute (measured 36.627)",
+    "PASS laptop no ID switches (measured 0.000)"
+  ],
+  "objects": [
+    {"id": "laptop", "class": "laptop", "supported": true, "first_match_s": 2.644, "in_view": 4613, "matched": 2822, "stable_ids": [3], "median_error_m": 0.249, "p95_error_m": 0.29, "median_proxy_error_m": 0.249, "median_miss_distance_m": 0.358, "p90_error_m": 0.286, "proxy_availability": 0.722, "flicker_per_min": 36.627, "id_switches": 0, "time_to_first_proxy_s": 2.644, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "cup", "class": "cup", "supported": true, "first_match_s": 2.368, "in_view": 4613, "matched": 2501, "stable_ids": [2], "median_error_m": 0.049, "p95_error_m": 0.099, "median_proxy_error_m": 0.049, "median_miss_distance_m": -1, "p90_error_m": 0.099, "proxy_availability": 0.558, "flicker_per_min": 10.806, "id_switches": 0, "time_to_first_proxy_s": 2.535, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bottle", "class": "bottle", "supported": true, "first_match_s": 2.023, "in_view": 4613, "matched": 3681, "stable_ids": [1, 5, 6], "median_error_m": 0.071, "p95_error_m": 0.111, "median_proxy_error_m": 0.061, "median_miss_distance_m": 0.327, "p90_error_m": 0.104, "proxy_availability": 0.603, "flicker_per_min": 3.529, "id_switches": 3, "time_to_first_proxy_s": 2.053, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_flat", "class": "book", "supported": true, "first_match_s": -1, "in_view": 4613, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "clock", "class": "clock", "supported": true, "first_match_s": -1, "in_view": 4613, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bowl", "class": "bowl", "supported": true, "first_match_s": -1, "in_view": 231, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "apple", "class": "apple", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bananas", "class": "banana", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_row", "class": "book", "supported": true, "first_match_s": -1, "in_view": 295, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "vase", "class": "vase", "supported": true, "first_match_s": -1, "in_view": 3854, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1}
+  ]
+}

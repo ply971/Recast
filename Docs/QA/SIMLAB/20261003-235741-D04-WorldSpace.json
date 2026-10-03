@@ -1,0 +1,37 @@
+{
+  "scenario": "D04-WorldSpace",
+  "build": "b857cae+dirty",
+  "conditions": "XR Simulation room, detector at editor speed, depth unavailable, tracking model WorldSpace",
+  "time": "20261003-235741",
+  "simulation": true,
+  "samples": 6001,
+  "duration_s": 24.524,
+  "idf1": 0.475,
+  "ghost_proxy_seconds": 0,
+  "fusion_ms_median": 0.005,
+  "fusion_ms_p95": 0.047,
+  "unmatched_entity_samples": 0,
+  "checks": [
+    "PASS static: the cup is an entity placed within 10 cm (measured 0.053)",
+    "PASS moved: same stable ID (measured 2.000)",
+    "PASS moved: placed within 10 cm of the new spot (measured 0.053)",
+    "PASS moved: the physics proxy followed, within 10 cm (measured 0.050)",
+    "PASS ball over the cup's new spot rests on the cup (measured 0.070)",
+    "PASS ball over the old spot rests on the desk, nothing left behind (measured 0.004)",
+    "PASS turned: same stable ID (measured 2.000)",
+    "PASS occluded and uncovered: same stable ID (measured 2.000)",
+    "PASS occluded and uncovered: placed within 10 cm (measured 0.053)"
+  ],
+  "objects": [
+    {"id": "laptop", "class": "laptop", "supported": true, "first_match_s": -1, "in_view": 6001, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "cup", "class": "cup", "supported": true, "first_match_s": 1.62, "in_view": 6001, "matched": 5572, "stable_ids": [2], "median_error_m": 0.053, "p95_error_m": 0.055, "median_proxy_error_m": 0.05, "median_miss_distance_m": -1, "p90_error_m": 0.053, "proxy_availability": 0.999, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": 1.654, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bottle", "class": "bottle", "supported": true, "first_match_s": 1.62, "in_view": 6001, "matched": 5572, "stable_ids": [1], "median_error_m": 0.086, "p95_error_m": 0.092, "median_proxy_error_m": 0.088, "median_miss_distance_m": -1, "p90_error_m": 0.092, "proxy_availability": 0.999, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": 1.654, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_flat", "class": "book", "supported": true, "first_match_s": -1, "in_view": 6001, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "clock", "class": "clock", "supported": true, "first_match_s": -1, "in_view": 6001, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bowl", "class": "bowl", "supported": true, "first_match_s": -1, "in_view": 199, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "apple", "class": "apple", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "bananas", "class": "banana", "supported": false, "first_match_s": -1, "in_view": 0, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "book_row", "class": "book", "supported": true, "first_match_s": -1, "in_view": 266, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1},
+    {"id": "vase", "class": "vase", "supported": true, "first_match_s": -1, "in_view": 5265, "matched": 0, "stable_ids": [], "median_error_m": -1, "p95_error_m": -1, "median_proxy_error_m": -1, "median_miss_distance_m": -1, "p90_error_m": -1, "proxy_availability": -1, "flicker_per_min": 0, "id_switches": 0, "time_to_first_proxy_s": -1, "removed_at_s": -1, "removal_latency_s": -1}
+  ]
+}

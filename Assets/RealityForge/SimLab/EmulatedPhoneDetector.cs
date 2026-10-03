@@ -32,6 +32,9 @@ namespace RealityForge.SimLab
         }
 
         public long Submitted { get; private set; }
+
+        /// <summary>The detections the last released pass delivered, for diagnosing association in SimLab.</summary>
+        public readonly List<ObjectObservation2D> LastDelivered = new List<ObjectObservation2D>(64);
         public long DroppedDetections { get; private set; }
         public int Stalls { get; private set; }
 
@@ -72,6 +75,8 @@ namespace RealityForge.SimLab
 
             results.Clear();
             results.AddRange(_held);
+            LastDelivered.Clear();
+            LastDelivered.AddRange(_held);
             stats = _heldStats;
             // The surprise gate weighs the cost of a pass by its inference time, so report the phone's.
             stats.InferenceMs = Math.Max(stats.InferenceMs, _p.LatencySeconds * 1000.0);

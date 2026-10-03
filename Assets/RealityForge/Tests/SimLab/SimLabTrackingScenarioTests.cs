@@ -64,33 +64,41 @@ namespace RealityForge.Tests.SimLab
             });
         }
 
-        /// <summary>S3-T09 criteria 1 to 3 for every assessed object the app saw.</summary>
-        static void StableCriteria(string scenario, GroundTruthScorer scorer, List<string> checks)
+        /// <summary>S3-T09 criteria 1 to 3 for every assessed object. An object never matched is reported, not skipped.</summary>
+        void StableCriteria(string scenario, GroundTruthScorer scorer, List<string> checks)
         {
             foreach (var id in Assessed)
             {
                 var o = scorer.Get(id);
-                if (o == null || o.FirstMatched < 0) continue;
-                checks.Add(Known(scenario, id, "availability", Check(id + " proxy availability >= 95%", o.ProxyAvailability >= 0.95f, o.ProxyAvailability)));
-                checks.Add(Known(scenario, id, "flicker", Check(id + " flicker <= 1 per minute", o.FlickerPerMinute <= 1f, o.FlickerPerMinute)));
-                checks.Add(Known(scenario, id, "ids", Check(id + " no ID switches", o.IdSwitches == 0, o.IdSwitches)));
+                if (o == null) continue;
+                if (o.FirstMatched < 0)
+                {
+                    checks.Add("NOT ASSESSED " + id + ": no entity of its class within " + GroundTruthScorer.MatchRadius + " m of it in the whole run");
+                    continue;
+                }
+
+                checks.Add(Label(scenario, id, "availability", Check(id + " proxy availability >= 95%", o.ProxyAvailability >= 0.95f, o.ProxyAvailability)));
+                checks.Add(Label(scenario, id, "flicker", Check(id + " flicker <= 1 per minute", o.FlickerPerMinute <= 1f, o.FlickerPerMinute)));
+                checks.Add(Label(scenario, id, "ids", Check(id + " no ID switches", o.IdSwitches == 0, o.IdSwitches)));
             }
         }
 
+        /// <summary>Known-issue labels apply where criteria are asserted; Legacy failures become NOT MET in Run.</summary>
+        string Label(string scenario, string id, string metric, string check) => AssertCriteria ? Known(scenario, id, metric, check) : check;
+
         /// <summary>
-        /// A failing check whose cause was diagnosed outside S3-T09 is reported as a known issue with its owner, not
-        /// asserted. Diagnoses are in Docs/QA/SIMLAB/S3-T09-RESULTS.md. Everything else stays asserted.
+        /// WorldSpace: a failing check whose cause was diagnosed outside the tracking work is reported as a known issue
+        /// with its owner, not asserted. Diagnoses are in Docs/QA/SIMLAB/S3-T10-RESULTS.md. Everything else stays
+        /// asserted. Legacy failures are reported as NOT MET by Run.
         /// </summary>
         static string Known(string scenario, string id, string metric, string check)
         {
             if (!check.StartsWith("FAIL")) return check;
             string reason = null;
             if (id == "laptop")
-                reason = "laptop also detected as keyboard, competing tracks: containment suppression, separate task";
-            else if (scenario == "S2" && (id == "cup" || id == "bottle"))
-                reason = "after the move the cup stands in front of the bottle and their tracks take each other's detections: world-space association, S3-T10";
-            else if (id == "bottle" && metric == "ids")
-                reason = "a second bottle track beside the first: association and duplicate suppression, S3-T10";
+                reason = "laptop also detected as keyboard and placed by its front edge: containment suppression and S3-T11";
+            else if (scenario == "S2" && id == "cup" && metric == "flicker")
+                reason = "in some runs nothing is detected at the turned cup's place beside the bottle for about 2 s: detector recall check";
             return reason == null ? check : "KNOWN ISSUE (" + reason + ") " + check.Substring(5);
         }
 

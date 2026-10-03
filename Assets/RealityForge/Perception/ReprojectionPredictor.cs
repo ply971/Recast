@@ -15,7 +15,7 @@ namespace RealityForge.Perception
     /// the phone then moves the prediction with the picture, so a panning camera no longer breaks association.
     /// This predictor supplies camera motion; ObjectTracker adds the separately learned motion of the object.
     /// </summary>
-    public sealed class ReprojectionPredictor : ITrackPredictor, ITrackVisibility
+    public sealed class ReprojectionPredictor : ITrackPredictor, ITrackVisibility, ITrackLocation
     {
         readonly ObservationStore _store;
         readonly IViewProjector _projector;
@@ -33,6 +33,12 @@ namespace RealityForge.Perception
         public float AssumedDistance { get; set; } = 1.2f;
 
         public long RotationCompensated { get; private set; }
+
+        /// <summary>WorldSpace: project the 3D box directly when the last measurement's pose is no longer in the history.</summary>
+        public bool AbsoluteFallback { get; set; }
+
+        /// <summary>Predictions taken directly from the 3D box because the measurement's pose was no longer known.</summary>
+        public long AbsolutePredictions { get; private set; }
 
         public bool TryPredict(TrackedObject2D track, double timestamp, out Rect box)
         {
@@ -58,10 +64,25 @@ namespace RealityForge.Perception
                 return false;
             }
 
-            if (!TryProjectBox(obs, track.LastUpdate, out var then) || !TryProjectBox(obs, timestamp, out var now) || then.width < 1e-5f || then.height < 1e-5f)
+            if (!TryProjectBox(obs, timestamp, out var now))
             {
                 Fallbacks++;
                 return false;
+            }
+
+            if (!TryProjectBox(obs, track.LastUpdate, out var then) || then.width < 1e-5f || then.height < 1e-5f)
+            {
+                // The pose of the last measurement has left the history, for example after a long look-away. In
+                // WorldSpace the 3D box projected now replaces the stale 2D box (S3-T10); Legacy keeps the old fallback.
+                if (!AbsoluteFallback)
+                {
+                    Fallbacks++;
+                    return false;
+                }
+
+                box = now;
+                AbsolutePredictions++;
+                return true;
             }
 
             var measured = track.MeasuredBox;
@@ -88,6 +109,14 @@ namespace RealityForge.Perception
         }
 
         /// <summary>The image rectangle (normalized, y down) covered by the observation's 3D box at the given time.</summary>
+        public bool TryGetPosition(TrackedObject2D track, out Vector3 position)
+        {
+            position = default;
+            if (_store == null || !_store.TryGet(track.TrackId, out var obs)) return false;
+            position = obs.Position;
+            return true;
+        }
+
         public bool TryGetVisibleFraction(TrackedObject2D track, double timestamp, out float fraction)
         {
             fraction = 0f;
