@@ -47,6 +47,8 @@ namespace RealityForge.Gameplay.Builder
 
         IInteractionInput _input;
         IBindingService _bindings;
+        BuilderSaveSlots _saves;
+        string _saveDirectory;
         int _nextInstance = 1;
         PlacedProp _selected;
         PropDefinition _armed;
@@ -147,7 +149,10 @@ namespace RealityForge.Gameplay.Builder
         /// Creates a prop standing at the point, turned to the heading. Balls and crates start above it and fall.
         /// Returns null when the scene is full.
         /// </summary>
-        public PlacedProp PlaceAt(PropDefinition definition, Vector3 position, float yaw, float scale = 1f)
+        public PlacedProp PlaceAt(PropDefinition definition, Vector3 position, float yaw, float scale = 1f) => Spawn(definition, position, yaw, scale, drop: true);
+
+        /// <summary>Creates a prop. With drop, balls and crates start above the point; a restored save puts them back exactly.</summary>
+        PlacedProp Spawn(PropDefinition definition, Vector3 position, float yaw, float scale, bool drop)
         {
             if (definition == null) return null;
             if (_props.Count >= MaxProps)
@@ -159,7 +164,7 @@ namespace RealityForge.Gameplay.Builder
             if (definition.Dynamic)
             {
                 TrimDynamic(MaxDynamic - 1);
-                position += Vector3.up * DropHeight;
+                if (drop) position += Vector3.up * DropHeight;
             }
 
             var rotation = Quaternion.Euler(0f, BuilderEdits.WrapYaw(yaw), 0f);
@@ -360,6 +365,8 @@ namespace RealityForge.Gameplay.Builder
             // Replacing an existing binding raises BindingEnded(Unbound) first, so the new ID is set afterwards.
             if (bindings.BindVirtualToReal(entityId, prop.transform, BindingOptions.Default) == null) return false;
             prop.BoundEntityId = entityId;
+            prop.MissingBindingLabel = null;
+            prop.PendingBinding = null;
             Log.Info(LogCategory.Game, $"builder bound {prop.name} to entity {entityId}");
             Changed?.Invoke();
             return true;
@@ -392,6 +399,213 @@ namespace RealityForge.Gameplay.Builder
             }
         }
 
+        // ---- Save and load (S4-T02) ----
+
+        /// <summary>The save slots. Created on first use, in the app's private storage unless tests chose a folder.</summary>
+        public BuilderSaveSlots Saves => _saves ??= new BuilderSaveSlots(_saveDirectory ?? BuilderSaveSlots.DefaultDirectory);
+
+        /// <summary>For tests: keep saves in this folder instead of the app's private storage. Call before saving.</summary>
+        public void ConfigureSaves(string directory)
+        {
+            _saveDirectory = directory;
+            _saves = null;
+        }
+
+        /// <summary>Describes the current scene for saving. Bindings become descriptions, never live references.</summary>
+        public BuilderSaveFile Capture(string name = null)
+        {
+            var file = new BuilderSaveFile { schemaVersion = BuilderSaveFile.CurrentSchema, name = BuilderSaveCodec.CleanName(name) };
+            var world = Get<IRealityWorld>();
+            var desk = world?.GetPrimarySurface();
+            if (desk != null)
+            {
+                file.environment.hasDesk = true;
+                file.environment.deskCenter = desk.Center;
+                file.environment.deskSize = desk.Size;
+            }
+
+            file.settings.proxiesVisible = ProxiesVisible;
+            file.settings.axesVisible = AxesVisible;
+
+            var bindings = Get<IBindingService>();
+            foreach (var prop in _props)
+            {
+                var saved = new SavedProp { id = prop.Definition.Id, position = prop.transform.position, yaw = prop.Yaw, scale = prop.Scale };
+                if (prop.IsBound && bindings != null && world != null && bindings.TryGet(prop.transform, out var binding) &&
+                    world.TryGetObject(binding.EntityId, out var entity))
+                {
+                    saved.binding = new SavedBinding
+                    {
+                        bound = true,
+                        label = entity.Label ?? string.Empty,
+                        role = RolesOf(entity),
+                        objectPosition = entity.Position,
+                        objectYaw = entity.Rotation.eulerAngles.y,
+                        localPosition = binding.LocalPosition,
+                        localYaw = binding.LocalRotation.eulerAngles.y,
+                    };
+                }
+                else if (prop.PendingBinding != null)
+                {
+                    saved.binding = prop.PendingBinding;
+                }
+
+                file.props.Add(saved);
+            }
+
+            return file;
+        }
+
+        /// <summary>
+        /// Replaces the scene with a saved one. Props that rode on a real object ride again on a tracked object with
+        /// the same label; when none is tracked they load unbound and say so. When the desk does not match the save,
+        /// the hint says a re-scan may be required.
+        /// </summary>
+        public BuilderRestoreReport Restore(BuilderSaveFile file)
+        {
+            var report = new BuilderRestoreReport();
+            Clear();
+            if (file == null) return report;
+
+            var world = Get<IRealityWorld>();
+            var desk = world?.GetPrimarySurface();
+            var lift = 0f;
+            if (file.environment != null && file.environment.hasDesk && desk != null)
+            {
+                // Height is the one thing AR measures reliably, so props are put back on the desk as it is now.
+                lift = desk.Center.y - file.environment.deskCenter.y;
+                var shift = desk.Center - file.environment.deskCenter;
+                shift.y = 0f;
+                report.RescanAdvised = Mathf.Abs(lift) > EnvironmentHeightTolerance || shift.magnitude > EnvironmentDistanceTolerance;
+            }
+            else
+            {
+                report.RescanAdvised = file.props.Count > 0;
+            }
+
+            if (_proxies != null && file.settings != null) _proxies.Settings.ShowDebug = file.settings.proxiesVisible;
+            if (file.settings != null) SetAxes(file.settings.axesVisible);
+
+            foreach (var saved in file.props)
+            {
+                var definition = _catalog != null ? _catalog.Find(saved.id) : null;
+                if (definition == null)
+                {
+                    report.Skipped++;
+                    continue;
+                }
+
+                var position = saved.position + Vector3.up * lift;
+                var yaw = saved.yaw;
+                var wantsBinding = saved.binding != null && saved.binding.bound && definition.Bindable;
+                var target = wantsBinding ? FindByLabel(world, saved.binding.label, saved.binding.objectPosition + Vector3.up * lift) : -1;
+                if (target >= 0 && world.TryGetObject(target, out var entity))
+                {
+                    BindingMath.Resolve(entity.Position, entity.Rotation, saved.binding.localPosition, Quaternion.Euler(0f, saved.binding.localYaw, 0f),
+                        BindingOffsetMode.PositionAndRotation, out position, out var rotation);
+                    yaw = rotation.eulerAngles.y;
+                }
+
+                var prop = Spawn(definition, position, yaw, saved.scale, drop: false);
+                if (prop == null)
+                {
+                    report.Skipped++;
+                    continue;
+                }
+
+                report.Placed++;
+                if (!wantsBinding) continue;
+                if (target >= 0 && Bind(prop, target))
+                {
+                    report.Reattached++;
+                    continue;
+                }
+
+                prop.MissingBindingLabel = string.IsNullOrEmpty(saved.binding.label) ? "real object" : saved.binding.label;
+                prop.PendingBinding = saved.binding;
+                report.Unbound++;
+            }
+
+            Log.Info(LogCategory.Game, $"builder restored {report.Placed} props, reattached {report.Reattached}, unbound {report.Unbound}, skipped {report.Skipped}, rescan {report.RescanAdvised}");
+            SetHint(report.Describe());
+            return report;
+        }
+
+        /// <summary>Saves the scene to a slot. Keeps the slot's name when none is given. Returns true on success.</summary>
+        public bool SaveToSlot(int slot, string name = null)
+        {
+            if (name == null)
+            {
+                var existing = Saves.Describe(slot);
+                name = existing.CanLoad ? existing.Name : string.Empty;
+            }
+
+            var error = Saves.Save(slot, Capture(name));
+            if (error != null)
+            {
+                SetHint(error);
+                return false;
+            }
+
+            Log.Info(LogCategory.Game, $"builder saved {_props.Count} props to slot {slot}");
+            SetHint($"Saved {_props.Count} props to {Saves.Describe(slot).Title}.");
+            return true;
+        }
+
+        /// <summary>Loads a slot into the scene. A damaged, newer or empty slot changes nothing and says why.</summary>
+        public bool LoadFromSlot(int slot)
+        {
+            var result = Saves.Load(slot);
+            if (!result.Ok)
+            {
+                Log.Warning(LogCategory.Game, $"builder load of slot {slot} refused: {result.Status}");
+                SetHint(result.Message);
+                return false;
+            }
+
+            var report = Restore(result.File);
+            if (result.Dropped > 0)
+            {
+                report.Skipped += result.Dropped;
+                SetHint(report.Describe());
+            }
+
+            return true;
+        }
+
+        /// <summary>The tracked object with this label nearest the place it was saved at, or -1.</summary>
+        static int FindByLabel(IRealityWorld world, string label, Vector3 near)
+        {
+            if (world == null || string.IsNullOrEmpty(label)) return -1;
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            foreach (var e in world.Objects)
+            {
+                if (e == null || (e.State != ObjectState.TrackedStatic && e.State != ObjectState.TrackedMoving)) continue;
+                if (!string.Equals(e.Label, label, StringComparison.OrdinalIgnoreCase)) continue;
+                var d = (e.Position - near).sqrMagnitude;
+                if (d >= bestDistance) continue;
+                best = e.StableId;
+                bestDistance = d;
+            }
+
+            return best;
+        }
+
+        static string RolesOf(RealWorldObjectEntity entity)
+        {
+            if (entity.Tags.Count == 0) return string.Empty;
+            var roles = new List<string>(entity.Tags);
+            roles.Sort(StringComparer.Ordinal);
+            return string.Join(",", roles);
+        }
+
+        /// <summary>A saved desk whose height differs by more than this, in meters, is not the same setup.</summary>
+        const float EnvironmentHeightTolerance = 0.05f;
+
+        /// <summary>A saved desk whose centre moved more than this, in meters, is not the same setup.</summary>
+        const float EnvironmentDistanceTolerance = 0.5f;
+
         // ---- Demonstration toggles (none of them is needed to build) ----
 
         public void CycleAiVision()
@@ -409,10 +623,12 @@ namespace RealityForge.Gameplay.Builder
             Changed?.Invoke();
         }
 
-        public void ToggleAxes()
+        public void ToggleAxes() => SetAxes(!AxesVisible);
+
+        void SetAxes(bool visible)
         {
-            if (_axes == null) _axes = WorldAxes.Create(transform, _lineMaterial);
-            else _axes.gameObject.SetActive(!_axes.gameObject.activeSelf);
+            if (visible && _axes == null) _axes = WorldAxes.Create(transform, _lineMaterial);
+            else if (_axes != null) _axes.gameObject.SetActive(visible);
             Changed?.Invoke();
         }
 
@@ -769,6 +985,8 @@ namespace RealityForge.Gameplay.Builder
             var name = _selected.DisplayName;
             var label = BoundLabel(_selected);
             if (label != null) return $"{name} rides on the {label}. Move the {label} and it follows.";
+            if (_selected.MissingBindingLabel != null)
+                return $"{name} was on a {_selected.MissingBindingLabel} that is not tracked now, so it is unbound. Put it on one and tap Bind.";
             return $"{name} selected. Drag to move, pinch to resize, twist to turn.";
         }
     }

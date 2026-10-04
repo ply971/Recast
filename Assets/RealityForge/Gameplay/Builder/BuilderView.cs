@@ -143,7 +143,10 @@ namespace RealityForge.Gameplay.Builder
             if (selected != null)
             {
                 var bound = _controller.BoundLabel(selected);
-                if (_selectedLabel != null) _selectedLabel.text = bound != null ? $"{selected.DisplayName} on {bound}" : selected.DisplayName;
+                if (_selectedLabel != null)
+                    _selectedLabel.text = bound != null ? $"{selected.DisplayName} on {bound}"
+                        : selected.MissingBindingLabel != null ? $"{selected.DisplayName}: {selected.MissingBindingLabel} not found"
+                        : selected.DisplayName;
                 if (_bindLabel != null) _bindLabel.text = selected.IsBound ? "Unbind" : "Bind";
                 if (_bind != null) _bind.interactable = selected.IsBound || selected.Definition.Bindable;
                 Tint(_bind, selected.IsBound);

@@ -525,11 +525,16 @@ namespace RealityForge.Editor
             SetArray(view, "_palette", palette);
 
             // Hint line above the bottom row.
-            var hintBox = UiBuilder.Box(holder.transform, "HintBox", new Vector2(1180f, 64f), new Color(0f, 0f, 0f, 0.55f));
-            Anchor(hintBox, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(1180f, 64f));
+            var hintBox = UiBuilder.Box(holder.transform, "HintBox", new Vector2(1180f, 96f), new Color(0f, 0f, 0f, 0.55f));
+            Anchor(hintBox, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(1180f, 96f));
             hintBox.GetComponent<Image>().raycastTarget = false;
             var hint = UiBuilder.Label(hintBox, "Hint", "", 30, TextAnchor.MiddleCenter);
             Stretch(hint.rectTransform);
+            hint.rectTransform.offsetMin = new Vector2(16f, 4f);
+            hint.rectTransform.offsetMax = new Vector2(-16f, -4f);
+            hint.resizeTextForBestFit = true;
+            hint.resizeTextMinSize = 18;
+            hint.resizeTextMaxSize = 30;
             hint.raycastTarget = false;
             Set(view, "_hint", hint);
 
@@ -568,6 +573,87 @@ namespace RealityForge.Editor
             Set(view, "_axesLabel", axesLabel);
             Set(view, "_status", BottomButton(holder.transform, "Status", "Status: off", 1340f, 200f, out var statusLabel));
             Set(view, "_statusLabel", statusLabel);
+
+            BuildSavePanel(holder.transform, controller, props.Count);
+        }
+
+        /// <summary>S4-T02: the Saves button under the palette and the slot list it opens.</summary>
+        static void BuildSavePanel(Transform holder, BuilderController controller, int paletteCount)
+        {
+            var rows = (paletteCount + 1) / 2;
+            var open = UiBuilder.Button(holder, "Saves", "Saves", 80f, UiBuilder.Accent, 32);
+            Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(40f, -150f - rows * 92f - 8f), new Vector2(312f, 80f));
+
+            var panel = UiBuilder.Box(holder, "SavePanel", new Vector2(1180f, 800f), UiBuilder.Panel);
+            Anchor(panel, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1180f, 800f));
+            var title = UiBuilder.Label(panel, "Title", "Saves", 48, TextAnchor.MiddleLeft);
+            Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(30f, -20f), new Vector2(600f, 64f));
+            var close = UiBuilder.Button(panel, "Close", "Close", 70f, UiBuilder.AccentDark, 30);
+            Anchor((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(180f, 70f));
+            var help = UiBuilder.Label(panel, "Help", "", 26, TextAnchor.UpperLeft);
+            Anchor(help.rectTransform, new Vector2(0f, 1f), new Vector2(30f, -96f), new Vector2(1120f, 110f));
+            help.color = new Color(1f, 1f, 1f, 0.8f);
+
+            var slotCount = BuilderSaveSlots.SlotCount;
+            var labels = new Object[slotCount];
+            var save = new Object[slotCount];
+            var load = new Object[slotCount];
+            var rename = new Object[slotCount];
+            var delete = new Object[slotCount];
+            for (var i = 0; i < slotCount; i++)
+            {
+                var y = -215f - i * 100f;
+                var label = UiBuilder.Label(panel, "Slot" + (i + 1), "", 28, TextAnchor.MiddleLeft);
+                Anchor(label.rectTransform, new Vector2(0f, 1f), new Vector2(30f, y), new Vector2(500f, 86f));
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 18;
+                label.resizeTextMaxSize = 28;
+                labels[i] = label;
+                save[i] = SlotButton(panel, "Save" + (i + 1), "Save", 540f, y, UiBuilder.Accent);
+                load[i] = SlotButton(panel, "Load" + (i + 1), "Load", 695f, y, UiBuilder.AccentDark);
+                rename[i] = SlotButton(panel, "Rename" + (i + 1), "Rename", 850f, y, UiBuilder.AccentDark);
+                delete[i] = SlotButton(panel, "Delete" + (i + 1), "Delete", 1005f, y, UiBuilder.Danger);
+            }
+
+            var renameRow = new GameObject("RenameRow", typeof(RectTransform));
+            renameRow.transform.SetParent(panel, false);
+            Stretch((RectTransform)renameRow.transform);
+            var field = UiBuilder.InputField(renameRow.transform, "Name", "Scene name", 32, BuilderSaveCodec.MaxNameLength);
+            Anchor((RectTransform)field.transform, new Vector2(0f, 1f), new Vector2(30f, -620f), new Vector2(700f, 86f));
+            var ok = SlotButton((RectTransform)renameRow.transform, "RenameOk", "OK", 750f, -620f, UiBuilder.Accent, 180f);
+            var cancel = SlotButton((RectTransform)renameRow.transform, "RenameCancel", "Cancel", 950f, -620f, UiBuilder.AccentDark, 200f);
+
+            var status = UiBuilder.Label(panel, "Status", "", 28, TextAnchor.MiddleLeft);
+            Anchor(status.rectTransform, new Vector2(0f, 1f), new Vector2(30f, -720f), new Vector2(1120f, 60f));
+            status.resizeTextForBestFit = true;
+            status.resizeTextMinSize = 18;
+            status.resizeTextMaxSize = 28;
+
+            var view = holder.gameObject.AddComponent<BuilderSavePanel>();
+            Set(view, "_controller", controller);
+            Set(view, "_open", open);
+            Set(view, "_panel", panel.gameObject);
+            Set(view, "_help", help);
+            Set(view, "_status", status);
+            Set(view, "_close", close);
+            SetArray(view, "_slotLabels", labels);
+            SetArray(view, "_save", save);
+            SetArray(view, "_load", load);
+            SetArray(view, "_rename", rename);
+            SetArray(view, "_delete", delete);
+            Set(view, "_renameRow", renameRow);
+            Set(view, "_renameField", field);
+            Set(view, "_renameOk", ok);
+            Set(view, "_renameCancel", cancel);
+            renameRow.SetActive(false);
+            panel.gameObject.SetActive(false);
+        }
+
+        static Button SlotButton(RectTransform panel, string name, string label, float x, float y, Color color, float width = 145f)
+        {
+            var b = UiBuilder.Button(panel, name, label, 86f, color, 28);
+            Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(x, y), new Vector2(width, 86f));
+            return b;
         }
 
         static Button EditButton(RectTransform panel, string name, string label, int row, int column, Color? color = null, bool wide = false)

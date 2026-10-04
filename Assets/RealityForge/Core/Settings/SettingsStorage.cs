@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace RealityForge.Core
 {
     /// <summary>Where settings text lives. Swappable so tests need no file system.</summary>
@@ -21,16 +19,8 @@ namespace RealityForge.Core
             _path = path;
         }
 
-        public string Read() => File.Exists(_path) ? File.ReadAllText(_path) : null;
+        public string Read() => AtomicFile.Read(_path);
 
-        public void Write(string text)
-        {
-            var dir = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, text);
-            if (File.Exists(_path)) File.Replace(temp, _path, null);
-            else File.Move(temp, _path);
-        }
+        public void Write(string text) => AtomicFile.Write(_path, text);
     }
 }

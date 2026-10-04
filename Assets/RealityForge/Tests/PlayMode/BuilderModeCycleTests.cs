@@ -141,5 +141,53 @@ namespace RealityForge.Tests.PlayMode
                 Assert.That(_settings.SubscriberCount, Is.EqualTo(settingsBaseline), label + ": settings subscribers");
             }
         }
+
+        [UnityTest]
+        public IEnumerator TheSavePanelSavesRenamesLoadsAndDeletesWithConfirmation()
+        {
+            Assert.That(_flow.SelectMode(GameMode.FreeBuilder), Is.True);
+            yield return WaitFor(() => _flow.State == AppState.ModePlaying, "playing");
+            var builder = Object.FindFirstObjectByType<BuilderController>();
+            var panel = Object.FindFirstObjectByType<BuilderSavePanel>();
+            Assert.That(panel, Is.Not.Null, "the scene has the save panel");
+
+            // Never touch the real saves on this machine.
+            var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rf-builder-panel-" + Guid.NewGuid().ToString("N"));
+            builder.ConfigureSaves(dir);
+            try
+            {
+                panel.Open();
+                Assert.That(panel.IsOpen, Is.True);
+
+                builder.PlaceAt(builder.Catalog.Find("block"), new Vector3(0f, -1f, 0.6f), 0f);
+                panel.Save(1);
+                Assert.That(builder.Saves.Describe(1).PropCount, Is.EqualTo(1), "an empty slot saves on the first tap");
+
+                builder.PlaceAt(builder.Catalog.Find("pillar"), new Vector3(0.1f, -1f, 0.6f), 0f);
+                panel.Save(1);
+                Assert.That(builder.Saves.Describe(1).PropCount, Is.EqualTo(1), "saving over a scene asks first");
+                panel.Save(1);
+                Assert.That(builder.Saves.Describe(1).PropCount, Is.EqualTo(2), "the second tap saves over it");
+
+                panel.BeginRename(1);
+                panel.ConfirmRename("Kitchen");
+                Assert.That(builder.Saves.Describe(1).Name, Is.EqualTo("Kitchen"));
+
+                builder.ResetScene();
+                panel.Load(1);
+                Assert.That(builder.Props, Has.Count.EqualTo(2));
+                Assert.That(panel.IsOpen, Is.False, "loading closes the panel");
+
+                panel.Open();
+                panel.Delete(1);
+                Assert.That(builder.Saves.Describe(1).IsEmpty, Is.False, "deleting asks first");
+                panel.Delete(1);
+                Assert.That(builder.Saves.Describe(1).IsEmpty, Is.True);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, true);
+            }
+        }
     }
 }
