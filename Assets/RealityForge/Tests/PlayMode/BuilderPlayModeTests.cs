@@ -61,6 +61,7 @@ namespace RealityForge.Tests.PlayMode
         FakeInput _input;
         GameObject _camera, _desk, _bindingHost, _proxyHost, _builderHost;
         BuilderController _builder;
+        string _saveDir;
 
         [SetUp]
         public void SetUp()
@@ -89,6 +90,7 @@ namespace RealityForge.Tests.PlayMode
             _desk.transform.localScale = new Vector3(2f, 0.01f, 2f);
 
             _bindingHost = new GameObject("Bindings", typeof(BindingRuntime));
+            _saveDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rf-builder-play-" + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -97,6 +99,7 @@ namespace RealityForge.Tests.PlayMode
             foreach (var go in new[] { _builderHost, _proxyHost, _bindingHost, _desk, _camera })
                 if (go != null) Object.Destroy(go);
             Services.ResetForTests();
+            if (_saveDir != null && System.IO.Directory.Exists(_saveDir)) System.IO.Directory.Delete(_saveDir, true);
         }
 
         IEnumerator StartBuilder(bool withProxies = false)
@@ -113,6 +116,7 @@ namespace RealityForge.Tests.PlayMode
             _builderHost.SetActive(false);
             _builder = _builderHost.AddComponent<BuilderController>();
             _builder.Configure(_catalog, proxies);
+            _builder.ConfigureSaves(_saveDir);
             _builderHost.SetActive(true);
             yield return null;
             yield return new WaitForFixedUpdate();
@@ -465,6 +469,173 @@ namespace RealityForge.Tests.PlayMode
             Assert.That(tower.IsBound, Is.False, "the binding ended when the book was forgotten");
             Assert.That(_builder.Props, Contains.Item(tower), "the prop stays");
             Assert.That(Bindings.Count, Is.EqualTo(0));
+        }
+
+        // ---- S4-T02: save and load ----
+
+        /// <summary>Builds a small scene on the book, saves it to slot 1 and closes the Builder, as leaving the mode would.</summary>
+        IEnumerator SaveASceneWithATowerOnTheBook()
+        {
+            var tower = _builder.PlaceAt(Prop("tower"), new Vector3(0.03f, BookTop, 0.01f), 25f);
+            _builder.Select(tower);
+            _builder.StepScaleSelected(1);
+            Assert.That(_builder.BindSelected(), Is.True, _builder.Hint);
+            _builder.PlaceAt(Prop("block"), new Vector3(0.3f, 0f, 0.2f), 70f);
+            var crate = _builder.PlaceAt(Prop("crate"), new Vector3(-0.3f, 0f, 0.1f), 0f);
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(crate.transform.position.y, Is.EqualTo(0f).Within(0.01f), "setup: the crate has landed");
+
+            Assert.That(_builder.SaveToSlot(1, "Desk"), Is.True, _builder.Hint);
+            Assert.That(_builder.Hint, Does.Contain("Saved 3 props"));
+            Object.Destroy(_builderHost);
+            yield return null;
+            Assert.That(Bindings.Count, Is.EqualTo(0), "closing the Builder released the binding");
+        }
+
+        [UnityTest]
+        public IEnumerator ASavedSceneLoadsIntoAFreshBuilderAndRidesOnTheSameObjectAgain()
+        {
+            // The book stays until 1 s (the save and the load happen before that on the mock clock), then slides 20 cm.
+            _mock.Surface(0, 1, new Vector3(0f, 0f, 0.1f), new Vector2(1.2f, 0.8f))
+                .Hold(0, 1.0, 1, "book", BookPosition, BookExtents)
+                .Slide(1.0, 2.0, 1, "book", BookPosition, BookPosition + new Vector3(0.2f, 0f, 0f), BookExtents)
+                .Hold(2.0, 4.0, 1, "book", BookPosition + new Vector3(0.2f, 0f, 0f), BookExtents);
+            yield return StartBuilder();
+            yield return Run(0.9);
+            yield return SaveASceneWithATowerOnTheBook();
+
+            yield return StartBuilder();
+            Assert.That(_builder.Props, Is.Empty, "a fresh Builder starts empty");
+            Assert.That(_builder.LoadFromSlot(1), Is.True, _builder.Hint);
+
+            Assert.That(_builder.Props, Has.Count.EqualTo(3));
+            var tower = Find("tower");
+            Assert.That(tower.IsBound, Is.True, "rides on the book again");
+            Assert.That(tower.MissingBindingLabel, Is.Null);
+            Assert.That(tower.Scale, Is.EqualTo(BuilderEdits.ScaleStep).Within(1e-4f));
+            Assert.That(Vector3.Distance(tower.transform.position, new Vector3(0.03f, BookTop, 0.01f)), Is.LessThan(0.005f));
+            Assert.That(tower.Yaw, Is.EqualTo(25f).Within(0.5f));
+            Assert.That(Bindings.Count, Is.EqualTo(1));
+
+            var block = Find("block");
+            Assert.That(Vector3.Distance(block.transform.position, new Vector3(0.3f, 0f, 0.2f)), Is.LessThan(0.005f));
+            Assert.That(block.Yaw, Is.EqualTo(70f).Within(0.5f));
+            Assert.That(Find("crate").transform.position.y, Is.EqualTo(0f).Within(0.01f), "a saved crate comes back where it rested, without a drop");
+
+            Assert.That(_builder.Hint, Does.Contain("Loaded 3 props").And.Contain("rides on its real object again"));
+            Assert.That(_builder.Hint, Does.Not.Contain("Re-scan"), "same desk, same place");
+
+            // The binding works: the book moves and the tower follows.
+            yield return Run(3.0);
+            Assert.That(tower.transform.position.x, Is.EqualTo(0.23f).Within(0.03f));
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutTheBoundObjectThePropLoadsUnboundAndSaysWhatIsMissing()
+        {
+            _mock.Surface(0, 1, new Vector3(0f, 0f, 0.1f), new Vector2(1.2f, 0.8f)).Hold(0, 60.0, 1, "book", BookPosition, BookExtents);
+            yield return StartBuilder();
+            yield return Run(0.9);
+            yield return SaveASceneWithATowerOnTheBook();
+
+            // A new session in which the book is not on the desk.
+            var empty = new MockWorldProvider();
+            empty.Surface(0, 1, new Vector3(0f, 0f, 0.1f), new Vector2(1.2f, 0.8f));
+            empty.Update(0.5);
+            Services.Current.Unregister<IRealityWorld>();
+            Services.Current.Register<IRealityWorld>(empty.World);
+            yield return null;
+
+            yield return StartBuilder();
+            Assert.That(_builder.LoadFromSlot(1), Is.True);
+            var tower = Find("tower");
+            Assert.That(tower.IsBound, Is.False);
+            Assert.That(tower.MissingBindingLabel, Is.EqualTo("book"));
+            Assert.That(Vector3.Distance(tower.transform.position, new Vector3(0.03f, BookTop, 0.01f)), Is.LessThan(0.005f), "at its last known place");
+            Assert.That(Bindings.Count, Is.EqualTo(0), "no broken binding");
+            Assert.That(_builder.Hint, Does.Contain("could not find its real object and is unbound"));
+
+            _builder.Select(tower);
+            Assert.That(_builder.Hint, Does.Contain("was on a book that is not tracked now"));
+
+            // Saving again keeps the missing binding, so a later load next to the book can restore it.
+            Assert.That(_builder.SaveToSlot(2, "Without book"), Is.True);
+            var again = _builder.Saves.Load(2).File;
+            Assert.That(again.props.Find(p => p.id == "tower").binding.bound, Is.True);
+            Assert.That(again.props.Find(p => p.id == "tower").binding.label, Is.EqualTo("book"));
+        }
+
+        [UnityTest]
+        public IEnumerator ADifferentDeskAsksForARescanAndPutsPropsOnTheDeskAsItIsNow()
+        {
+            _mock.Surface(0, 1, new Vector3(0f, 0f, 0.1f), new Vector2(1.2f, 0.8f));
+            yield return StartBuilder();
+            yield return Run(0.5);
+            _builder.PlaceAt(Prop("pillar"), new Vector3(0.1f, 0f, 0.1f), 0f);
+            Assert.That(_builder.SaveToSlot(3), Is.True);
+            Object.Destroy(_builderHost);
+            yield return null;
+
+            // The app restarted from another spot: the desk is 12 cm higher in session coordinates.
+            var moved = new MockWorldProvider();
+            moved.Surface(0, 1, new Vector3(0.05f, 0.12f, 0.1f), new Vector2(1.2f, 0.8f));
+            moved.Update(0.5);
+            Services.Current.Unregister<IRealityWorld>();
+            Services.Current.Register<IRealityWorld>(moved.World);
+
+            yield return StartBuilder();
+            Assert.That(_builder.LoadFromSlot(3), Is.True);
+            Assert.That(_builder.Hint, Does.Contain("Re-scan may be required"));
+            Assert.That(Find("pillar").transform.position.y, Is.EqualTo(0.12f).Within(1e-4f), "standing on the desk, not floating or sunk");
+        }
+
+        [UnityTest]
+        public IEnumerator WithNoDeskKnownALoadAlsoAsksForARescan()
+        {
+            yield return StartBuilder();
+            _builder.PlaceAt(Prop("block"), Vector3.zero, 0f);
+            Assert.That(_builder.SaveToSlot(1), Is.True);
+            Assert.That(_builder.LoadFromSlot(1), Is.True);
+            Assert.That(_builder.Hint, Does.Contain("Re-scan may be required"));
+        }
+
+        [UnityTest]
+        public IEnumerator ADamagedOrNewerSaveLeavesTheSceneAsItWas()
+        {
+            yield return StartBuilder();
+            var block = _builder.PlaceAt(Prop("block"), Vector3.zero, 0f);
+            var slots = _builder.Saves;
+            System.IO.Directory.CreateDirectory(_saveDir);
+            System.IO.File.WriteAllText(slots.Store.PathOf(1), "{ \"props\": [ {\"id\": ");
+            System.IO.File.WriteAllText(slots.Store.PathOf(2), "{\"schemaVersion\":7,\"props\":[]}");
+
+            Assert.That(_builder.LoadFromSlot(1), Is.False);
+            Assert.That(_builder.Hint, Does.Contain("damaged"));
+            Assert.That(_builder.LoadFromSlot(2), Is.False);
+            Assert.That(_builder.Hint, Does.Contain("newer version"));
+            Assert.That(_builder.LoadFromSlot(4), Is.False, "empty slot");
+            Assert.That(_builder.Props, Has.Count.EqualTo(1).And.Contains(block), "nothing was cleared");
+        }
+
+        [UnityTest]
+        public IEnumerator UnknownPropsInASaveAreSkippedAndCounted()
+        {
+            yield return StartBuilder();
+            var file = new BuilderSaveFile { schemaVersion = BuilderSaveFile.CurrentSchema };
+            file.props.Add(new SavedProp { id = "block", position = Vector3.zero });
+            file.props.Add(new SavedProp { id = "dragon", position = Vector3.one });
+            var report = _builder.Restore(file);
+            Assert.That(report.Placed, Is.EqualTo(1));
+            Assert.That(report.Skipped, Is.EqualTo(1));
+            Assert.That(_builder.Hint, Does.Contain("1 could not be loaded"));
+        }
+
+        PlacedProp Find(string id)
+        {
+            foreach (var p in _builder.Props)
+                if (p.Definition.Id == id) return p;
+            Assert.Fail("no " + id + " in the scene");
+            return null;
         }
     }
 }
