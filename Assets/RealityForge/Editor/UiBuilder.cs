@@ -142,6 +142,27 @@ namespace RealityForge.Editor
             };
         }
 
+        /// <summary>A single-line text field. On a phone, tapping it opens the system keyboard.</summary>
+        public static InputField InputField(Transform parent, string name, string placeholder, int fontSize, int characterLimit)
+        {
+            var go = DefaultControls.CreateInputField(Resources_());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            var field = go.GetComponent<InputField>();
+            foreach (var t in go.GetComponentsInChildren<Text>(true))
+            {
+                t.font = Font;
+                t.fontSize = fontSize;
+                t.alignment = TextAnchor.MiddleLeft;
+            }
+
+            field.textComponent.color = Color.black;
+            ((Text)field.placeholder).text = placeholder;
+            field.characterLimit = characterLimit;
+            field.lineType = UnityEngine.UI.InputField.LineType.SingleLine;
+            return field;
+        }
+
         public static Toggle Toggle(Transform parent, string name, string label, float height)
         {
             var go = DefaultControls.CreateToggle(Resources_());

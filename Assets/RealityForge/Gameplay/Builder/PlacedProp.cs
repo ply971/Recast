@@ -23,6 +23,15 @@ namespace RealityForge.Gameplay.Builder
 
         public bool IsBound => BoundEntityId >= 0;
 
+        /// <summary>
+        /// Set when a loaded save said this prop rode on a real object (this label) that is not here now, so it was
+        /// loaded unbound. Cleared when the prop is bound again.
+        /// </summary>
+        public string MissingBindingLabel { get; internal set; }
+
+        /// <summary>The saved binding that could not be restored, kept so saving again does not lose it.</summary>
+        internal SavedBinding PendingBinding;
+
         internal Rigidbody Body;
         internal Collider[] Colliders;
         internal BindingGizmo Gizmo;
