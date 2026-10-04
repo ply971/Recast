@@ -1,5 +1,17 @@
 # Project status
 
+## 2026-10-04: S4-T02 Builder save and load
+
+- **Where.** Branch `sprint-4/S4-T02-builder-save-load`. S4-T01 was merged to `main` locally. Nothing is pushed.
+- **What.** Four save slots in Free Builder: save, load, rename and delete, with two-tap confirmation.
+  - Saves are versioned JSON, written atomically.
+  - Bindings are saved as descriptions. On load, a prop rides again on a tracked object with the same name, or loads unbound and says which object is missing.
+  - When the desk does not match the save, the hint says "Re-scan may be required".
+  - Damaged, empty and newer saves are refused with a message; nothing crashes.
+  - Help: [BUILDER_SAVES.md](BUILDER_SAVES.md).
+- **Tests.** EditMode 559/559, PlayMode 81 (+10 GPU-only skips).
+- **Device.** D11 steps are in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md). Not verified on device.
+
 ## 2026-10-04: Sprint 4 started, S4-T01 Free Builder
 
 - **Where.** Branch `sprint-4/S4-T01-free-builder`, from `main` with S3-T10 merged. Not merged, not pushed.
