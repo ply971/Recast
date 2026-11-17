@@ -23,7 +23,7 @@ namespace RealityForge.Editor
     /// Menu: RealityForge > Setup > Generate Scenes.
     /// Batch: Unity -batchmode -quit -projectPath . -executeMethod RealityForge.Editor.SceneGenerator.GenerateScenesBatch
     /// </summary>
-    public static class SceneGenerator
+    public static partial class SceneGenerator
     {
         public const string SceneDir = "Assets/RealityForge/Scenes";
 
@@ -49,6 +49,7 @@ namespace RealityForge.Editor
             ProjectSetup.ApplyAndroidSettings();
             ArAssetBuilder.BuildAll();
             BuilderAssetGenerator.BuildAll();
+            TinyWorldAssetGenerator.BuildAll();
             var paths = new List<string>();
 
             paths.Add(BuildBootstrap());
@@ -410,6 +411,7 @@ namespace RealityForge.Editor
             var shell = new GameObject("ArShellHolder");
             shell.transform.SetParent(canvas.transform, false);
             if (builder) BuildBuilder(hud.transform, proxies, lineMaterial);
+            else if (m.Mode == GameMode.TinyWorld) BuildTinyWorld(hud.transform);
             else BuildShellTools(hud.transform, shell, markerPrefab, lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
@@ -447,7 +449,7 @@ namespace RealityForge.Editor
             resultsOverlay.gameObject.SetActive(false);
 
             SetEnum(view, "_mode", (int)m.Mode);
-            SetInt(view, "_comingInSprint", builder ? 0 : m.Sprint);
+            SetInt(view, "_comingInSprint", builder || m.Mode == GameMode.TinyWorld ? 0 : m.Sprint);
             Set(view, "_title", title);
             Set(view, "_subtitle", sub);
             Set(view, "_hud", hud);

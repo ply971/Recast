@@ -9,7 +9,8 @@
         "RealityForge.Interaction",
         "RealityForge.UI",
         "RealityForge.Audio",
-        "RealityForge.Debugging"
+        "RealityForge.Debugging",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
