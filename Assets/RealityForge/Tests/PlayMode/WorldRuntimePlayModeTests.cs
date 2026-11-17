@@ -58,6 +58,28 @@ namespace RealityForge.Tests.PlayMode
             }
         }
 
+        sealed class MemoryStorage : ISettingsStorage
+        {
+            string _text;
+
+            public string Read() => _text;
+
+            public void Write(string text) => _text = text;
+        }
+
+        sealed class FakeMarkers : IImageMarkerProvider
+        {
+            public readonly List<MarkerSighting> Cards = new List<MarkerSighting>();
+
+            public void GetMarkers(List<MarkerSighting> results)
+            {
+                results.Clear();
+                results.AddRange(Cards);
+            }
+        }
+
+        SettingsService _settings;
+        SettingsService _previousSettings;
         GameObject _host;
         GameObject _proxyHost;
         FakeTracker _tracker;
@@ -79,6 +101,19 @@ namespace RealityForge.Tests.PlayMode
             services.Register<IObjectTracker>(_tracker);
             services.Register(_store);
             services.Register<IPlaneProvider>(new FakePlanes());
+
+            // These tests feed the world from a fake ML tracker, so they turn "AI objects in game" on (S7-T01). They were
+            // written for the Legacy model, which the runtime used when no settings service existed.
+            services.TryGet(out _previousSettings);
+            services.Unregister<SettingsService>();
+            _settings = new SettingsService(new MemoryStorage());
+            _settings.Load();
+            _settings.Update(s =>
+            {
+                s.aiObjectsInGame = true;
+                s.trackingModel = TrackingModel.Legacy;
+            });
+            services.Register(_settings);
         }
 
         [TearDown]
@@ -93,6 +128,9 @@ namespace RealityForge.Tests.PlayMode
             services.Unregister<ObservationStore>();
             services.Unregister<IPlaneProvider>();
             services.Unregister<IRealityWorld>();
+            services.Unregister<IImageMarkerProvider>();
+            services.Unregister<SettingsService>();
+            if (_previousSettings != null) services.Register(_previousSettings);
         }
 
         void StartRuntime()
@@ -260,6 +298,52 @@ namespace RealityForge.Tests.PlayMode
 
             Assert.IsFalse(Services.Current.TryGet(out IRealityWorld _));
             Assert.AreEqual(0, _proxyHost.GetComponent<ProxyManager>().ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator MlObjectsStayOutOfTheGameWhenTheSettingIsOff()
+        {
+            _settings.Update(s => s.aiObjectsInGame = false);
+            StartRuntime();
+            yield return Observe(new Vector3(0f, 0.02f, 0f), 1.0f);
+
+            Assert.IsTrue(Services.Current.TryGet(out IRealityWorld world));
+            var list = new List<RealWorldObjectEntity>();
+            world.GetObjects(list, ObjectQuery.Active);
+            Assert.AreEqual(0, list.Count, "With the setting off, ML detections never become game objects.");
+            Assert.IsFalse(_host.GetComponent<WorldRuntime>().Feeder.IsAttached);
+        }
+
+        [UnityTest]
+        public IEnumerator AMarkerCardBecomesAProxyWithTheMlOff()
+        {
+            _settings.Update(s => s.aiObjectsInGame = false);
+            var markers = new FakeMarkers();
+            markers.Cards.Add(new MarkerSighting { Name = "Card A", Position = new Vector3(0f, 0.15f, 0f), Rotation = Quaternion.identity, Size = new Vector2(0.09f, 0.09f), IsTracking = true });
+            Services.Current.Register<IImageMarkerProvider>(markers);
+            StartRuntime();
+            yield return new WaitForSeconds(0.6f);
+
+            Assert.IsTrue(Services.Current.TryGet(out IRealityWorld world));
+            var list = new List<RealWorldObjectEntity>();
+            world.GetObjects(list, ObjectQuery.Active);
+            Assert.AreEqual(1, list.Count);
+            Assert.AreEqual("Card A", list[0].Label);
+            Assert.IsNotNull(_proxyHost.GetComponent<ProxyManager>().GetCollider(list[0].StableId), "The card's block has a collider.");
+        }
+
+        [UnityTest]
+        public IEnumerator AMarkedBlockStopsABall()
+        {
+            _settings.Update(s => s.aiObjectsInGame = false);
+            StartRuntime();
+            Assert.IsTrue(Services.Current.TryGet(out ManualObjects manual), "The runtime registers tap-to-mark for mode UIs.");
+            manual.Add(new Vector3(0f, 0f, 0f), new Vector3(0.2f, 0.1f, 0.2f));
+            yield return new WaitForSeconds(0.6f);
+
+            var ball = DropBall(new Vector3(0f, 0.5f, 0f));
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(ball.transform.position.y, 0.09f, "The ball rests on the marked block, not on the desk.");
         }
     }
 }

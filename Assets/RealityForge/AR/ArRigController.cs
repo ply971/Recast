@@ -16,6 +16,7 @@ namespace RealityForge.AR
         [SerializeField] ArFoundationFrameSource _frames;
         [SerializeField] ArFoundationDepth _depth;
         [SerializeField] ArFoundationViewProjector _projector;
+        [SerializeField] ArFoundationImageMarkers _markers;
 
         readonly CameraPermission _permission = new CameraPermission();
 
@@ -37,6 +38,7 @@ namespace RealityForge.AR
             Replace<IFrameSource>(services, _frames);
             Replace<IDepthProvider>(services, _depth);
             Replace<IViewProjector>(services, _projector);
+            if (_markers != null) Replace<IImageMarkerProvider>(services, _markers);
         }
 
         // Logs how far the virtual camera moved. If the phone moves and this stays near zero, the pose driver is not tracking.
@@ -61,6 +63,7 @@ namespace RealityForge.AR
             Remove<IFrameSource>(services, _frames);
             Remove<IDepthProvider>(services, _depth);
             Remove<IViewProjector>(services, _projector);
+            if (_markers != null) Remove<IImageMarkerProvider>(services, _markers);
         }
 
         static void Replace<T>(ServiceRegistry services, T instance) where T : class

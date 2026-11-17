@@ -1,5 +1,7 @@
 # SPRINTS
 
+> **Ship scope (2026-11-17).** [Docs/SHIP_PLAN.md](Docs/SHIP_PLAN.md) overrides this plan where they differ: real objects come from marker cards and tap-to-mark instead of ML, ML is optional, and Reality Puzzle is cut.
+
 Six sprints, two weeks each. Compressing is allowed. Merging or skipping an exit gate is not.
 
 ## Calendar (fill in at kickoff)
