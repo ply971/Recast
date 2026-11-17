@@ -1,5 +1,12 @@
 # Project status
 
+## 2026-11-17: S7-T03 Reality Defense playable
+
+- **What.** Place the Core and one or two portals; three enemy kinds come in five waves and walk around real objects to the Core, re-routing when one moves. Tap enemies to zap them. Kills and cleared waves pay coins for three towers (Blaster 30, Sniper 50, Mortar 70), built on the desk or on top of a marker card block or marked block, where they ride along. Win, lose, restart from the pause menu; the results panel shows waves, score, kills and leaks.
+- **Blocked route.** Enemies with no route wait, then after 6 s launch themselves at the Core as a leak (decision log, 2026-11-17).
+- **Tests.** EditMode 616: 612 passed, 0 failed, 4 GPU-only skips. PlayMode 113: 103 passed, 0 failed, 10 GPU-only skips. A scripted defender wins all five waves; without defence the Core falls in wave 3.
+- **Device.** D14 rewritten for towers and blocks. Not verified on device. Balance for a human player is untested.
+
 ## 2026-11-17: S7-T02 Tiny World playable
 
 - **What.** Put the robot down, then the flag. Three energy cells appear between them. The robot fetches each cell, then walks to the flag around real objects (marker cards, marked blocks), and re-routes when one moves. Stars: finishing, all energy, under the 90 s par. The results panel shows stars, energy and time.
