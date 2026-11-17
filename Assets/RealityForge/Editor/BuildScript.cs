@@ -11,10 +11,13 @@ using Debug = UnityEngine.Debug;
 namespace RealityForge.Editor
 {
     /// <summary>
-    /// Deterministic Android development build (S1-T02).
-    /// Menu: RealityForge > Build > Development Android APK
-    /// Batch: Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod RealityForge.Editor.BuildScript.BuildDevelopmentApkBatch
-    /// Output: Builds/Android/RealityForge-dev-{shortHash}.apk
+    /// Deterministic Android builds.
+    /// Development (S1-T02): menu RealityForge > Build > Development Android APK, batch method BuildDevelopmentApkBatch,
+    /// output Builds/Android/RealityForge-dev-{shortHash}.apk.
+    /// Release (S7-T06): menu RealityForge > Build > Release Android APK, batch method BuildReleaseApkBatch, output
+    /// Builds/Android/RealityForge-{version}-{shortHash}.apk. Not debuggable, no INTERNET permission, both checked on
+    /// the finished APK (<see cref="ReleaseApk"/>).
+    /// Batch: Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod RealityForge.Editor.BuildScript.BuildReleaseApkBatch
     /// </summary>
     public static class BuildScript
     {
@@ -24,16 +27,28 @@ namespace RealityForge.Editor
         [MenuItem("RealityForge/Build/Development Android APK")]
         public static void BuildDevelopmentApk()
         {
-            var path = Build();
+            var path = Build(release: false);
+            EditorUtility.RevealInFinder(path);
+        }
+
+        [MenuItem("RealityForge/Build/Release Android APK")]
+        public static void BuildReleaseApk()
+        {
+            var path = Build(release: true);
             EditorUtility.RevealInFinder(path);
         }
 
         /// <summary>Batch entry point. Exits 0 on success and a non-zero code on any failure.</summary>
-        public static void BuildDevelopmentApkBatch()
+        public static void BuildDevelopmentApkBatch() => BuildBatch(release: false);
+
+        /// <summary>Batch entry point for the release APK. Exits 0 on success and a non-zero code on any failure.</summary>
+        public static void BuildReleaseApkBatch() => BuildBatch(release: true);
+
+        static void BuildBatch(bool release)
         {
             try
             {
-                var path = Build();
+                var path = Build(release);
                 Debug.Log("[RealityForge] APK written: " + path);
                 EditorApplication.Exit(0);
             }
@@ -44,7 +59,7 @@ namespace RealityForge.Editor
             }
         }
 
-        static string Build()
+        static string Build(bool release)
         {
             ProjectSetup.ApplyAndroidSettings();
 
@@ -55,19 +70,36 @@ namespace RealityForge.Editor
             var meta = WriteBuildMetadata();
 
             Directory.CreateDirectory(OutputDir);
-            var apk = Path.Combine(OutputDir, $"RealityForge-dev-{meta.ShortHash}.apk");
+            var apk = Path.Combine(OutputDir, release ? $"RealityForge-{meta.version}-{meta.ShortHash}.apk" : $"RealityForge-dev-{meta.ShortHash}.apk");
 
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
                 locationPathName = apk,
                 target = BuildTarget.Android,
-                options = BuildOptions.Development | BuildOptions.StrictMode,
+                options = release ? BuildOptions.StrictMode : BuildOptions.Development | BuildOptions.StrictMode,
             };
 
-            var report = BuildPipeline.BuildPlayer(options);
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new Exception($"BuildPlayer result: {report.summary.result}, errors: {report.summary.totalErrors}");
+            if (release)
+            {
+                EditorUserBuildSettings.development = false;
+                EditorUserBuildSettings.buildAppBundle = false;
+                PlayerSettings.Android.forceInternetPermission = false;
+            }
+
+            ReleaseApk.Active = release;
+            try
+            {
+                var report = BuildPipeline.BuildPlayer(options);
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new Exception($"BuildPlayer result: {report.summary.result}, errors: {report.summary.totalErrors}");
+            }
+            finally
+            {
+                ReleaseApk.Active = false;
+            }
+
+            if (release) ReleaseApk.Verify(apk);
             return apk;
         }
 
