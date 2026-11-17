@@ -154,10 +154,11 @@ namespace RealityForge.WorldModel
                 return false;
             }
 
-            // Below the desk means the plane is wrong or the card is under the table. Treat it as lying on the desk.
+            // The block always stands on the desk. A card below the desk means the plane estimate is a little off, or
+            // the card is under the table: treat it as lying on the desk.
+            var floor = m.Position - up * above;
             if (above < 0f) above = 0f;
             var height = Mathf.Clamp(above, s.MinHeight, s.MaxHeight);
-            var floor = m.Position - up * above;
             center = floor + up * (height * 0.5f);
 
             // Yaw from the card: its forward axis flattened onto the desk, or its normal when the card stands upright.
