@@ -102,12 +102,17 @@ namespace RealityForge.Tests.PlayMode
             services.Register(_store);
             services.Register<IPlaneProvider>(new FakePlanes());
 
-            // These tests feed the world from a fake ML tracker, so they turn "AI objects in game" on (S7-T01).
+            // These tests feed the world from a fake ML tracker, so they turn "AI objects in game" on (S7-T01). They were
+            // written for the Legacy model, which the runtime used when no settings service existed.
             services.TryGet(out _previousSettings);
             services.Unregister<SettingsService>();
             _settings = new SettingsService(new MemoryStorage());
             _settings.Load();
-            _settings.Update(s => s.aiObjectsInGame = true);
+            _settings.Update(s =>
+            {
+                s.aiObjectsInGame = true;
+                s.trackingModel = TrackingModel.Legacy;
+            });
             services.Register(_settings);
         }
 
