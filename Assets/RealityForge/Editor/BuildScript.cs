@@ -61,13 +61,17 @@ namespace RealityForge.Editor
 
         static string Build(bool release)
         {
+            // Dirty means uncommitted source at the start. Applying settings and package import steps can touch
+            // ProjectSettings during the build (the Inference Engine adds a scripting define), which is not a source
+            // change and must not mark a clean commit's APK "+dirty".
+            var dirtyAtStart = !string.IsNullOrEmpty(Git("status --porcelain"));
             ProjectSetup.ApplyAndroidSettings();
 
             var scenes = EnabledScenes();
             if (scenes.Length == 0)
                 throw new InvalidOperationException("No enabled scenes in Build Settings. Run RealityForge > Setup > Generate Scenes first.");
 
-            var meta = WriteBuildMetadata();
+            var meta = WriteBuildMetadata(dirtyAtStart);
 
             Directory.CreateDirectory(OutputDir);
             var apk = Path.Combine(OutputDir, release ? $"RealityForge-{meta.version}-{meta.ShortHash}.apk" : $"RealityForge-dev-{meta.ShortHash}.apk");
@@ -106,10 +110,9 @@ namespace RealityForge.Editor
         static string[] EnabledScenes() =>
             EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
 
-        static BuildMetadata WriteBuildMetadata()
+        static BuildMetadata WriteBuildMetadata(bool dirty)
         {
             var full = Git("rev-parse HEAD");
-            var dirty = !string.IsNullOrEmpty(Git("status --porcelain"));
             var meta = new BuildMetadata
             {
                 gitCommit = string.IsNullOrEmpty(full) ? "unknown" : full,
