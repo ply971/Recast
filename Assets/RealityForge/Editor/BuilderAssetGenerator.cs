@@ -182,8 +182,10 @@ namespace RealityForge.Editor
             glow.transform.localPosition = new Vector3(0f, 0.075f, 0f);
             var light = glow.GetComponent<Light>();
             light.type = LightType.Point;
-            light.range = 0.4f;
-            light.intensity = 1.2f;
+            // URP point lights fall off with the square of distance, so 1.2 burned out everything within a few
+            // centimeters (S7-T07 quality tour). This lights neighbouring props without washing them out.
+            light.range = 0.25f;
+            light.intensity = 0.01f;
             light.color = new Color(1f, 0.8f, 0.5f);
             light.shadows = LightShadows.None;
             return Save(root);

@@ -165,8 +165,9 @@ namespace RealityForge.Gameplay.TinyWorld
         {
             _resultsShown = true;
             Sounds.Play(SoundId.Win);
-            var stars = new string('*', _level.Stars) + new string('-', 3 - _level.Stars);
-            var details = "Stars  " + stars + "\nEnergy  " + _level.Collected + "/" + _level.PickupTotal + "\nTime  " + TinyWorldLevel.FormatTime(_level.Elapsed)
+            // Words, not "***": the bundled font has no star glyph on every phone (S7-T07 quality tour).
+            var stars = _level.Stars + (_level.Stars == 1 ? " star" : " stars") + " of 3";
+            var details = stars + "\nEnergy  " + _level.Collected + "/" + _level.PickupTotal + "\nTime  " + TinyWorldLevel.FormatTime(_level.Elapsed)
                           + "  (par " + TinyWorldLevel.FormatTime(_level.Rules.ParSeconds) + ")";
             if (Services.Current.TryGet(out ModeResults results)) results.Set("The robot made it!", details);
             if (Services.Current.TryGet(out AppFlow flow)) flow.ShowResults();

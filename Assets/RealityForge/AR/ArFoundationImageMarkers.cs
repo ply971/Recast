@@ -32,7 +32,8 @@ namespace RealityForge.AR
                     Name = name,
                     Position = t.position,
                     Rotation = t.rotation,
-                    Size = image.size,
+                    // image.size is in real meters; the XR Origin's scale (Ground mode, S7-T06) turns it into game units.
+                    Size = image.size * t.lossyScale.x,
                     IsTracking = tracking,
                 });
             }

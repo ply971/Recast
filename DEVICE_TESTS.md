@@ -256,11 +256,15 @@ Sprint 6. Task S6-T01.
 
 Sprint 6. Task S6-T06.
 
-1. Install the signed release APK on the presentation phone. Reboot the phone.
-2. Launch and run the full 3 to 5 minute demo sequence.
-3. Record the fallback demo video.
+1. Build `RealityForge > Build > Release Android APK` (`Builds/Android/RealityForge-<version>-<hash>.apk`).
+2. Uninstall any development build, install the release APK on the presentation phone, reboot the phone.
+3. Open Settings: the version and build hash at the top right match the APK file name.
+4. Android Settings > Apps > RealityForge AR > Permissions: only Camera is listed. Nothing asks for internet.
+5. Launch and run the full 3 to 5 minute demo sequence in [SEMINAR_NOTES.md](Docs/SEMINAR_NOTES.md) section 7.
+6. Record the fallback demo video.
 
-**Pass:** the release APK works after reboot, the demo sequence runs cleanly, the fallback video exists.
+**Pass:** the release APK works after reboot, Settings shows the right build, Camera is the only permission, the demo
+sequence runs cleanly, the fallback video exists.
 
 ## D20 Hand input and touch fallback
 
@@ -323,3 +327,16 @@ Sprint 7. Task S7-T01. Status: **not verified on device**.
 8. (After S7-T02 adds the button.) Use "Mark object" on an object without a card, size the block, confirm, drop a ball on it, then delete it.
 
 **Pass:** steps 3 to 7 hold. Note the distance at which cards are first found and any block that drifts while the card is in view.
+
+## D25 Ground mode (floor and outdoors)
+
+Sprint 7. Task S7-T06. Status: **not verified on device**.
+
+1. Print `Docs/Markers/ground-cards-A4.pdf` at 100% (one card per page) and check each ruler measures 10 cm. Glue the cards to cardboard.
+2. In Settings, tap Play area until it says "Ground". Open Tiny World. The intro says "Find the ground".
+3. Indoors first: stand on an open floor of at least 3 by 3 m, point at the floor and walk slowly until it lights up. Then outdoors on a lawn or a paved yard, in daylight without hard noon shadows if possible.
+4. Put Ground Card A on a box 30 to 60 cm tall, about 2 m away. Within a few seconds a block stands under it. Place the robot and the flag about 3 m apart with the box between them. The robot walks around the box, never through it.
+5. Open Reality Defense. Place the Core and a portal 3 m apart. Enemies and towers are clearly visible from standing height (about 4x their desk size).
+6. With a table or bench in view, the game stays on the ground, not on the table.
+
+**Pass:** steps 2 to 6 hold. Note the distance at which ground cards are first found, how long grass takes to be found (if at all), and the frame rate outdoors in sunlight (thermals).

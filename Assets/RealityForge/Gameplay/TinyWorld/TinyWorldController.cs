@@ -106,7 +106,7 @@ namespace RealityForge.Gameplay.TinyWorld
         {
             if (!IsFree(position))
             {
-                SetHint("Put the robot on free desk space, not on an object.");
+                SetHint($"Put the robot on free {PlaySpace.Surface} space, not on an object.");
                 return false;
             }
 
@@ -125,7 +125,7 @@ namespace RealityForge.Gameplay.TinyWorld
         {
             if (!IsFree(position))
             {
-                SetHint("Put the flag on free desk space, not on an object.");
+                SetHint($"Put the flag on free {PlaySpace.Surface} space, not on an object.");
                 return false;
             }
 
@@ -182,7 +182,7 @@ namespace RealityForge.Gameplay.TinyWorld
             if (!PlacementEnabled) return false;
             if (!TryDeskPoint(screenPoint, out var point))
             {
-                SetHint("No desk there yet. Scan the desk slowly, then tap it.");
+                SetHint($"No {PlaySpace.Surface} there yet. Scan the {PlaySpace.Surface} slowly, then tap it.");
                 return false;
             }
 
@@ -282,8 +282,8 @@ namespace RealityForge.Gameplay.TinyWorld
 
         string DefaultHint()
         {
-            if (_robot == null) return "Tap the desk to put the robot down.";
-            if (_goal == null && !_detouring) return "Tap the desk where the robot should go.";
+            if (_robot == null) return $"Tap the {PlaySpace.Surface} to put the robot down.";
+            if (_goal == null && !_detouring) return $"Tap the {PlaySpace.Surface} where the robot should go.";
             switch (_robot.State)
             {
                 case RobotState.Walking: return "The robot is on its way.";
@@ -291,10 +291,10 @@ namespace RealityForge.Gameplay.TinyWorld
                     return _robot.Navigator.LastResult == PathResult.GoalBlocked
                         ? "Something stands where the robot wants to go. Move it, or pick another spot."
                         : "The way is blocked. Move a real object to open a path.";
-                case RobotState.NoSurface: return "The robot cannot see the desk. Scan the desk slowly.";
-                case RobotState.Paused: return "Tracking lost. Hold the phone still and look at the desk.";
+                case RobotState.NoSurface: return $"The robot cannot see the {PlaySpace.Surface}. Scan the {PlaySpace.Surface} slowly.";
+                case RobotState.Paused: return $"Tracking lost. Hold the phone still and look at the {PlaySpace.Surface}.";
                 case RobotState.Arrived: return "The robot reached the flag! Tap to move the flag.";
-                default: return "Tap the desk to move the flag.";
+                default: return $"Tap the {PlaySpace.Surface} to move the flag.";
             }
         }
 

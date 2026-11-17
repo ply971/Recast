@@ -25,6 +25,9 @@ namespace RealityForge.AR
 
         public event Action PlanesChanged;
 
+        /// <summary>Ground mode: choose the floor or lawn rather than the desk (S7-T06). Set by the AR rig.</summary>
+        public bool PreferGround { get; set; }
+
         public int PlaneCount => _planes != null && _planes.enabled ? CountHorizontal() : 0;
 
         void OnEnable()
@@ -96,8 +99,11 @@ namespace RealityForge.AR
             if (_planes == null || !_planes.enabled) return false;
 
             // The desk, not simply the largest plane: see DeskPlaneRule. Without a camera every plane counts as below it.
+            // The rule works in real meters: heights in the origin's own space and plane sizes, which AR Foundation
+            // reports in session space, so the XR Origin's Ground-mode scale does not change the choice.
             if (_origin == null) _origin = _planes.GetComponent<XROrigin>();
-            var cameraHeight = _origin != null && _origin.Camera != null ? _origin.Camera.transform.position.y : float.MaxValue;
+            var space = _origin != null ? _origin.transform : null;
+            var cameraHeight = _origin != null && _origin.Camera != null ? RealHeight(space, _origin.Camera.transform.position) : float.MaxValue;
 
             Candidates.Clear();
             Shapes.Clear();
@@ -105,15 +111,17 @@ namespace RealityForge.AR
             {
                 if (p.alignment != PlaneAlignment.HorizontalUp || p.subsumedBy != null) continue;
                 Candidates.Add(p);
-                Shapes.Add(new Vector2(p.transform.position.y, p.size.x * p.size.y));
+                Shapes.Add(new Vector2(RealHeight(space, p.transform.position), p.size.x * p.size.y));
             }
 
-            var index = DeskPlaneRule.Choose(Shapes, cameraHeight);
+            var index = PreferGround ? DeskPlaneRule.ChooseGround(Shapes) : DeskPlaneRule.Choose(Shapes, cameraHeight);
             if (index < 0) return false;
             var best = Candidates[index];
             plane = new Plane(best.transform.up, best.transform.position);
             return true;
         }
+
+        static float RealHeight(Transform space, Vector3 world) => space != null ? space.InverseTransformPoint(world).y : world.y;
 
         int CountHorizontal()
         {

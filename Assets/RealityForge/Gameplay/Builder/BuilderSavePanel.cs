@@ -12,7 +12,7 @@ namespace RealityForge.Gameplay.Builder
     {
         /// <summary>User-facing help (also in Docs/BUILDER_SAVES.md): saved places are not anchored to the room.</summary>
         public const string HelpText =
-            "Saves remember props relative to where AR started. After reopening the app, start from the same spot and scan the same desk. " +
+            "Saves remember props relative to where AR started. After reopening the app, start from the same spot and scan the same desk or ground. " +
             "If props look out of place, a re-scan may be required, or move them. Scan real objects before loading so props can ride on them again.";
 
         [SerializeField] BuilderController _controller;

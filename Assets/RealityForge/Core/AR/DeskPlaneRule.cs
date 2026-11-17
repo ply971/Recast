@@ -20,6 +20,12 @@ namespace RealityForge.Core
         /// <summary>A desk is at least this far below the phone, in meters.</summary>
         public const float MinDropBelowCamera = 0.15f;
 
+        /// <summary>Smallest area that can be the ground in Ground mode, in square meters.</summary>
+        public const float MinGroundArea = 0.25f;
+
+        /// <summary>Planes this close above the lowest one are the same ground (a lawn is not flat), in meters.</summary>
+        public const float GroundBand = 0.15f;
+
         /// <summary>
         /// Index of the desk among planes given as (height of the centre, area), or -1 for an empty list.
         /// </summary>
@@ -38,7 +44,33 @@ namespace RealityForge.Core
             }
 
             if (best >= 0) return best;
+            return Largest(planes);
+        }
 
+        /// <summary>
+        /// Ground mode (S7-T06): the floor or lawn, not a table or a bench. The largest plane near the lowest one that is
+        /// big enough to be ground; when none is, the largest plane, as for the desk. Planes are (height, area) in meters.
+        /// </summary>
+        public static int ChooseGround(IReadOnlyList<Vector2> planes)
+        {
+            var ground = float.MaxValue;
+            for (var i = 0; i < planes.Count; i++)
+                if (planes[i].y >= MinGroundArea && planes[i].x < ground) ground = planes[i].x;
+
+            var best = -1;
+            for (var i = 0; i < planes.Count; i++)
+            {
+                var p = planes[i];
+                if (p.x > ground + GroundBand) continue;
+                if (best < 0 || p.y > planes[best].y) best = i;
+            }
+
+            return best >= 0 ? best : Largest(planes);
+        }
+
+        static int Largest(IReadOnlyList<Vector2> planes)
+        {
+            var best = -1;
             for (var i = 0; i < planes.Count; i++)
                 if (best < 0 || planes[i].y > planes[best].y) best = i;
             return best;

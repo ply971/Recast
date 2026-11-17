@@ -58,6 +58,16 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void PlayAreaDefaultsToDeskAndRepairsBadValues()
+        {
+            _service.Load();
+            Assert.That(_service.Current.playArea, Is.EqualTo(PlayArea.Desk));
+            var s = new AppSettings { playArea = (PlayArea)42 };
+            s.Sanitize();
+            Assert.That(s.playArea, Is.EqualTo(PlayArea.Desk));
+        }
+
+        [Test]
         public void ChangesRoundTripThroughStorage()
         {
             _service.Load();
@@ -66,12 +76,14 @@ namespace RealityForge.Tests.EditMode
                 s.performancePreset = PerformancePreset.Quality;
                 s.masterVolume = 0.25f;
                 s.reduceMotion = true;
+                s.playArea = PlayArea.Ground;
                 s.completedTutorials.Add("tiny-world");
             });
 
             var reloaded = new SettingsService(_storage);
             reloaded.Load();
             Assert.That(reloaded.Current.performancePreset, Is.EqualTo(PerformancePreset.Quality));
+            Assert.That(reloaded.Current.playArea, Is.EqualTo(PlayArea.Ground));
             Assert.That(reloaded.Current.masterVolume, Is.EqualTo(0.25f).Within(0.0001f));
             Assert.That(reloaded.Current.reduceMotion, Is.True);
             Assert.That(reloaded.Current.completedTutorials, Is.EqualTo(new[] { "tiny-world" }));

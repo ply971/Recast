@@ -273,7 +273,7 @@ namespace RealityForge.Gameplay.Defense
             {
                 var kind = _config.Towers[next];
                 SetHint(_game.CanAfford(next)
-                    ? $"Tap the desk or the top of a real object to build a {kind.DisplayName} ({kind.Cost} coins)."
+                    ? $"Tap the {PlaySpace.Surface} or the top of a real object to build a {kind.DisplayName} ({kind.Cost} coins)."
                     : $"A {kind.DisplayName} costs {kind.Cost} coins. Kill enemies to earn more.");
             }
             else
@@ -296,7 +296,7 @@ namespace RealityForge.Gameplay.Defense
             var planes = Get<IPlaneProvider>();
             if (planes == null || !planes.TryRaycast(screenPoint, out var hit))
             {
-                SetHint("No desk there yet. Scan the desk slowly, then tap it.");
+                SetHint($"No {PlaySpace.Surface} there yet. Scan the {PlaySpace.Surface} slowly, then tap it.");
                 return false;
             }
 
@@ -529,7 +529,7 @@ namespace RealityForge.Gameplay.Defense
             var planes = Get<IPlaneProvider>();
             if (planes == null || !planes.TryRaycast(screenPoint, out var hit))
             {
-                SetHint("No desk there yet. Scan the desk slowly, then tap it.");
+                SetHint($"No {PlaySpace.Surface} there yet. Scan the {PlaySpace.Surface} slowly, then tap it.");
                 return false;
             }
 
@@ -596,11 +596,11 @@ namespace RealityForge.Gameplay.Defense
             {
                 case DefensePhase.Setup:
                     return !_game.HasCore
-                        ? "Scan the desk, then tap open desk to place the Core."
-                        : $"Tap the desk at least {_config.MinPortalDistance * 100f:0} cm from the Core to place a spawn portal.";
+                        ? $"Scan the {PlaySpace.Surface}, then tap open {PlaySpace.Surface} to place the Core."
+                        : $"Tap the {PlaySpace.Surface} at least {PlaySpace.Centimeters(_config.MinPortalDistance)} cm from the Core to place a spawn portal.";
                 case DefensePhase.Ready:
                     return _game.PortalCount < DefenseGame.MaxPortals
-                        ? "Buy towers, then tap Start. Tapping the desk adds a second portal."
+                        ? $"Buy towers, then tap Start. Tapping the {PlaySpace.Surface} adds a second portal."
                         : "Buy towers, then tap Start. Tap enemies to zap them; move real objects to block their way.";
                 case DefensePhase.Wave:
                     return _game.WaitingCount > 0
@@ -620,15 +620,15 @@ namespace RealityForge.Gameplay.Defense
             switch (result)
             {
                 case PlacementResult.NoSurface:
-                    return "The desk is not scanned yet. Move the phone slowly over it.";
+                    return $"The {PlaySpace.Surface} is not scanned yet. Move the phone slowly over it.";
                 case PlacementResult.Blocked:
-                    return $"A real object covers that spot. Put the {what} on open desk.";
+                    return $"A real object covers that spot. Put the {what} on open {PlaySpace.Surface}.";
                 case PlacementResult.TooClose when what == "tower":
-                    return $"Too close. Towers need {_config.TowerSpacing * 100f:0} cm from each other, the Core and the portals.";
+                    return $"Too close. Towers need {PlaySpace.Centimeters(_config.TowerSpacing)} cm from each other, the Core and the portals.";
                 case PlacementResult.Full when what == "tower":
                     return "Every tower slot is used.";
                 case PlacementResult.TooClose:
-                    return $"Too close. Portals need {_config.MinPortalDistance * 100f:0} cm from the Core and {_config.MinPortalSpacing * 100f:0} cm from each other.";
+                    return $"Too close. Portals need {PlaySpace.Centimeters(_config.MinPortalDistance)} cm from the Core and {PlaySpace.Centimeters(_config.MinPortalSpacing)} cm from each other.";
                 case PlacementResult.Full:
                     return "Both portals are placed. Tap Start.";
                 case PlacementResult.NoCore:

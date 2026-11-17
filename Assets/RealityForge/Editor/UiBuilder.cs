@@ -27,8 +27,10 @@ namespace RealityForge.Editor
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            // Expand keeps the whole 1920x1080 design area on screen: a 20:9 phone gets extra width, a 4:3 tablet
+            // extra height. Matching half width, half height cut the top and bottom of the settings panel off on a
+            // 2400x1080 phone and pushed the Builder's last button off a tablet (S7-T07 quality tour).
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             return canvas;
         }
 
@@ -64,7 +66,9 @@ namespace RealityForge.Editor
             layout.padding = new RectOffset(padding, padding, padding, padding);
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlWidth = true;
-            layout.childControlHeight = false;
+            // Children get their LayoutElement preferred height. Without this, buttons kept the 100 unit default and
+            // toggles Unity's 20, so the settings list overran its panel (found by the S7-T06 layout check).
+            layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
             return rt;
@@ -80,7 +84,11 @@ namespace RealityForge.Editor
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
-            go.GetComponent<LayoutElement>().preferredHeight = height;
+            var element = go.GetComponent<LayoutElement>();
+            element.preferredHeight = height;
+            // A row forcing its children to expand reports itself as flexible; inside a column it would then swallow
+            // all the spare height.
+            element.flexibleHeight = 0f;
             return (RectTransform)go.transform;
         }
 
@@ -189,19 +197,48 @@ namespace RealityForge.Editor
             return go.GetComponent<Toggle>();
         }
 
-        public static Slider Slider(Transform parent, string name, string label, float height, out Text valueLabel)
+        public static Slider Slider(Transform parent, string name, string label, float height, out Text valueLabel, float captionWidth = 420f)
         {
             var row = Row(parent, name + "Row", height, 20f);
             var caption = Label(row, "Caption", label, 40, TextAnchor.MiddleLeft);
-            caption.gameObject.AddComponent<LayoutElement>().preferredWidth = 420f;
+            caption.gameObject.AddComponent<LayoutElement>().preferredWidth = captionWidth;
             var go = DefaultControls.CreateSlider(Resources_());
             go.name = name;
             go.transform.SetParent(row, false);
             var le = go.AddComponent<LayoutElement>();
             le.flexibleWidth = 1f;
             le.preferredHeight = height;
+            StyleSlider(go.transform, height);
             valueLabel = caption;
             return go.GetComponent<Slider>();
+        }
+
+        /// <summary>
+        /// A thin dark track, an accent fill and a round knob. The default slider stretched to a tall row was a thick
+        /// white bar with an oval handle (S7-T07 quality tour).
+        /// </summary>
+        static void StyleSlider(Transform slider, float height)
+        {
+            var knob = height * 0.6f;
+            var background = (RectTransform)slider.Find("Background");
+            background.anchorMin = new Vector2(0f, 0.42f);
+            background.anchorMax = new Vector2(1f, 0.58f);
+            background.GetComponent<Image>().color = new Color(0.25f, 0.3f, 0.36f);
+            var fillArea = (RectTransform)slider.Find("Fill Area");
+            fillArea.anchorMin = new Vector2(0f, 0.42f);
+            fillArea.anchorMax = new Vector2(1f, 0.58f);
+            fillArea.offsetMin = new Vector2(0f, 0f);
+            fillArea.offsetMax = new Vector2(0f, 0f);
+            var fill = (RectTransform)fillArea.Find("Fill");
+            fill.sizeDelta = new Vector2(0f, 0f);
+            fill.GetComponent<Image>().color = Accent;
+            var handleArea = (RectTransform)slider.Find("Handle Slide Area");
+            handleArea.anchorMin = new Vector2(0f, 0.2f);
+            handleArea.anchorMax = new Vector2(1f, 0.8f);
+            handleArea.offsetMin = new Vector2(knob * 0.5f, 0f);
+            handleArea.offsetMax = new Vector2(-knob * 0.5f, 0f);
+            var handle = (RectTransform)handleArea.Find("Handle");
+            handle.sizeDelta = new Vector2(knob, 0f);
         }
     }
 }

@@ -48,39 +48,39 @@ MonoBehaviour:
       _startTime: 6
       _interval: 0.8
       _portal: 0
-  - _name: The first brute
+  - _name: The first brutes
     _groups:
     - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
-      _count: 8
+      _count: 10
       _startTime: 0
-      _interval: 1.2
+      _interval: 1.1
       _portal: 0
     - _enemy: {fileID: 11400000, guid: e2b0f656f3fda4a43a8a5994544c967c, type: 2}
-      _count: 1
+      _count: 2
       _startTime: 2
-      _interval: 1
+      _interval: 4
       _portal: 0
     - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
-      _count: 6
+      _count: 8
       _startTime: 8
       _interval: 0.6
       _portal: 0
   - _name: Siege
     _groups:
     - _enemy: {fileID: 11400000, guid: e2b0f656f3fda4a43a8a5994544c967c, type: 2}
-      _count: 3
+      _count: 5
       _startTime: 0
-      _interval: 5
+      _interval: 3.5
       _portal: 0
     - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
-      _count: 10
+      _count: 14
       _startTime: 2
-      _interval: 1
+      _interval: 0.9
       _portal: 0
     - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
-      _count: 8
-      _startTime: 6
-      _interval: 0.5
+      _count: 12
+      _startTime: 5
+      _interval: 0.45
       _portal: 0
   _towers:
   - _id: blaster
@@ -124,15 +124,15 @@ MonoBehaviour:
   _minPortalDistance: 0.25
   _minPortalSpacing: 0.1
   _intermissionSeconds: 8
-  _zapDamage: 35
-  _zapSplashDamage: 15
+  _zapDamage: 30
+  _zapSplashDamage: 10
   _zapSplashRadius: 0.06
-  _zapCooldown: 0.25
+  _zapCooldown: 0.8
   _boltSpeed: 1.6
   _boltLaunchHeight: 0.12
   _startingCoins: 60
-  _waveClearCoins: 20
-  _maxTowers: 8
+  _waveClearCoins: 15
+  _maxTowers: 6
   _towerSpacing: 0.05
   _waveClearBonus: 50
   _coreHealthBonus: 5

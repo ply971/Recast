@@ -219,7 +219,7 @@ namespace RealityForge.Gameplay.Builder
             if (Reattached > 0) text += Reattached == 1 ? " 1 rides on its real object again." : $" {Reattached} ride on their real objects again.";
             if (Unbound > 0) text += Unbound == 1 ? " 1 could not find its real object and is unbound." : $" {Unbound} could not find their real objects and are unbound.";
             if (Skipped > 0) text += Skipped == 1 ? " 1 could not be loaded." : $" {Skipped} could not be loaded.";
-            if (RescanAdvised) text += " Re-scan may be required: the desk does not match this save, so props may be out of place.";
+            if (RescanAdvised) text += $" Re-scan may be required: the {PlaySpace.Surface} does not match this save, so props may be out of place.";
             return text;
         }
     }

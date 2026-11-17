@@ -1,5 +1,33 @@
 # Project status
 
+## 2026-11-17: S7-T06 Release APK, README and seminar notes
+
+- **Release APK.** `RealityForge > Build > Release Android APK` or batch `BuildScript.BuildReleaseApkBatch` writes
+  `Builds/Android/RealityForge-<version>-<hash>.apk`: not a development build, INTERNET removed from the manifest, and
+  the build fails unless aapt confirms both on the finished APK. Settings shows "Version 1.0  build <hash>" at the top
+  right. D19 updated with the permission and version checks.
+- **README** rewritten for players and builders: what the game is, install, printing the desk and ground cards, play,
+  build, test without a phone. **Seminar notes** in `Docs/SEMINAR_NOTES.md`: course change, architecture, the A73
+  measurements, automated testing, limitations, demo plan.
+- **Tests.** EditMode 630: 626 passed, 0 failed, 4 skipped. PlayMode 122: 111 passed, 0 failed, 11 skipped. Quality
+  tour: no UI issues at phone or tablet size.
+- **Device.** Not verified on device. The owner runs D19 and records the fallback video.
+
+## 2026-11-17: S7-T06 Ground mode and S7-T07 quality tour
+
+- **Ground mode.** Settings > Play area: Desk or Ground. Ground plays on a floor or lawn with everything 4x bigger: the AR rig scales the XR Origin to 1/4, so the games and their tuning are unchanged. The ground (not a table or bench) is chosen as the play surface. Hints and intros say "ground". Four new 18 cm ground cards, one per A4 page (`Docs/Markers/ground-cards-A4.pdf`), score 100 in ARCore's image check. New device test D25.
+- **Quality tour.** `Tools/run-quality-tour.ps1` plays every mode on the simulated desk with screenshots, audits every screen at phone and tablet size, and measures gameplay (Docs/QUALITY_TOUR.md). Fixed from what it found:
+  - Settings were cut off at the top and bottom on a 2400x1080 phone; the UI now keeps the whole design area on screen (Expand), and Settings are three columns of 104 unit rows.
+  - Generated columns ignored item heights: buttons were 100 units and toggles 20 whatever they asked for.
+  - The AI Vision timing panel covered the score line and the Builder palette; it moved to the right edge and no longer shows as an empty box on the menu.
+  - The debug panel covered the developer settings; it steps aside while a dialog is open.
+  - Sliders restyled; the Builder lamp no longer burns out its surroundings; results say "3 stars of 3" instead of "***".
+  - Touch targets: settings rows, bottom bar, towers, Pause, menu, intro, Builder palette and Mark object buttons are now 110 to 112 units (about 42 to 43 dp on the A73; they were as small as 25 dp).
+  - Text that spilled or was under 11 sp: the Mark object status, the build line and the AI Vision timing.
+  - Defense was too easy (towers alone won without a scratch). Now: idle loses at wave 2, zaps only loses at wave 5, towers only win with the Core at 67%, towers and zaps win cleanly. Zap every 0.8 s instead of 0.25 s, at most 6 towers, lower income, heavier waves 4 and 5.
+- **Tests.** EditMode 623: 619 passed, 0 failed, 4 skipped. PlayMode 122: 111 passed, 0 failed, 11 skipped (GPU-only and the opt-in tour).
+- **Device.** Not verified on device. Ground mode needs D25 (floor indoors, then a lawn); the new layout needs a look on the A73.
+
 ## 2026-11-17: S7-T05 Simulated desk and end-to-end playthroughs
 
 - **What.** RealityForge > Play With Simulated Desk plays the whole app in the editor on a virtual desk with four virtual marker cards (two on boxes, two hidden; keys 1-4, arrows, Q/E, H move them; right-drag orbits). Only the AR providers are simulated; the menu, modes, world model, physics, navigation, games and UI are the real ones.
