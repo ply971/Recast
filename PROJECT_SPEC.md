@@ -1,5 +1,7 @@
 # PROJECT_SPEC: RealityForge AR
 
+> **Ship scope (2026-11-17).** [Docs/SHIP_PLAN.md](Docs/SHIP_PLAN.md) overrides this spec where they differ: real objects come from marker cards and tap-to-mark instead of ML, ML is optional, and Reality Puzzle is cut.
+
 Agent-readable game design document. Version 1.0, September 2026. Working title. Android-first. Unity + AR Foundation + on-device ML.
 
 Normative words: **MUST** and **MUST NOT** are hard requirements. **SHOULD** is the default unless there is a measured reason. **STRETCH** items are locked until the Sprint 5 exit gate passes.
