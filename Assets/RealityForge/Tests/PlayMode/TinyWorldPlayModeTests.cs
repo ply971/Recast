@@ -106,13 +106,17 @@ namespace RealityForge.Tests.PlayMode
             yield return null;
         }
 
-        /// <summary>Runs frames, advancing the mock world with them, until the condition holds or the time runs out.</summary>
+        /// <summary>
+        /// Runs frames, advancing the mock world with them, until the condition holds or the time runs out. The mock
+        /// follows game time: batch mode runs thousands of frames a second, so a fixed minimum step per frame (it was
+        /// 0.01 s) ran scripted objects out of their hold time while the robot had barely moved.
+        /// </summary>
         IEnumerator RunUntil(Func<bool> done, float seconds, Action<TinyRobot> everyFrame = null)
         {
             var end = Time.time + seconds;
             while (!done() && Time.time < end)
             {
-                _mock.Update(_mock.Now + Math.Max(Time.deltaTime, 0.01));
+                _mock.Update(_mock.Now + Math.Max(Time.deltaTime, 1e-4));
                 everyFrame?.Invoke(_world.Robot);
                 yield return null;
             }
@@ -241,20 +245,24 @@ namespace RealityForge.Tests.PlayMode
 
             // A book is put down where the robot stands.
             var at = _world.Robot.transform.position;
-            HoldBook(_mock.Now + 0.01, _mock.Now + 120, at, track: 2);
-            _world.PlaceGoal(new Vector3(0.4f, 0f, 0.2f));
-
-            var previous = _world.Robot.transform.position;
+            var previous = at;
             var worstRatio = 0f;
             var hopped = false;
-            yield return RunUntil(Arrived, 10f, r =>
+            Action<TinyRobot> watch = r =>
             {
                 // Compared with how far walking can go in this frame: anything more would be a jump.
                 var step = Vector3.Distance(r.transform.position, previous);
                 worstRatio = Mathf.Max(worstRatio, step / (_config.Robot.Speed * Time.deltaTime + 1e-4f));
                 previous = r.transform.position;
                 hopped |= r.Animation == RobotAnimation.Jump;
-            });
+            };
+
+            // The book is in the field (two observations) before the robot is sent on: it is under the robot, not behind it.
+            HoldBook(_mock.Now + 0.01, _mock.Now + 120, at, track: 2);
+            yield return RunUntil(() => _field.ObstacleCount > 0, 2f, watch);
+            Assert.That(_field.ObstacleCount, Is.GreaterThan(0), "setup: the book is in the field");
+            _world.PlaceGoal(new Vector3(0.4f, 0f, 0.2f));
+            yield return RunUntil(Arrived, 10f, watch);
 
             Assert.That(Arrived(), Is.True, "state " + _world.Robot.State);
             Assert.That(worstRatio, Is.LessThanOrEqualTo(1.01f), "never more than a frame's walk at a time");
