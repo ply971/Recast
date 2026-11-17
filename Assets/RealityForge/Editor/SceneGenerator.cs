@@ -23,7 +23,7 @@ namespace RealityForge.Editor
     /// Menu: RealityForge > Setup > Generate Scenes.
     /// Batch: Unity -batchmode -quit -projectPath . -executeMethod RealityForge.Editor.SceneGenerator.GenerateScenesBatch
     /// </summary>
-    public static class SceneGenerator
+    public static partial class SceneGenerator
     {
         public const string SceneDir = "Assets/RealityForge/Scenes";
 
@@ -49,6 +49,7 @@ namespace RealityForge.Editor
             ProjectSetup.ApplyAndroidSettings();
             ArAssetBuilder.BuildAll();
             BuilderAssetGenerator.BuildAll();
+            TinyWorldAssetGenerator.BuildAll();
             var paths = new List<string>();
 
             paths.Add(BuildBootstrap());
@@ -410,6 +411,7 @@ namespace RealityForge.Editor
             var shell = new GameObject("ArShellHolder");
             shell.transform.SetParent(canvas.transform, false);
             if (builder) BuildBuilder(hud.transform, proxies, lineMaterial);
+            else if (m.Mode == GameMode.TinyWorld) BuildTinyWorld(hud.transform);
             else BuildShellTools(hud.transform, shell, markerPrefab, lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
@@ -440,14 +442,22 @@ namespace RealityForge.Editor
             var resultsPanel = UiBuilder.Box(resultsOverlay, "ResultsPanel", new Vector2(900f, 620f), UiBuilder.Panel);
             var resultsTitle = UiBuilder.Label(resultsPanel, "Title", "Results", 72, TextAnchor.UpperCenter);
             TopBar(resultsTitle.rectTransform, 110f);
-            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 380f), 24f, 0);
-            rcol.anchoredPosition = new Vector2(0f, -80f);
+            var resultsDetails = UiBuilder.Label(resultsPanel, "Details", "", 38, TextAnchor.UpperCenter);
+            var rdrt = resultsDetails.rectTransform;
+            rdrt.anchorMin = new Vector2(0f, 1f);
+            rdrt.anchorMax = new Vector2(1f, 1f);
+            rdrt.pivot = new Vector2(0.5f, 1f);
+            rdrt.anchoredPosition = new Vector2(0f, -120f);
+            rdrt.sizeDelta = new Vector2(-80f, 190f);
+            resultsDetails.raycastTarget = false;
+            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 260f), 24f, 0);
+            rcol.anchoredPosition = new Vector2(0f, -170f);
             var rRestart = UiBuilder.Button(rcol, "Replay", "Play again", 120f, UiBuilder.Accent);
             var rMenu = UiBuilder.Button(rcol, "ReturnToMenu", "Main menu", 120f, UiBuilder.AccentDark);
             resultsOverlay.gameObject.SetActive(false);
 
             SetEnum(view, "_mode", (int)m.Mode);
-            SetInt(view, "_comingInSprint", builder ? 0 : m.Sprint);
+            SetInt(view, "_comingInSprint", builder || m.Mode == GameMode.TinyWorld ? 0 : m.Sprint);
             Set(view, "_title", title);
             Set(view, "_subtitle", sub);
             Set(view, "_hud", hud);
@@ -460,6 +470,8 @@ namespace RealityForge.Editor
             Set(view, "_resultsPanel", resultsOverlay.gameObject);
             Set(view, "_resultsRestart", rRestart);
             Set(view, "_resultsReturn", rMenu);
+            Set(view, "_resultsHeadline", resultsTitle);
+            Set(view, "_resultsDetails", resultsDetails);
 
             BuildConfirm(canvas.transform, Modal.ReturnConfirm, "ReturnDialog", "Leave and return to the main menu?", "Leave", "Stay");
 

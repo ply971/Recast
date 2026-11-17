@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-11-17: S7-T02 Tiny World playable
+
+- **What.** Put the robot down, then the flag. Three energy cells appear between them. The robot fetches each cell, then walks to the flag around real objects (marker cards, marked blocks), and re-routes when one moves. Stars: finishing, all energy, under the 90 s par. The results panel shows stars, energy and time.
+- **Mark object.** A shared tool for every mode: tap where a real object touches the desk, then size, move or delete the block. Mode taps are ignored while marking.
+- **Fixed.** The Tiny World test harness ran its scripted world about 10 times faster than the game clock, so objects vanished mid-test. It now follows game time.
+- **Tests.** EditMode 602: 598 passed, 0 failed, 4 GPU-only skips. PlayMode 108: 98 passed, 0 failed, 10 GPU-only skips.
+- **Device.** D12 and D13 (Tiny World) and D24 step 8 (Mark object). Not verified on device.
+
 ## 2026-11-17: Ship plan, S7-T01 marker cards and tap-to-mark
 
 - **Plan.** The owner rescoped to finish by 2026-12-01 without depending on ML: [SHIP_PLAN.md](SHIP_PLAN.md). Modes: Free Builder, Tiny World, Reality Defense. Reality Puzzle is cut.

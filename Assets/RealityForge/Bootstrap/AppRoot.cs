@@ -53,6 +53,8 @@ namespace RealityForge.Bootstrap
             registry.Register(_flow);
             registry.Register(_counters);
             registry.Register(new PerceptionDemand());
+            registry.Register(new ModeResults());
+            registry.Register(new MarkingState());
 
             Log.Info(LogCategory.App, "RealityForge started. " + BuildMetadata.Current + " on " + LogExporter.DeviceInfo());
         }
@@ -78,6 +80,8 @@ namespace RealityForge.Bootstrap
             Services.Current.Unregister<AppFlow>();
             Services.Current.Unregister<SettingsService>();
             Services.Current.Unregister<PerformanceCounters>();
+            Services.Current.Unregister<ModeResults>();
+            Services.Current.Unregister<MarkingState>();
             LiveInstanceCount--;
             _instance = null;
         }
