@@ -124,7 +124,7 @@ namespace RealityForge.Gameplay.Builder
         {
             _armed = definition == null || ReferenceEquals(definition, _armed) ? null : definition;
             if (_armed != null) _selected = null;
-            SetHint(_armed != null ? $"Tap the desk or a real object to place the {_armed.DisplayName.ToLowerInvariant()}." : DefaultHint());
+            SetHint(_armed != null ? $"Tap the {PlaySpace.Surface} or a real object to place the {_armed.DisplayName.ToLowerInvariant()}." : DefaultHint());
         }
 
         /// <summary>Places the armed prop where the screen point meets a surface. One placement per pick.</summary>
@@ -133,7 +133,7 @@ namespace RealityForge.Gameplay.Builder
             if (_armed == null) return false;
             if (!TrySurfaceAt(screenPoint, null, out var point))
             {
-                SetHint("No surface there yet. Scan the desk slowly, then tap it.");
+                SetHint($"No surface there yet. Scan the {PlaySpace.Surface} slowly, then tap it.");
                 return false;
             }
 
@@ -982,8 +982,8 @@ namespace RealityForge.Gameplay.Builder
 
         string DefaultHint()
         {
-            if (_armed != null) return $"Tap the desk or a real object to place the {_armed.DisplayName.ToLowerInvariant()}.";
-            if (_selected == null) return "Pick a prop on the left, then tap the desk.";
+            if (_armed != null) return $"Tap the {PlaySpace.Surface} or a real object to place the {_armed.DisplayName.ToLowerInvariant()}.";
+            if (_selected == null) return $"Pick a prop on the left, then tap the {PlaySpace.Surface}.";
             var name = _selected.DisplayName;
             var label = BoundLabel(_selected);
             if (label != null) return $"{name} rides on the {label}. Move the {label} and it follows.";

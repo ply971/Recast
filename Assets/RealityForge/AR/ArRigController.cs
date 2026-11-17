@@ -1,4 +1,5 @@
 using RealityForge.Core;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 
 namespace RealityForge.AR
@@ -32,8 +33,12 @@ namespace RealityForge.AR
         float _travelled;
         float _nextProbe;
 
+        /// <summary>The XR Origin's scale: game units per real meter. 1 on a desk, 1/4 on the ground (S7-T06).</summary>
+        public float UnitsPerMeter { get; private set; } = 1f;
+
         void OnEnable()
         {
+            ApplyPlayArea();
             _poseCamera = GetComponentInChildren<Camera>(true);
             _travelled = 0f;
             _nextProbe = 0f;
@@ -67,6 +72,20 @@ namespace RealityForge.AR
             Replace<IDepthProvider>(services, _depth);
             Replace<IViewProjector>(services, _projector);
             if (_markerService != null) Replace(services, _markerService);
+        }
+
+        // Ground mode (S7-T06): scaling the XR Origin down is AR Foundation's way to make content look bigger. Camera
+        // poses, planes, raycasts and tracked images all come out in game units, so 4 m of lawn is the 1 m play space
+        // every game is tuned for. Occlusion rendering is off (ArAssetBuilder), so real depth never meets game depth.
+        void ApplyPlayArea()
+        {
+            var area = Services.Current.TryGet(out SettingsService settings) ? settings.Current.playArea : PlayArea.Desk;
+            PlaySpace.Area = area;
+            UnitsPerMeter = 1f / PlaySpace.RealMetersPerUnit(area);
+            var origin = GetComponentInChildren<XROrigin>(true);
+            if (origin != null) origin.transform.localScale = Vector3.one * UnitsPerMeter;
+            if (_planes != null) _planes.PreferGround = area == PlayArea.Ground;
+            Log.Info(LogCategory.AR, "play area " + area + ", " + UnitsPerMeter.ToString("F2") + " game units per meter");
         }
 
         // Logs how far the virtual camera moved. If the phone moves and this stays near zero, the pose driver is not tracking.

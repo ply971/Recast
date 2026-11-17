@@ -26,6 +26,16 @@ namespace RealityForge.Core
         Tiny,
     }
 
+    /// <summary>
+    /// Where the game is played (S7-T06). Desk: a table top at real size. Ground: a floor, lawn or yard, with the whole
+    /// game PlaySpace.GroundScale times bigger. See PlaySpace.
+    /// </summary>
+    public enum PlayArea
+    {
+        Desk,
+        Ground,
+    }
+
     public enum DepthOcclusionMode
     {
         Auto,
@@ -55,6 +65,9 @@ namespace RealityForge.Core
         /// marker cards and tap-to-mark blocks, and AI Vision is only an overlay.
         /// </summary>
         public bool aiObjectsInGame;
+
+        /// <summary>Desk or Ground (S7-T06). Read by the AR rig when a mode opens.</summary>
+        public PlayArea playArea = PlayArea.Desk;
 
         /// <summary>Developer switches to correct a mirrored or upside-down camera mapping on a device (test D22).</summary>
         public bool debugFlipImageX;
@@ -91,6 +104,7 @@ namespace RealityForge.Core
             if (!Enum.IsDefined(typeof(AiVisionMode), aiVisionMode)) aiVisionMode = AiVisionMode.Off;
             if (!Enum.IsDefined(typeof(DepthOcclusionMode), depthOcclusion)) depthOcclusion = DepthOcclusionMode.Auto;
             if (!Enum.IsDefined(typeof(DetectorModel), detectorModel)) detectorModel = DetectorModel.Nano;
+            if (!Enum.IsDefined(typeof(PlayArea), playArea)) playArea = PlayArea.Desk;
             mlConfidenceThreshold = Clamp01(mlConfidenceThreshold, 0.5f);
             masterVolume = Clamp01(masterVolume, 1f);
             sfxVolume = Clamp01(sfxVolume, 1f);

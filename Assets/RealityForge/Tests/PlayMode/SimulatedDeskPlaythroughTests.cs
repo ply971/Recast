@@ -50,7 +50,13 @@ namespace RealityForge.Tests.PlayMode
         {
             Time.timeScale = _timeScale;
             SimulatedDesk.Requested = false;
-            if (_settings != null) ForgetIntros();
+            if (_settings != null)
+            {
+                ForgetIntros();
+                _settings.Update(s => s.playArea = PlayArea.Desk);
+            }
+
+            PlaySpace.Area = PlayArea.Desk;
             foreach (var root in Object.FindObjectsByType<AppRoot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 Object.Destroy(root.gameObject);
             yield return null;
@@ -120,6 +126,32 @@ namespace RealityForge.Tests.PlayMode
         public IEnumerator TinyWorldIsPlayedToTheEndAroundAMarkerCardBlock()
         {
             yield return Enter(GameMode.TinyWorld);
+            Assert.That(Object.FindFirstObjectByType<ArRigController>().UnitsPerMeter, Is.EqualTo(1f), "a desk is played at real size");
+            yield return PlayTinyWorld();
+        }
+
+        [UnityTest]
+        public IEnumerator GroundModeScalesTheWorldFourTimesAndTinyWorldStillPlays()
+        {
+            // S7-T06: the rig shrinks the XR Origin, so the same level fits 4 m of lawn and every piece looks 4x bigger.
+            _settings.Update(s => s.playArea = PlayArea.Ground);
+            yield return Enter(GameMode.TinyWorld);
+            var rig = Object.FindFirstObjectByType<ArRigController>();
+            Assert.That(rig.UnitsPerMeter, Is.EqualTo(0.25f));
+            Transform origin = null;
+            foreach (var t in rig.GetComponentsInChildren<Transform>(true))
+                if (t.name == "XR Origin") origin = t;
+            Assert.That(origin, Is.Not.Null, "setup: the rig has an XR Origin");
+            Assert.That(origin.localScale.x, Is.EqualTo(0.25f).Within(1e-5f));
+            Assert.That(PlaySpace.Area, Is.EqualTo(PlayArea.Ground));
+            Assert.That(ModeIntroView.Content(GameMode.TinyWorld, 0).title, Is.EqualTo("Find the ground"));
+            var world = Object.FindFirstObjectByType<TinyWorldController>();
+            Assert.That(world.Hint, Does.Contain("ground").And.Not.Contain("desk"), "hints talk about the ground");
+            yield return PlayTinyWorld();
+        }
+
+        IEnumerator PlayTinyWorld()
+        {
             var world = Object.FindFirstObjectByType<TinyWorldController>();
             var card = Desk().Cards[0];
             Assert.That(world.TapAt(Screen(new Vector3(-0.45f, 0f, card.Base.z))), Is.True, "tap places the robot");
@@ -167,7 +199,7 @@ namespace RealityForge.Tests.PlayMode
             var soundsBefore = ((ProceduralSoundPlayer)sounds).PlayedCount;
             Assert.That(defense.StartOrNextWave(), Is.True);
             Time.timeScale = 4f;
-            yield return WaitFor(() => _flow.State == AppState.Results, "the five waves", 150f, () => Defend(defense.Game));
+            yield return WaitFor(() => _flow.State == AppState.Results, "the five waves", 150f, () => Defend(defense));
             Time.timeScale = 1f;
 
             Assert.That(defense.Game.LastResult.Won, Is.True, $"core {defense.Game.CoreHealth}, wave {defense.Game.Wave}");
@@ -209,10 +241,22 @@ namespace RealityForge.Tests.PlayMode
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-        /// <summary>Skips the countdown and zaps the enemy nearest the Core, as an attentive player would.</summary>
-        static void Defend(DefenseGame g)
+        static readonly Vector3[] BlasterSpots =
         {
+            new Vector3(0.15f, 0f, -0.12f), new Vector3(-0.15f, 0f, -0.12f), new Vector3(0.3f, 0f, -0.1f), new Vector3(-0.32f, 0f, -0.1f),
+            new Vector3(0f, 0f, -0.17f),
+        };
+
+        /// <summary>
+        /// Skips the countdown, builds a blaster beside the route whenever coins allow and zaps the enemy nearest the
+        /// Core, as an attentive player would.
+        /// </summary>
+        static void Defend(DefenseController defense)
+        {
+            var g = defense.Game;
             if (g.Phase == DefensePhase.Intermission) g.StartNextWave();
+            for (var i = 0; i < BlasterSpots.Length && g.CanAfford(0) && g.TowerCount < g.Config.MaxTowers; i++)
+                defense.PlaceTowerAt(0, BlasterSpots[i]);
             if (!g.ZapReady) return;
             var best = -1;
             var bestDistance = float.MaxValue;

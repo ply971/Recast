@@ -162,7 +162,7 @@ namespace RealityForge.Shell
             if (Services.Current.TryGet(out AppFlow flow) && flow.State != AppState.ModePlaying) return;
             if (!Services.Current.TryGet(out IPlaneProvider planes) || !planes.TryRaycast(e.Position, out var hit))
             {
-                SetStatus("No desk there yet. Scan the desk, then tap where the object touches it.");
+                SetStatus($"No {PlaySpace.Surface} there yet. Scan the {PlaySpace.Surface}, then tap where the object touches it.");
                 return;
             }
 
@@ -212,8 +212,8 @@ namespace RealityForge.Shell
             if (active)
             {
                 SetStatus(hasSelection
-                    ? "Size the block to the object. Tap the desk to move it, or tap another block."
-                    : "Tap the desk where a real object stands, on the side nearest you.");
+                    ? $"Size it to the object. Tap the {PlaySpace.Surface} to move it, or tap another block."
+                    : $"Tap the {PlaySpace.Surface} where a real object stands, on the side nearest you.");
             }
 
             DrawBlocks(active);

@@ -186,7 +186,7 @@ namespace RealityForge.Core
                 case SessionStatus.Limited:
                     return ForLimited(reason);
                 case SessionStatus.Tracking:
-                    if (planeCount == 0) return "Scan the desk. Move your phone slowly from side to side.";
+                    if (planeCount == 0) return $"Scan the {PlaySpace.Surface}. Move your phone slowly from side to side.";
                     if (modeOwnsPlacement) return "Surface found.";
                     if (placedCount == 0) return "Surface found. Tap it to place a cube.";
                     return "Walk around the cube. Tap to place more.";
@@ -201,7 +201,7 @@ namespace RealityForge.Core
             {
                 case LimitedReason.InsufficientLight: return "Too dark. Move to a brighter spot.";
                 case LimitedReason.ExcessiveMotion: return "Moving too fast. Slow down.";
-                case LimitedReason.InsufficientFeatures: return "Point at a textured surface, like a wooden desk.";
+                case LimitedReason.InsufficientFeatures: return "Point at a textured surface, like a wooden table.";
                 case LimitedReason.Relocalizing: return "Tracking lost. Hold still and look around.";
                 default: return "Tracking is limited. Move your phone slowly.";
             }
@@ -255,7 +255,7 @@ namespace RealityForge.Core
             switch (screen)
             {
                 case ShellScreen.PermissionNeeded:
-                    return new ScreenCopy("Camera access needed", "RealityForge uses the camera to see your desk.",
+                    return new ScreenCopy("Camera access needed", "RealityForge uses the camera to see where you play.",
                         "Allow camera", ScreenAction.RequestPermission, "Back to menu", ScreenAction.BackToMenu);
                 case ShellScreen.PermissionBlocked:
                     return new ScreenCopy("Camera is turned off", "Turn the camera permission on in Settings, then come back.",

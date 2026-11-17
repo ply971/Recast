@@ -14,7 +14,7 @@ Tap **Saves** under the prop palette. There are four slots. Each slot has four b
 **Saved props are not pinned to the room.** A save remembers where each prop stood relative to the spot where AR started. When you reopen the app:
 
 1. Start from about the same spot as before, facing the same way.
-2. Scan the same desk until it is found.
+2. Scan the same desk (or the same ground) until it is found.
 3. Scan the real objects your props rode on (a book, a cup and so on) until the app tracks them.
 4. Load.
 

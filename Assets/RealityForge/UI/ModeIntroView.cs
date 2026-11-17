@@ -95,15 +95,19 @@ namespace RealityForge.UI
             switch (step)
             {
                 case 0:
-                    return ("Find the desk", "Point the phone at your desk and move it slowly until the desk lights up.");
+                    return PlaySpace.Area == PlayArea.Ground
+                        ? ("Find the ground", "Point the phone at the floor or the lawn and walk slowly until the ground lights up. Play on 3 to 4 meters of open space.")
+                        : ("Find the desk", "Point the phone at your desk and move it slowly until the desk lights up.");
                 case 1:
                     return ("Bring in real objects",
-                        "Lay the printed marker cards on the desk, or tap Mark object and tap where a real object stands. They become solid in the game.");
+                        PlaySpace.Area == PlayArea.Ground
+                            ? "Lay the big ground cards on the ground or on boxes, or tap Mark object and tap where a real object stands. They become solid in the game."
+                            : "Lay the printed marker cards on the desk, or tap Mark object and tap where a real object stands. They become solid in the game.");
                 default:
                     switch (mode)
                     {
                         case GameMode.FreeBuilder:
-                            return ("Build", "Pick a prop on the left and tap the desk to place it. Drop props on real objects and watch them react.");
+                            return ("Build", $"Pick a prop on the left and tap the {PlaySpace.Surface} to place it. Drop props on real objects and watch them react.");
                         case GameMode.TinyWorld:
                             return ("Guide the robot", "Tap to place the robot, then the flag. It collects the energy cells on its way; move real objects to change its path.");
                         case GameMode.RealityDefense:
