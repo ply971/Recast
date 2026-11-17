@@ -202,13 +202,16 @@ Sprint 4. Task S4-T04.
 
 ## D14 Defense playthrough and dynamic barrier
 
-Sprint 5. Tasks S5-T01, S5-T02.
+Sprint 7. Task S7-T03 (replaces S5-T01, S5-T02).
 
-1. Play five full waves. Win once, lose once, restart once.
-2. During a wave, move a real barrier. Repeat 10 times.
-3. Count enemies that get stuck.
+1. Place the Core, then a portal at least 25 cm away. Put a marker card block or a marked block between them.
+2. Buy a Blaster on the desk and a Sniper on top of the block. Start.
+3. Play five full waves. Win once, lose once, restart once (pause menu, then Restart).
+4. During a wave, move the block with the tower on it. Repeat 10 times. The tower should ride along.
+5. Wall the Core in completely with real objects for one wave. Enemies should wait, then launch themselves at the Core after about 6 s.
+6. Count enemies that get stuck.
 
-**Pass:** the game can be won, lost and restarted without an app reset. Moving a barrier visibly changes routing without breaking enemy AI. Stuck-agent count is recorded.
+**Pass:** the game can be won, lost and restarted without an app reset. Moving a barrier visibly changes routing without breaking enemy AI. A tower on a block follows it. Stuck-agent count is recorded.
 
 ## D15 Puzzle playthrough
 
