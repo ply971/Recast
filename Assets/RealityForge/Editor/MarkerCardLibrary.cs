@@ -18,7 +18,13 @@ namespace RealityForge.Editor
         /// <summary>Printed card side in meters. Must match CARD_CM in Tools/make_marker_cards.py.</summary>
         public const float CardSizeMeters = 0.09f;
 
+        /// <summary>Printed ground card side in meters (S7-T06). Must match GROUND_CARD_CM in the script.</summary>
+        public const float GroundCardSizeMeters = 0.18f;
+
         public static readonly string[] Cards = { "A", "B", "C", "D" };
+
+        /// <summary>Library entries: the desk cards first (their indices are unchanged), then the ground cards.</summary>
+        static int Count => Cards.Length * 2;
 
         [MenuItem("RealityForge/Setup/Build Marker Card Library")]
         public static XRReferenceImageLibrary Build()
@@ -30,19 +36,22 @@ namespace RealityForge.Editor
                 AssetDatabase.CreateAsset(library, LibraryPath);
             }
 
-            while (library.count > Cards.Length) library.RemoveAt(library.count - 1);
-            while (library.count < Cards.Length) library.Add();
+            while (library.count > Count) library.RemoveAt(library.count - 1);
+            while (library.count < Count) library.Add();
 
-            for (var i = 0; i < Cards.Length; i++)
+            for (var i = 0; i < Count; i++)
             {
-                var path = Folder + "/Card_" + Cards[i] + ".png";
+                var ground = i >= Cards.Length;
+                var letter = Cards[i % Cards.Length];
+                var path = Folder + (ground ? "/Ground_Card_" : "/Card_") + letter + ".png";
                 PrepareTexture(path);
                 var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if (texture == null) throw new System.InvalidOperationException("Missing " + path + ". Run python Tools/make_marker_cards.py first.");
+                var size = ground ? GroundCardSizeMeters : CardSizeMeters;
                 library.SetTexture(i, texture, keepTexture: false);
-                library.SetName(i, "Card " + Cards[i]);
+                library.SetName(i, (ground ? "Ground Card " : "Card ") + letter);
                 library.SetSpecifySize(i, true);
-                library.SetSize(i, new Vector2(CardSizeMeters, CardSizeMeters));
+                library.SetSize(i, new Vector2(size, size));
             }
 
             EditorUtility.SetDirty(library);

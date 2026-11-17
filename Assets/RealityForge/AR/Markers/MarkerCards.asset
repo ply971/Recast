@@ -57,3 +57,43 @@ MonoBehaviour:
     m_SpecifySize: 1
     m_Name: Card D
     m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5475087103198041267
+      m_GuidHigh: 17241124539999667391
+    m_SerializedTextureGuid:
+      m_GuidLow: 16939242151887895502
+      m_GuidHigh: 12865794020011677611
+    m_Size: {x: 0.18, y: 0.18}
+    m_SpecifySize: 1
+    m_Name: Ground Card A
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 4844028583128944136
+      m_GuidHigh: 9970836349352126141
+    m_SerializedTextureGuid:
+      m_GuidLow: 4455235133167001565
+      m_GuidHigh: 6005733630098060232
+    m_Size: {x: 0.18, y: 0.18}
+    m_SpecifySize: 1
+    m_Name: Ground Card B
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 5423047455471405840
+      m_GuidHigh: 11653514167312279690
+    m_SerializedTextureGuid:
+      m_GuidLow: 13876760649657643605
+      m_GuidHigh: 9907996912225258682
+    m_Size: {x: 0.18, y: 0.18}
+    m_SpecifySize: 1
+    m_Name: Ground Card C
+    m_Texture: {fileID: 0}
+  - m_SerializedGuid:
+      m_GuidLow: 4804755990825627019
+      m_GuidHigh: 2871917707571714994
+    m_SerializedTextureGuid:
+      m_GuidLow: 7170915094001895124
+      m_GuidHigh: 4336867948810416216
+    m_Size: {x: 0.18, y: 0.18}
+    m_SpecifySize: 1
+    m_Name: Ground Card D
+    m_Texture: {fileID: 0}
