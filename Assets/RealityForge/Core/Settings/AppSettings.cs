@@ -50,6 +50,12 @@ namespace RealityForge.Core
         public DetectorModel detectorModel = DetectorModel.Nano;
         public bool debugOverlayEnabled;
 
+        /// <summary>
+        /// Lets objects found by the ML detector into the game world (S7-T01). Off by default: games take real objects from
+        /// marker cards and tap-to-mark blocks, and AI Vision is only an overlay.
+        /// </summary>
+        public bool aiObjectsInGame;
+
         /// <summary>Developer switches to correct a mirrored or upside-down camera mapping on a device (test D22).</summary>
         public bool debugFlipImageX;
 
