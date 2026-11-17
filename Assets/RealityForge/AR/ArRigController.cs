@@ -20,6 +20,13 @@ namespace RealityForge.AR
 
         readonly CameraPermission _permission = new CameraPermission();
 
+        // What this rig registered, so OnDisable removes exactly that: AR Foundation, or the simulated desk (S7-T05).
+        ISessionProvider _sessionService;
+        IPlaneProvider _planeService;
+        ICameraProvider _cameraService;
+        ICameraPermission _permissionService;
+        IImageMarkerProvider _markerService;
+
         Camera _poseCamera;
         Vector3 _lastProbePosition;
         float _travelled;
@@ -31,14 +38,35 @@ namespace RealityForge.AR
             _travelled = 0f;
             _nextProbe = 0f;
             var services = Services.Current;
-            Replace<ISessionProvider>(services, _session);
-            Replace<IPlaneProvider>(services, _planes);
-            Replace<ICameraProvider>(services, _camera);
-            Replace<ICameraPermission>(services, _permission);
+            _sessionService = _session;
+            _planeService = _planes;
+            _cameraService = _camera;
+            _permissionService = _permission;
+            _markerService = _markers != null ? _markers : null;
+            if (SimulatedDesk.Requested)
+            {
+                var sim = GetComponent<SimulatedDesk>();
+                if (sim == null)
+                {
+                    sim = gameObject.AddComponent<SimulatedDesk>();
+                    sim.Begin(_poseCamera);
+                }
+
+                _sessionService = sim;
+                _planeService = sim;
+                _cameraService = sim;
+                _permissionService = sim;
+                _markerService = sim;
+            }
+
+            Replace(services, _sessionService);
+            Replace(services, _planeService);
+            Replace(services, _cameraService);
+            Replace(services, _permissionService);
             Replace<IFrameSource>(services, _frames);
             Replace<IDepthProvider>(services, _depth);
             Replace<IViewProjector>(services, _projector);
-            if (_markers != null) Replace<IImageMarkerProvider>(services, _markers);
+            if (_markerService != null) Replace(services, _markerService);
         }
 
         // Logs how far the virtual camera moved. If the phone moves and this stays near zero, the pose driver is not tracking.
@@ -56,14 +84,14 @@ namespace RealityForge.AR
         void OnDisable()
         {
             var services = Services.Current;
-            Remove<ISessionProvider>(services, _session);
-            Remove<IPlaneProvider>(services, _planes);
-            Remove<ICameraProvider>(services, _camera);
-            Remove<ICameraPermission>(services, _permission);
+            Remove(services, _sessionService);
+            Remove(services, _planeService);
+            Remove(services, _cameraService);
+            Remove(services, _permissionService);
             Remove<IFrameSource>(services, _frames);
             Remove<IDepthProvider>(services, _depth);
             Remove<IViewProjector>(services, _projector);
-            if (_markers != null) Remove<IImageMarkerProvider>(services, _markers);
+            if (_markerService != null) Remove(services, _markerService);
         }
 
         static void Replace<T>(ServiceRegistry services, T instance) where T : class
