@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e361ea5f6ae5d304588abecb1e9a4094, type: 3}
+  m_Name: DefenseConfig
+  m_EditorClassIdentifier: RealityForge.Gameplay.Defense::RealityForge.Gameplay.Defense.DefenseConfig
+  _archetypes:
+  - {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+  - {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
+  - {fileID: 11400000, guid: e2b0f656f3fda4a43a8a5994544c967c, type: 2}
+  _waves:
+  - _name: Scouts
+    _groups:
+    - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+      _count: 6
+      _startTime: 1
+      _interval: 1.2
+      _portal: 0
+  - _name: Grunts arrive
+    _groups:
+    - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+      _count: 6
+      _startTime: 0
+      _interval: 1
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
+      _count: 3
+      _startTime: 4
+      _interval: 2
+      _portal: 0
+  - _name: March
+    _groups:
+    - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
+      _count: 8
+      _startTime: 0
+      _interval: 1.5
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+      _count: 4
+      _startTime: 6
+      _interval: 0.8
+      _portal: 0
+  - _name: The first brute
+    _groups:
+    - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
+      _count: 8
+      _startTime: 0
+      _interval: 1.2
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: e2b0f656f3fda4a43a8a5994544c967c, type: 2}
+      _count: 1
+      _startTime: 2
+      _interval: 1
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+      _count: 6
+      _startTime: 8
+      _interval: 0.6
+      _portal: 0
+  - _name: Siege
+    _groups:
+    - _enemy: {fileID: 11400000, guid: e2b0f656f3fda4a43a8a5994544c967c, type: 2}
+      _count: 3
+      _startTime: 0
+      _interval: 5
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: e889c70217ec61049b7fc682b0f5672b, type: 2}
+      _count: 10
+      _startTime: 2
+      _interval: 1
+      _portal: 0
+    - _enemy: {fileID: 11400000, guid: b30bb9bdffbf23d4484867b30126fc81, type: 2}
+      _count: 8
+      _startTime: 6
+      _interval: 0.5
+      _portal: 0
+  _towers:
+  - _id: blaster
+    _displayName: Blaster
+    _cost: 30
+    _range: 0.18
+    _fireInterval: 0.6
+    _damage: 12
+    _splashDamage: 0
+    _splashRadius: 0
+    _projectileSpeed: 1.2
+    _ignoresCover: 0
+    _color: {r: 0.25, g: 0.85, b: 1, a: 1}
+    _prefab: {fileID: 3516095257016497386, guid: b786b90213eb190459cfdfa9167ea4ad, type: 3}
+  - _id: sniper
+    _displayName: Sniper
+    _cost: 50
+    _range: 0.35
+    _fireInterval: 1.6
+    _damage: 45
+    _splashDamage: 0
+    _splashRadius: 0
+    _projectileSpeed: 2.5
+    _ignoresCover: 0
+    _color: {r: 0.7, g: 0.45, b: 1, a: 1}
+    _prefab: {fileID: 6521956209154536822, guid: d5cdb27327cbc5a4fafdd70fd79863a0, type: 3}
+  - _id: mortar
+    _displayName: Mortar
+    _cost: 70
+    _range: 0.25
+    _fireInterval: 2.2
+    _damage: 15
+    _splashDamage: 25
+    _splashRadius: 0.06
+    _projectileSpeed: 0.8
+    _ignoresCover: 1
+    _color: {r: 1, g: 0.6, b: 0.15, a: 1}
+    _prefab: {fileID: 2903761369488434139, guid: 0a93067a2acedfd4f866b0402ce64653, type: 3}
+  _coreMaxHealth: 100
+  _coreReach: 0.06
+  _minPortalDistance: 0.25
+  _minPortalSpacing: 0.1
+  _intermissionSeconds: 8
+  _zapDamage: 35
+  _zapSplashDamage: 15
+  _zapSplashRadius: 0.06
+  _zapCooldown: 0.25
+  _boltSpeed: 1.6
+  _boltLaunchHeight: 0.12
+  _startingCoins: 60
+  _waveClearCoins: 20
+  _maxTowers: 8
+  _towerSpacing: 0.05
+  _waveClearBonus: 50
+  _coreHealthBonus: 5
+  _maxEnemies: 32
+  _maxProjectiles: 48
+  _maxRepathsPerTick: 4
+  _waitRetrySeconds: 1
+  _stuckSeconds: 12
+  _breachSeconds: 6
