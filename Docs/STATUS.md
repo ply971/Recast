@@ -1,5 +1,28 @@
 # Project status
 
+## Where we are (2026-11-17)
+
+**Everything that can be done without the phone is done.** The ship plan ([SHIP_PLAN.md](SHIP_PLAN.md)) is
+implemented and merged to local `main` (not pushed):
+
+| Task | What | Result |
+|------|------|--------|
+| S7-T01 | Marker cards and tap-to-mark feed the world model; ML off in gameplay by default | Merged |
+| S7-T02 | Tiny World: one level, energy cells, flag, up to 3 stars | Merged, plays to the end on the simulated desk |
+| S7-T03 | Reality Defense: 3 towers, 3 enemies, 5 waves, zaps | Merged, winnable and losable on the simulated desk |
+| S7-T04 | Product shell: menu without Puzzle, intros, pause and restart, sounds, settings | Merged |
+| S7-T05 | Simulated desk and end-to-end playthroughs | Merged |
+| S7-T06 | Ground mode, release APK, README, seminar notes | Merged. Release APK `RealityForge-1.0-16732cd.apk` passes its own check |
+| S7-T07 | Quality tour and the fixes it found | Merged. No UI issues at phone or tablet size |
+
+**Not verified on device.** None of S7 has run on the phone. What is left needs the owner:
+
+1. Print both card sheets at 100% (`Docs/Markers/`).
+2. Install the release APK and run the tests in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md), section
+   "Ship build", in that order.
+3. Record the fallback demo video ([SEMINAR_NOTES.md](SEMINAR_NOTES.md) section 7).
+4. Report what goes wrong with the exported log (Settings > Developer options > Export log) and a screen recording.
+
 ## 2026-11-17: S7-T06 Release APK, README and seminar notes
 
 - **Release APK.** `RealityForge > Build > Release Android APK` or batch `BuildScript.BuildReleaseApkBatch` writes
@@ -166,7 +189,9 @@ No push or merge has occurred. Further perception research, visual redesign and 
 
 Last updated: 2026-09-19. Branch `main`. Android only for the seminar. iOS deferred.
 
-## Where we are
+## Historical overview (2026-09-19)
+
+Kept for the record. The ship plan of 2026-11-17 replaced the plan described here.
 
 **Sprint 1 (foundation and AR vertical slice) and Sprint 2 (perception, tracking, AI Vision) are implemented and merged.** Every automated gate passes. Nothing has been run on the phone yet, so every behaviour that depends on the camera, ARCore, depth or GPU speed is **not verified on a device**. Those checks are listed in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md).
 
@@ -207,14 +232,14 @@ Test counts at the last run: 233 EditMode (4 need a GPU and run with `-WithGraph
 
 All Sprint 3 automated tests pass (401 EditMode, 53 PlayMode on 2026-09-29). Every behaviour is **not verified on the phone** until D04, D06 and D20 are run.
 
-## What only you can do
+### What only you could do (2026-09-19)
 
 1. Install the latest development APK from `Builds/Android/` and run the tests in [QA/PENDING_DEVICE_TESTS.md](QA/PENDING_DEVICE_TESTS.md). Setup steps are in [DEVICE_QUICKSTART.md](DEVICE_QUICKSTART.md).
 2. Run the **model benchmark** ([MODEL_BENCHMARK.md](MODEL_BENCHMARK.md)). It decides between YOLOX-Nano and YOLOX-Tiny and needs the phone.
 3. Tell the agent what you saw. The bug report template is in the quickstart.
 4. Decide about a GitHub remote. CI only runs there ([CI.md](CI.md)).
 
-## Known gaps and honest caveats
+### Known gaps at the time
 
 - **Nothing has run on the phone.** The camera, ARCore tracking, planes, depth, the display-matrix mapping that lines boxes up with the picture, and GPU inference speed are all unverified. The most likely first problems are: boxes drawn in the wrong place or orientation, GPU compute not working, and the model being too slow. The benchmark and D22 are written to catch them.
 - **No model is chosen.** Both candidates are in the development APK. The app defaults to Nano.
@@ -226,7 +251,7 @@ All Sprint 3 automated tests pass (401 EditMode, 53 PlayMode on 2026-09-29). Eve
 - **GitHub Actions is untested.** Workflow files parse as valid YAML and mirror the local commands.
 - **Model files are not in git.** Run `./Tools/install-models.ps1` on a fresh checkout, then build.
 
-## Next
+### Next at the time
 
 1. You run the benchmark and the Sprint 2 device tests.
 2. If they pass, Sprint 3 (world model, proxies, movement, binding, input, navigation) starts, with your measured numbers to tune against.

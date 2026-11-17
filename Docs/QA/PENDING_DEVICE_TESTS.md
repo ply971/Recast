@@ -6,6 +6,26 @@ Test definitions: [DEVICE_TESTS.md](../../DEVICE_TESTS.md). Setup and commands: 
 
 Record each result with the evidence template in DEVICE_TESTS.md and change the status here.
 
+## Ship build: run these first
+
+Build `RealityForge-1.0-16732cd.apk` (release, `RealityForge > Build > Release Android APK`; it is in
+`Builds/Android/` of the worktree that built it). Settings shows "Version 1.0  build 16732cd". Uninstall any older
+development build first (`adb uninstall com.realityforge.ar`). Print both card sheets at 100% and check the 10 cm
+ruler. Run in this order; the sections further down are the older plan and are not needed for the seminar.
+
+| Order | Test | What it proves | Status | Build hash | Evidence |
+|-------|------|----------------|--------|------------|----------|
+| 1 | D24 Marker cards and tap-to-mark | Cards become solid blocks that follow the object; Mark object works | PENDING | | |
+| 2 | D12 Tiny World navigation | The robot walks around real objects, reacts to a moved object, reaches the flag | PENDING | | |
+| 3 | D14 Defense playthrough | Five waves can be won, lost and restarted; moving a block reroutes enemies | PENDING | | |
+| 4 | D16 Twenty mode switches | No leftovers or crashes across 20 switches; intros and sounds | PENDING | | |
+| 5 | D25 Ground mode | Floor indoors, then a lawn: ground cards found, game stays on the ground, 4x scale reads well | PENDING | | |
+| 6 | D13 Tiny World usability | 2 or 3 people who have not seen it finish Tiny World without help | PENDING | | |
+| 7 | D19 Final release verification | Release APK after reboot: only Camera permission, right version in Settings, demo runs, fallback video recorded | PENDING | | |
+
+For each, note the build hash, what failed and when, and send the exported log (Settings > Developer options >
+Export log) with a screen recording (`adb shell screenrecord --time-limit 60 /sdcard/test.mp4`).
+
 | Test | Task | What it proves | Status | Build hash | Evidence |
 |------|------|----------------|--------|------------|----------|
 | D09 Permission flow | S1-T04 | Deny, permanent deny, re-enable and revoke are handled without a crash | PENDING | | |
