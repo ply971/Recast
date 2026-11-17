@@ -190,6 +190,23 @@ namespace RealityForge.Tests.EditMode
         }
 
         [Test]
+        public void CardAndMarkedBlocksAreObstaclesAndCoverWithoutAClassMap()
+        {
+            // S7-T05: without these tags navigation ignored the blocks and the robot walked through them.
+            _cards.Set("Card A", new Vector3(0f, 0.1f, 0f));
+            _manual.Add(new Vector3(0.4f, 0f, 0f), ManualObjects.DefaultSize);
+            Run(0.5);
+            var active = new List<RealWorldObjectEntity>();
+            _world.GetObjects(active, ObjectQuery.Active);
+            Assert.That(active.Count, Is.EqualTo(2));
+            foreach (var e in active)
+            {
+                Assert.That(e.ClassId, Is.GreaterThanOrEqualTo(ObjectRegistry.PlayerBlockClassIdMin));
+                Assert.That(e.HasTag("obstacle") && e.HasTag("cover"), Is.True, e.Label + " tags");
+            }
+        }
+
+        [Test]
         public void MarkedBlockSizeIsClamped()
         {
             var id = _manual.Add(Vector3.zero, new Vector3(5f, 0.001f, -0.2f));

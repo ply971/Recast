@@ -58,6 +58,15 @@ namespace RealityForge.WorldModel
         ClassMap _classes;
         int _nextStable = 1;
 
+        /// <summary>
+        /// Class ids from here up are blocks the player brought in without ML: marker cards (1000 + card index) and
+        /// marked objects (2000). They are not in the detector's class map, but they are solid boxes on the desk, so
+        /// navigation must route around them and they give cover (S7-T05: found by the simulated desk playthrough).
+        /// </summary>
+        public const int PlayerBlockClassIdMin = MarkerWorldFeeder.ClassIdBase;
+
+        static readonly string[] PlayerBlockRoles = { "obstacle", "cover" };
+
         public event Action<RealWorldObjectEntity> ObjectAdded;
         public event Action<RealWorldObjectEntity> ObjectUpdated;
         public event Action<RealWorldObjectEntity> ObjectOccluded;
@@ -457,6 +466,12 @@ namespace RealityForge.WorldModel
 
         void ApplyRoles(RealWorldObjectEntity e)
         {
+            if (e.ClassId >= PlayerBlockClassIdMin)
+            {
+                foreach (var role in PlayerBlockRoles) e.Tags.Add(role);
+                return;
+            }
+
             if (_classes == null || !_classes.TryGet(e.ClassId, out var entry) || entry.roles == null) return;
             foreach (var role in entry.roles) e.Tags.Add(role);
         }
