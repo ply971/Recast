@@ -39,6 +39,7 @@ namespace RealityForge.Tests.SimLab
         TrackingModel _savedModel;
         bool _savedFlipX;
         bool _savedFlipY;
+        bool _savedAiObjects;
         bool _savedRunInBackground;
         bool _started;
         readonly List<GameObject> _spawned = new List<GameObject>();
@@ -100,10 +101,12 @@ namespace RealityForge.Tests.SimLab
             _savedModel = _settings.Current.trackingModel;
             _savedFlipX = _settings.Current.debugFlipImageX;
             _savedFlipY = _settings.Current.debugFlipImageY;
+            _savedAiObjects = _settings.Current.aiObjectsInGame;
             var model = Model;
             _settings.Update(s =>
             {
                 s.aiVisionMode = AiVisionMode.Full;
+                s.aiObjectsInGame = true;
                 s.trackingModel = model;
                 s.debugFlipImageX = false;
                 s.debugFlipImageY = false;
@@ -129,6 +132,7 @@ namespace RealityForge.Tests.SimLab
             _settings?.Update(s =>
             {
                 s.aiVisionMode = _savedVision;
+                s.aiObjectsInGame = _savedAiObjects;
                 s.trackingModel = _savedModel;
                 s.debugFlipImageX = _savedFlipX;
                 s.debugFlipImageY = _savedFlipY;

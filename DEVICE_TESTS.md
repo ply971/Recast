@@ -303,3 +303,18 @@ Sprint 2 corrective task S2-T06. Status: **not verified on device**.
 6. Repeat with YOLOX-Tiny to check the same timing path; do not treat this as selecting the final model. Export separate logs for each model. Re-run D21 and D22 before clearing the Sprint 2 gate.
 
 **Pass for D23:** populated latency values remain finite and nonnegative after delayed entry, re-entry and resume, with no crash or timestamp-offset jump. Record tracking/alignment and performance failures separately; D23 does not replace D02, D03, D21 or D22.
+
+## D24 Marker cards and tap-to-mark
+
+Sprint 7. Task S7-T01. Status: **not verified on device**.
+
+1. Print `Docs/Markers/marker-cards-A4.pdf` at 100% and check the ruler measures 10 cm. Cut out the cards.
+2. Install the S7-T01 development APK. In Settings, leave "AI objects in game" off. Open Free Builder and scan the desk until planes show.
+3. Put Card A on top of a book or box about 10 to 25 cm tall. Within 2 seconds of the card being in view, turn on the proxy view: a block stands under the card, from the desk up to the card.
+4. Drop a ball on it. It lands on top of the object, not on the desk.
+5. Slide the object 30 cm. The block follows within about 1 second and does not jump.
+6. Look away for 30 seconds and back. The block is still there.
+7. Put Cards B and C on two more objects. Each gets its own block.
+8. (After S7-T02 adds the button.) Use "Mark object" on an object without a card, size the block, confirm, drop a ball on it, then delete it.
+
+**Pass:** steps 3 to 7 hold. Note the distance at which cards are first found and any block that drifts while the card is in view.
