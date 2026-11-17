@@ -1,5 +1,15 @@
 # Project status
 
+## 2026-11-17: S7-T04 Product shell and polish
+
+- **Menu.** Free Builder, Tiny World, Reality Defense, Settings, Exit. Reality Puzzle is out of the menu and the build. The debug "Finish (test)" button is gone.
+- **Intros.** Each mode opens with a three-step card (find the desk, bring in real objects, how to play) with "Don't show again"; Settings can bring the intros back.
+- **Settings.** New "AI objects in game". Detector model, hand tracking and log export show only with the debug overlay on.
+- **Sounds.** Tap, place, marker found and lost, tower fire, hit, win and lose, synthesized in code (no audio files).
+- **Builder.** Gains the Mark object tool.
+- **Tests.** EditMode 616: 612 passed, 0 failed, 4 GPU-only skips. PlayMode 117: 107 passed, 0 failed, 10 GPU-only skips (one Builder test first failed on the extra gesture listener and was updated).
+- **Device.** D16 updated. Not verified on device; sound levels are untested on the phone speaker.
+
 ## 2026-11-17: S7-T03 Reality Defense playable
 
 - **What.** Place the Core and one or two portals; three enemy kinds come in five waves and walk around real objects to the Core, re-routing when one moves. Tap enemies to zap them. Kills and cleared waves pay coins for three towers (Blaster 30, Sniper 50, Mortar 70), built on the desk or on top of a marker card block or marked block, where they ride along. Win, lose, restart from the pause menu; the results panel shows waves, score, kills and leaks.
