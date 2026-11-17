@@ -1,5 +1,12 @@
 # Project status
 
+## 2026-11-17: Ship plan, S7-T01 marker cards and tap-to-mark
+
+- **Plan.** The owner rescoped to finish by 2026-12-01 without depending on ML: [SHIP_PLAN.md](SHIP_PLAN.md). Modes: Free Builder, Tiny World, Reality Defense. Reality Puzzle is cut.
+- **S7-T01, merged to `main` locally.** Real objects come from printed marker cards (AR image tracking) and tap-to-mark blocks, fed into the existing world model. ML detections reach the game only with the new "AI objects in game" setting, off by default. The four cards score 100 in ARCore's `arcoreimg`; the printable sheet is [Markers/marker-cards-A4.pdf](Markers/marker-cards-A4.pdf).
+- **Tests.** EditMode 569 total, 564 passed with 1 failure, which was fixed (its class then passed 10/10), 4 GPU-only skips. PlayMode 94 total: 84 passed, 0 failed, 10 GPU-only skips.
+- **Device.** D24 (marker cards) is written. Not verified on device. The tap-to-mark button arrives with S7-T02.
+
 ## 2026-10-04: S4-T02 Builder save and load
 
 - **Where.** Branch `sprint-4/S4-T02-builder-save-load`. S4-T01 was merged to `main` locally. Nothing is pushed.
