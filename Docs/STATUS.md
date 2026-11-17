@@ -9,6 +9,8 @@
 - **README** rewritten for players and builders: what the game is, install, printing the desk and ground cards, play,
   build, test without a phone. **Seminar notes** in `Docs/SEMINAR_NOTES.md`: course change, architecture, the A73
   measurements, automated testing, limitations, demo plan.
+- **Tests.** EditMode 630: 626 passed, 0 failed, 4 skipped. PlayMode 122: 111 passed, 0 failed, 11 skipped. Quality
+  tour: no UI issues at phone or tablet size.
 - **Device.** Not verified on device. The owner runs D19 and records the fallback video.
 
 ## 2026-11-17: S7-T06 Ground mode and S7-T07 quality tour
