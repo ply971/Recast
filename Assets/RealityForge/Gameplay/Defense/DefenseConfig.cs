@@ -16,8 +16,12 @@ namespace RealityForge.Gameplay.Defense
 
         public const int RequiredArchetypes = 3;
 
+        /// <summary>S7-T03: three tower kinds.</summary>
+        public const int RequiredTowerKinds = 3;
+
         [SerializeField] List<EnemyArchetype> _archetypes = new List<EnemyArchetype>();
         [SerializeField] List<WaveDefinition> _waves = new List<WaveDefinition>();
+        [SerializeField] List<TowerKind> _towers = new List<TowerKind>();
 
         [Header("Core")]
         [SerializeField] float _coreMaxHealth = 100f;
@@ -42,6 +46,14 @@ namespace RealityForge.Gameplay.Defense
         /// <summary>Zap bolts leave from this high above the Core, so they come down onto their target.</summary>
         [SerializeField] float _boltLaunchHeight = 0.12f;
 
+        [Header("Towers and coins")]
+        [SerializeField] int _startingCoins = 60;
+        [SerializeField] int _waveClearCoins = 20;
+        [SerializeField] int _maxTowers = 8;
+
+        /// <summary>Towers stand at least this far from each other, the Core and the portals.</summary>
+        [SerializeField] float _towerSpacing = 0.05f;
+
         [Header("Scoring")]
         [SerializeField] int _waveClearBonus = 50;
         [SerializeField] int _coreHealthBonus = 5;
@@ -57,8 +69,20 @@ namespace RealityForge.Gameplay.Defense
         /// <summary>A walking enemy that got no closer to the Core for this long counts as stuck and re-plans.</summary>
         [SerializeField] float _stuckSeconds = 12f;
 
+        /// <summary>
+        /// An enemy that found no route for this long launches itself at the Core and counts as a leak (S7-T03), so a
+        /// wall of real objects buys time but cannot win the game alone.
+        /// </summary>
+        [SerializeField] float _breachSeconds = 6f;
+
         public IReadOnlyList<EnemyArchetype> Archetypes => _archetypes;
         public IReadOnlyList<WaveDefinition> Waves => _waves;
+        public IReadOnlyList<TowerKind> Towers => _towers;
+        public int StartingCoins => _startingCoins;
+        public int WaveClearCoins => _waveClearCoins;
+        public int MaxTowers => _maxTowers;
+        public float TowerSpacing => _towerSpacing;
+        public float BreachSeconds => _breachSeconds;
 
         public float CoreMaxHealth => _coreMaxHealth;
         public float CoreReach => _coreReach;
@@ -87,6 +111,23 @@ namespace RealityForge.Gameplay.Defense
             _waves.Clear();
             _waves.AddRange(waves);
         }
+
+        /// <summary>Replaces the tower kinds. Used by the generator and by tests.</summary>
+        public void SetTowers(IEnumerable<TowerKind> towers)
+        {
+            _towers.Clear();
+            _towers.AddRange(towers);
+        }
+
+        public void SetEconomy(int startingCoins, int waveClearCoins, int maxTowers, float towerSpacing)
+        {
+            _startingCoins = startingCoins;
+            _waveClearCoins = waveClearCoins;
+            _maxTowers = maxTowers;
+            _towerSpacing = towerSpacing;
+        }
+
+        public void SetBreach(float seconds) => _breachSeconds = seconds;
 
         /// <summary>Sets the Core and the flow. Used by the generator and by tests.</summary>
         public void SetCore(float maxHealth, float reach, float intermissionSeconds)
@@ -200,7 +241,28 @@ namespace RealityForge.Gameplay.Defense
             if (_intermissionSeconds < 0f) errors.Add("The intermission cannot be negative.");
             if (!(_zapDamage > 0f) || !(_zapCooldown > 0f) || !(_boltSpeed > 0f)) errors.Add("The zap needs positive damage, cooldown and bolt speed.");
             if (_maxEnemies < 1 || _maxProjectiles < 1 || _maxRepathsPerTick < 1) errors.Add("The limits must be at least 1.");
-            if (!(_waitRetrySeconds > 0f) || !(_stuckSeconds > 0f)) errors.Add("The navigation timers must be positive.");
+            if (!(_waitRetrySeconds > 0f) || !(_stuckSeconds > 0f) || !(_breachSeconds > 0f)) errors.Add("The navigation timers must be positive.");
+
+            if (_towers.Count != RequiredTowerKinds) errors.Add($"There are {_towers.Count} tower kinds; the game has {RequiredTowerKinds}.");
+            var towerIds = new HashSet<string>();
+            var cheapest = int.MaxValue;
+            foreach (var t in _towers)
+            {
+                if (t == null)
+                {
+                    errors.Add("A tower kind is empty.");
+                    continue;
+                }
+
+                t.Validate(errors);
+                cheapest = Mathf.Min(cheapest, t.Cost);
+                if (!string.IsNullOrEmpty(t.Id) && !towerIds.Add(t.Id)) errors.Add($"The tower id {t.Id} is used twice.");
+            }
+
+            if (_startingCoins < 0 || _waveClearCoins < 0) errors.Add("Coins cannot be negative.");
+            if (_towers.Count > 0 && cheapest != int.MaxValue && _startingCoins < cheapest) errors.Add("The starting coins buy no tower.");
+            if (_maxTowers < 1) errors.Add("At least one tower must fit.");
+            if (_towerSpacing < 0f) errors.Add("The tower spacing cannot be negative.");
             return errors.Count == 0;
         }
     }

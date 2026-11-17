@@ -18,13 +18,24 @@ namespace RealityForge.Gameplay.Defense
     /// <para>
     /// Enemies walk routes from the shared navigation field to the Core and plan again whenever the field changes
     /// (a real object moved), a few per tick. When no route exists they wait where they are and plan again when the
-    /// field changes or after a short retry delay (decision 2026-11-04). Enemies and projectiles live in fixed pools;
-    /// a tick allocates nothing.
+    /// field changes or after a short retry delay (decision 2026-11-04). An enemy that finds no route for
+    /// BreachSeconds launches itself at the Core and counts as a leak (S7-T03): it still never walks through or damages
+    /// a real object, but a wall of real objects buys time instead of winning the game alone.
+    /// </para>
+    /// <para>
+    /// Towers (S7-T03) are bought with coins: the session starts with some, every kill pays the enemy's bounty and
+    /// every cleared wave pays a bonus. Towers can be built from Ready until the session ends, on the desk or on top of
+    /// a real object (bound to it; the scene moves it along). Each one shoots the enemy nearest the Core inside its
+    /// range. Restart and a new layout remove the towers and reset the coins. Enemies, projectiles and towers live in
+    /// fixed pools; a tick allocates nothing.
     /// </para>
     /// </summary>
     public sealed class DefenseGame
     {
         public const int MaxPortals = 2;
+
+        /// <summary>Tower shots leave from this high above the tower's base.</summary>
+        public const float MuzzleHeight = 0.04f;
 
         /// <summary>Longest time step a tick simulates. A longer frame (a hitch, a resume) is cut to this.</summary>
         public const float MaxStep = 0.1f;
@@ -42,6 +53,7 @@ namespace RealityForge.Gameplay.Defense
         readonly WaveScheduler _scheduler = new WaveScheduler();
         readonly DefenseEnemy[] _enemies;
         readonly DefenseProjectile[] _projectiles;
+        readonly DefenseTower[] _towers;
         readonly SpawnRequest[] _spawns = new SpawnRequest[8];
         readonly Vector3[] _portals = new Vector3[MaxPortals];
 
@@ -61,7 +73,10 @@ namespace RealityForge.Gameplay.Defense
             for (var i = 0; i < _enemies.Length; i++) _enemies[i] = new DefenseEnemy(i);
             _projectiles = new DefenseProjectile[Mathf.Max(1, config.MaxProjectiles)];
             for (var i = 0; i < _projectiles.Length; i++) _projectiles[i] = new DefenseProjectile(i);
+            _towers = new DefenseTower[Mathf.Max(1, config.MaxTowers)];
+            for (var i = 0; i < _towers.Length; i++) _towers[i] = new DefenseTower(i);
             CoreHealth = config.CoreMaxHealth;
+            Coins = config.StartingCoins;
         }
 
         // ---- Events (raised on the caller's thread, inside the call that caused them) ----
@@ -107,6 +122,14 @@ namespace RealityForge.Gameplay.Defense
         public int WaitingCount { get; private set; }
 
         public int ActiveEnemyCount { get; private set; }
+
+        /// <summary>Coins to buy towers with.</summary>
+        public int Coins { get; private set; }
+
+        public int TowerCount { get; private set; }
+
+        /// <summary>Enemies that waited too long behind real objects and launched themselves at the Core.</summary>
+        public int Breaches { get; private set; }
         public int ActiveProjectileCount { get; private set; }
 
         /// <summary>Seconds until the next wave starts by itself.</summary>
@@ -133,6 +156,12 @@ namespace RealityForge.Gameplay.Defense
 
         /// <summary>Every projectile slot, active or not.</summary>
         public IReadOnlyList<DefenseProjectile> Projectiles => _projectiles;
+
+        /// <summary>Every tower slot, active or not.</summary>
+        public IReadOnlyList<DefenseTower> Towers => _towers;
+
+        /// <summary>Towers can be built now: from Ready until the session ends.</summary>
+        public bool CanBuildTowers => _hasCore && (Phase == DefensePhase.Ready || Phase == DefensePhase.Wave || Phase == DefensePhase.Intermission);
 
         public WaveScheduler Scheduler => _scheduler;
 
@@ -188,6 +217,7 @@ namespace RealityForge.Gameplay.Defense
         {
             ClearActors();
             ResetSession();
+            ResetTowers();
             _hasCore = false;
             _portalCount = 0;
             SetPhase(DefensePhase.Setup);
@@ -230,6 +260,7 @@ namespace RealityForge.Gameplay.Defense
         {
             ClearActors();
             ResetSession();
+            ResetTowers();
             SetPhase(HasLayout ? DefensePhase.Ready : DefensePhase.Setup);
             Log.Info(LogCategory.Game, "defense session restarted");
             RaiseChanged();
@@ -241,6 +272,7 @@ namespace RealityForge.Gameplay.Defense
             Score = 0;
             Kills = 0;
             Leaks = 0;
+            Breaches = 0;
             StuckCount = 0;
             WaitingCount = 0;
             Wave = 0;
@@ -265,6 +297,7 @@ namespace RealityForge.Gameplay.Defense
         void CompleteWave()
         {
             Score += DefenseScoring.WaveClear(Wave, _config.WaveClearBonus);
+            Coins += Mathf.Max(0, _config.WaveClearCoins);
             ClearProjectiles();
             Log.Info(LogCategory.Game, $"defense wave {Wave} cleared: core {CoreHealth:0}/{CoreMaxHealth:0}, score {Score}, kills {Kills}, leaks {Leaks}, stuck {StuckCount}");
             if (Wave >= WaveCount)
@@ -298,6 +331,129 @@ namespace RealityForge.Gameplay.Defense
             SetPhase(won ? DefensePhase.Won : DefensePhase.Lost);
             SessionEnded?.Invoke(LastResult);
             RaiseChanged();
+        }
+
+        // ---- Towers ----
+
+        /// <summary>True when the kind exists and the coins cover it.</summary>
+        public bool CanAfford(int kindIndex)
+        {
+            var kinds = _config.Towers;
+            return kindIndex >= 0 && kindIndex < kinds.Count && kinds[kindIndex] != null && Coins >= kinds[kindIndex].Cost;
+        }
+
+        /// <summary>
+        /// Buys a tower of the kind and puts its base at the point. A tower on the desk needs open desk; a tower on a
+        /// real object passes that object's stable id and stands on its top face, so the walkable check is skipped.
+        /// Towers keep <see cref="DefenseConfig.TowerSpacing"/> from each other, the Core and the portals.
+        /// </summary>
+        public PlacementResult PlaceTower(int kindIndex, Vector3 point, int boundObjectId = -1)
+        {
+            if (!CanBuildTowers) return PlacementResult.NotNow;
+            var kinds = _config.Towers;
+            if (kindIndex < 0 || kindIndex >= kinds.Count || kinds[kindIndex] == null) return PlacementResult.NotNow;
+            var kind = kinds[kindIndex];
+            if (Coins < kind.Cost) return PlacementResult.NoCoins;
+
+            DefenseTower slot = null;
+            for (var i = 0; i < _towers.Length; i++)
+            {
+                if (_towers[i].Active) continue;
+                slot = _towers[i];
+                break;
+            }
+
+            if (slot == null) return PlacementResult.Full;
+
+            var spacing = _config.TowerSpacing;
+            if (PlanarDistance(point, _core) < spacing) return PlacementResult.TooClose;
+            for (var i = 0; i < _portalCount; i++)
+                if (PlanarDistance(point, _portals[i]) < spacing) return PlacementResult.TooClose;
+            for (var i = 0; i < _towers.Length; i++)
+                if (_towers[i].Active && PlanarDistance(point, _towers[i].Position) < spacing) return PlacementResult.TooClose;
+
+            if (boundObjectId < 0)
+            {
+                var ground = CheckGround(point);
+                if (ground != PlacementResult.Ok) return ground;
+            }
+
+            Coins -= kind.Cost;
+            slot.Generation++;
+            slot.Active = true;
+            slot.KindIndex = kindIndex;
+            slot.Kind = kind;
+            slot.Position = point;
+            slot.BoundObjectId = boundObjectId;
+            slot.Cooldown = 0f;
+            slot.Shots = 0;
+            TowerCount++;
+            var on = boundObjectId >= 0 ? " on object " + boundObjectId : string.Empty;
+            Log.Info(LogCategory.Game, $"defense {kind.Id} tower bought for {kind.Cost} at {point.ToString("F2")}{on}; coins {Coins}");
+            RaiseChanged();
+            return PlacementResult.Ok;
+        }
+
+        /// <summary>Moves a tower, for one that rides on a real object. Ignores free slots.</summary>
+        public void MoveTower(int slot, Vector3 point)
+        {
+            if (slot < 0 || slot >= _towers.Length || !_towers[slot].Active) return;
+            _towers[slot].Position = point;
+        }
+
+        void ResetTowers()
+        {
+            for (var i = 0; i < _towers.Length; i++)
+            {
+                _towers[i].Active = false;
+                _towers[i].BoundObjectId = -1;
+            }
+
+            TowerCount = 0;
+            Coins = _config.StartingCoins;
+        }
+
+        /// <summary>Every ready tower shoots the enemy nearest the Core inside its range.</summary>
+        void FireTowers(float dt)
+        {
+            for (var t = 0; t < _towers.Length; t++)
+            {
+                var tower = _towers[t];
+                if (!tower.Active) continue;
+                if (tower.Cooldown > 0f)
+                {
+                    tower.Cooldown -= dt;
+                    if (tower.Cooldown > 0f) continue;
+                }
+
+                var kind = tower.Kind;
+                var target = -1;
+                var best = float.MaxValue;
+                for (var i = 0; i < _enemies.Length; i++)
+                {
+                    var e = _enemies[i];
+                    if (!e.Active || PlanarDistance(e.Position, tower.Position) > kind.Range + e.Radius) continue;
+                    var toCore = PlanarDistance(e.Position, _core);
+                    if (toCore >= best) continue;
+                    best = toCore;
+                    target = i;
+                }
+
+                if (target < 0)
+                {
+                    tower.Cooldown = 0f;
+                    continue;
+                }
+
+                // A tower on a real object shoots down from its top, so that object never stops its own tower's shots.
+                var enemy = _enemies[target];
+                var p = Fire(tower.Muzzle, enemy.Center, kind.ProjectileSpeed, kind.Damage, kind.SplashDamage, kind.SplashRadius, kind.IgnoresCover || tower.IsBound);
+                if (p == null) continue;
+                p.TargetSlot = target;
+                p.TargetGeneration = enemy.Generation;
+                tower.Cooldown += kind.FireInterval;
+                tower.Shots++;
+            }
         }
 
         // ---- Player zap ----
@@ -390,6 +546,7 @@ namespace RealityForge.Gameplay.Defense
             Replan();
             MoveEnemies(dt);
             if (Phase != DefensePhase.Wave) return;
+            FireTowers(dt);
             MoveProjectiles(dt);
             if (_scheduler.IsComplete && ActiveEnemyCount == 0) CompleteWave();
         }
@@ -424,6 +581,7 @@ namespace RealityForge.Gameplay.Defense
             e.NoProgressTime = 0f;
             e.ShortRoutes = 0;
             e.StuckIncidents = 0;
+            e.BlockedTime = 0f;
             e.Age = 0f;
             ActiveEnemyCount++;
             EnemySpawned?.Invoke(e);
@@ -469,6 +627,7 @@ namespace RealityForge.Gameplay.Defense
             if (result == PathResult.Found && e.Path.Count > 0)
             {
                 e.Waypoint = e.Path.Count > 1 ? 1 : 0;
+                e.BlockedTime = 0f;
                 if (e.State == EnemyMoveState.Waiting)
                 {
                     e.State = EnemyMoveState.Moving;
@@ -504,6 +663,16 @@ namespace RealityForge.Gameplay.Defense
 
                 if (e.State == EnemyMoveState.Waiting)
                 {
+                    e.BlockedTime += dt;
+                    if (e.BlockedTime >= _config.BreachSeconds)
+                    {
+                        Breaches++;
+                        Log.Info(LogCategory.Game, $"defense enemy {e.Slot} ({e.Archetype.Id}) found no route for {_config.BreachSeconds:0} s and launched itself at the core");
+                        ReachCore(e);
+                        if (Phase != DefensePhase.Wave) return;
+                        continue;
+                    }
+
                     e.WaitTimer += dt;
                     if (e.WaitTimer >= _config.WaitRetrySeconds)
                     {
@@ -681,6 +850,7 @@ namespace RealityForge.Gameplay.Defense
             if (!DamageMath.IsDead(e.Health)) return;
             Kills++;
             Score += DefenseScoring.Kill(e.Archetype);
+            Coins += Mathf.Max(0, e.Archetype.Bounty);
             Remove(e, EnemyRemoval.Killed);
         }
 

@@ -25,5 +25,8 @@ namespace RealityForge.Gameplay.Defense
 
         /// <summary>The thing is placed already. Start a new layout to move it.</summary>
         AlreadyPlaced,
+
+        /// <summary>Not enough coins for the tower.</summary>
+        NoCoins,
     }
 }

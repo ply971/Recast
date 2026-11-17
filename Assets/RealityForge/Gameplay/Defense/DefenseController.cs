@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RealityForge.Core;
 using RealityForge.Interaction;
 using RealityForge.Navigation;
+using RealityForge.WorldModel;
 using UnityEngine;
 
 namespace RealityForge.Gameplay.Defense
@@ -13,6 +14,11 @@ namespace RealityForge.Gameplay.Defense
     /// bolts, flashes and the route each portal's enemies will take. It uses only shared APIs: gestures from
     /// IInteractionInput, the desk from IPlaneProvider, routes from INavigationField and cover from the proxy
     /// colliders. Every action is a public method, so the buttons, the gestures and the tests go through the same code.
+    /// <para>
+    /// S7-T03: a tower button selects a kind; the next tap buys it on the desk, or on top of the real object under the
+    /// tap (a marker card block or a marked block), and a tower on a real object rides along when it moves. Taps are
+    /// ignored while the Mark object tool is open. When the session ends the results panel shows after a short delay.
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(95)]
     public sealed class DefenseController : MonoBehaviour
@@ -24,6 +30,7 @@ namespace RealityForge.Gameplay.Defense
         const int BoltPrewarm = 16;
         const float RouteLift = 0.004f;
         const float RouteWidth = 0.006f;
+        const float ResultsDelaySeconds = 1.5f;
 
         static readonly Color RouteOpen = new Color(0.25f, 0.85f, 1f, 0.55f);
         static readonly Color RouteBlocked = new Color(1f, 0.3f, 0.25f, 0.7f);
@@ -44,6 +51,7 @@ namespace RealityForge.Gameplay.Defense
         readonly LineRenderer[] _routeLines = new LineRenderer[DefenseGame.MaxPortals];
         readonly GameObject[] _portalViews = new GameObject[DefenseGame.MaxPortals];
         readonly BurstView[] _bursts = new BurstView[BurstCount];
+        readonly List<RealWorldObjectEntity> _objects = new List<RealWorldObjectEntity>(32);
 
         DefenseGame _game;
         IInteractionInput _input;
@@ -56,6 +64,10 @@ namespace RealityForge.Gameplay.Defense
         int[] _enemyViewGeneration;
         List<EnemyView>[] _freeEnemyViews;
         GameObject[] _boltViews;
+        GameObject[] _towerViews;
+        int[] _towerViewKind;
+        int _selectedTower = -1;
+        float _resultsAt = -1f;
         int _nextBurst;
         int _routeVersion = int.MinValue;
         int _routeLayout = -1;
@@ -80,6 +92,12 @@ namespace RealityForge.Gameplay.Defense
 
         /// <summary>Off in tests that drive the clock themselves with <see cref="Step"/>.</summary>
         public bool AutoTick { get; set; } = true;
+
+        /// <summary>Seconds between the end of a session and the results panel.</summary>
+        public float ResultsDelay { get; set; } = ResultsDelaySeconds;
+
+        /// <summary>The tower kind the next tap buys, or -1 when taps place the layout or zap.</summary>
+        public int SelectedTower => _selectedTower;
 
         /// <summary>What the last finished session did to the records.</summary>
         public DefenseRecordOutcome LastOutcome { get; private set; }
@@ -177,7 +195,9 @@ namespace RealityForge.Gameplay.Defense
             if (_game == null) return;
             ConnectInput();
             _game.Field = Get<INavigationField>();
+            FollowBoundTowers();
             if (AutoTick && Playing) _game.Tick(Time.deltaTime);
+            if (_resultsAt >= 0f && Time.time >= _resultsAt) ShowResults();
         }
 
         void LateUpdate()
@@ -194,13 +214,18 @@ namespace RealityForge.Gameplay.Defense
         {
             if (_game == null) return;
             _game.Field = Get<INavigationField>();
+            FollowBoundTowers();
             _game.Tick(dt);
         }
 
-        /// <summary>A tap: places the Core or a portal before the first wave, zaps during a wave.</summary>
+        /// <summary>
+        /// A tap: buys the selected tower; otherwise places the Core or a portal before the first wave and zaps during
+        /// a wave.
+        /// </summary>
         public bool TapAt(Vector2 screenPoint)
         {
             if (_game == null) return false;
+            if (_selectedTower >= 0 && _game.CanBuildTowers) return PlaceTowerAtScreen(screenPoint);
             switch (_game.Phase)
             {
                 case DefensePhase.Setup:
@@ -233,6 +258,143 @@ namespace RealityForge.Gameplay.Defense
             return result;
         }
 
+        /// <summary>Selects a tower kind for the next tap, or clears the selection when it is already selected.</summary>
+        public void SelectTower(int kindIndex)
+        {
+            if (_game == null) return;
+            var next = kindIndex == _selectedTower || kindIndex < 0 || kindIndex >= _config.Towers.Count ? -1 : kindIndex;
+            if (next == _selectedTower) return;
+            _selectedTower = next;
+            if (next >= 0)
+            {
+                var kind = _config.Towers[next];
+                SetHint(_game.CanAfford(next)
+                    ? $"Tap the desk or the top of a real object to build a {kind.DisplayName} ({kind.Cost} coins)."
+                    : $"A {kind.DisplayName} costs {kind.Cost} coins. Kill enemies to earn more.");
+            }
+            else
+            {
+                RefreshHint(true);
+            }
+
+            Changed?.Invoke();
+        }
+
+        /// <summary>Buys the selected tower where the screen point lands: on a real object's top or on the desk.</summary>
+        public bool PlaceTowerAtScreen(Vector2 screenPoint)
+        {
+            if (_game == null || _selectedTower < 0) return false;
+            var cam = ViewCamera();
+            var world = Get<IRealityWorld>();
+            if (cam != null && world != null && TryPickObject(world, cam.ScreenPointToRay(screenPoint), _objects, out var id, out var top))
+                return PlaceTowerAt(_selectedTower, top, id) == PlacementResult.Ok;
+
+            var planes = Get<IPlaneProvider>();
+            if (planes == null || !planes.TryRaycast(screenPoint, out var hit))
+            {
+                SetHint("No desk there yet. Scan the desk slowly, then tap it.");
+                return false;
+            }
+
+            return PlaceTowerAt(_selectedTower, hit.Pose.position) == PlacementResult.Ok;
+        }
+
+        /// <summary>Buys a tower of the kind at the point; on a real object when the id is not -1. Clears the selection on success.</summary>
+        public PlacementResult PlaceTowerAt(int kindIndex, Vector3 point, int boundObjectId = -1)
+        {
+            if (_game == null) return PlacementResult.NotNow;
+            _game.Field = Get<INavigationField>();
+            var result = _game.PlaceTower(kindIndex, point, boundObjectId);
+            if (result != PlacementResult.Ok)
+            {
+                SetHint(PlacementMessage(result, "tower"));
+                return result;
+            }
+
+            _selectedTower = -1;
+            RefreshHint(true);
+            Changed?.Invoke();
+            return result;
+        }
+
+        /// <summary>
+        /// The real object the ray hits first, with the middle of its top face. Uses the world model's boxes, so it
+        /// works for marker card blocks, marked blocks and detected objects alike. Allocates nothing.
+        /// </summary>
+        public static bool TryPickObject(IRealityWorld world, Ray ray, List<RealWorldObjectEntity> scratch, out int stableId, out Vector3 top)
+        {
+            stableId = -1;
+            top = default;
+            if (world == null) return false;
+            scratch.Clear();
+            var objects = world.Objects;
+            var best = float.MaxValue;
+            for (var i = 0; i < objects.Count; i++)
+            {
+                var o = objects[i];
+                if (o == null || !Placeable(o.State)) continue;
+                var inverse = Quaternion.Inverse(o.Rotation);
+                var origin = inverse * (ray.origin - o.Position);
+                var direction = inverse * ray.direction;
+                if (!RayBox(origin, direction, o.Extents * 0.5f, out var distance) || distance >= best) continue;
+                best = distance;
+                stableId = o.StableId;
+                top = TopOf(o);
+            }
+
+            return stableId >= 0;
+        }
+
+        /// <summary>The middle of the object's top face, where a tower on it stands.</summary>
+        public static Vector3 TopOf(RealWorldObjectEntity o) => o.Position + Vector3.up * (o.Extents.y * 0.5f);
+
+        static bool Placeable(ObjectState state) => state == ObjectState.TrackedStatic || state == ObjectState.TrackedMoving || state == ObjectState.Occluded ||
+                                                    state == ObjectState.Dormant;
+
+        /// <summary>Slab test of a ray against a box centred on the origin. The distance is along the ray.</summary>
+        static bool RayBox(Vector3 origin, Vector3 direction, Vector3 half, out float distance)
+        {
+            var near = 0f;
+            var far = float.MaxValue;
+            distance = 0f;
+            for (var axis = 0; axis < 3; axis++)
+            {
+                var o = origin[axis];
+                var d = direction[axis];
+                var h = half[axis];
+                if (Mathf.Abs(d) < 1e-8f)
+                {
+                    if (o < -h || o > h) return false;
+                    continue;
+                }
+
+                var t1 = (-h - o) / d;
+                var t2 = (h - o) / d;
+                if (t1 > t2) (t1, t2) = (t2, t1);
+                near = Mathf.Max(near, t1);
+                far = Mathf.Min(far, t2);
+                if (near > far) return false;
+            }
+
+            distance = near;
+            return true;
+        }
+
+        /// <summary>Moves every tower that stands on a real object to that object's top. A lost object leaves its tower where it was.</summary>
+        void FollowBoundTowers()
+        {
+            if (_game.TowerCount == 0) return;
+            var world = Get<IRealityWorld>();
+            if (world == null) return;
+            var towers = _game.Towers;
+            for (var i = 0; i < towers.Count; i++)
+            {
+                var t = towers[i];
+                if (!t.Active || !t.IsBound || !world.TryGetObject(t.BoundObjectId, out var o) || o == null || !Placeable(o.State)) continue;
+                _game.MoveTower(i, TopOf(o));
+            }
+        }
+
         /// <summary>Zaps the enemy nearest the screen point, or the desk where it points.</summary>
         public bool ZapAtScreen(Vector2 screenPoint)
         {
@@ -259,6 +421,8 @@ namespace RealityForge.Gameplay.Defense
         public void Restart()
         {
             if (_game == null) return;
+            _resultsAt = -1f;
+            _selectedTower = -1;
             _game.Restart();
             RefreshHint(true);
         }
@@ -267,6 +431,8 @@ namespace RealityForge.Gameplay.Defense
         public void NewLayout()
         {
             if (_game == null) return;
+            _resultsAt = -1f;
+            _selectedTower = -1;
             _game.ClearLayout();
             RefreshHint(true);
         }
@@ -311,6 +477,23 @@ namespace RealityForge.Gameplay.Defense
             LastOutcome = Progress.Record(result);
             var best = Progress.Current;
             Log.Info(LogCategory.Game, $"defense records: best wave {best.bestWave}{(best.bestWaveWon ? " (won)" : string.Empty)}, best score {best.bestScore}, games {best.gamesPlayed}, saved {LastOutcome.Saved}");
+            _selectedTower = -1;
+            _resultsAt = Time.time + Mathf.Max(0f, ResultsDelay);
+        }
+
+        /// <summary>Fills the shared results panel and opens it.</summary>
+        void ShowResults()
+        {
+            _resultsAt = -1f;
+            var r = _game.LastResult;
+            var best = Progress.Current;
+            var headline = r.Won ? "The Core held!" : "The Core fell";
+            var details = $"Waves survived {r.WavesSurvived}/{r.WaveCount}   Score {r.Score}\n" +
+                          $"Kills {r.Kills}   Leaks {r.Leaks}   Towers {_game.TowerCount}\n" +
+                          (LastOutcome.NewBestScore ? "New best score!" : $"Best score {best.bestScore}");
+            var results = Get<ModeResults>();
+            results?.Set(headline, details);
+            Get<AppFlow>()?.ShowResults();
         }
 
         // ---- Gestures ----
@@ -318,6 +501,8 @@ namespace RealityForge.Gameplay.Defense
         void OnGesture(InteractionEvent e)
         {
             if (!Playing || e.Kind != GestureKind.Select) return;
+            var marking = Get<MarkingState>();
+            if (marking != null && marking.Active) return;
             TapAt(e.Position);
         }
 
@@ -406,8 +591,8 @@ namespace RealityForge.Gameplay.Defense
                         : $"Tap the desk at least {_config.MinPortalDistance * 100f:0} cm from the Core to place a spawn portal.";
                 case DefensePhase.Ready:
                     return _game.PortalCount < DefenseGame.MaxPortals
-                        ? "Tap Start, or tap the desk to add a second portal."
-                        : "Tap Start. Tap enemies to zap them; move real objects to block their way.";
+                        ? "Buy towers, then tap Start. Tapping the desk adds a second portal."
+                        : "Buy towers, then tap Start. Tap enemies to zap them; move real objects to block their way.";
                 case DefensePhase.Wave:
                     return _game.WaitingCount > 0
                         ? "Real objects block every way to the Core, so enemies wait. Zap them, or open a path."
@@ -429,6 +614,10 @@ namespace RealityForge.Gameplay.Defense
                     return "The desk is not scanned yet. Move the phone slowly over it.";
                 case PlacementResult.Blocked:
                     return $"A real object covers that spot. Put the {what} on open desk.";
+                case PlacementResult.TooClose when what == "tower":
+                    return $"Too close. Towers need {_config.TowerSpacing * 100f:0} cm from each other, the Core and the portals.";
+                case PlacementResult.Full when what == "tower":
+                    return "Every tower slot is used.";
                 case PlacementResult.TooClose:
                     return $"Too close. Portals need {_config.MinPortalDistance * 100f:0} cm from the Core and {_config.MinPortalSpacing * 100f:0} cm from each other.";
                 case PlacementResult.Full:
@@ -437,8 +626,10 @@ namespace RealityForge.Gameplay.Defense
                     return "Place the Core first.";
                 case PlacementResult.AlreadyPlaced:
                     return "The Core is placed. Tap New layout to move it.";
+                case PlacementResult.NoCoins:
+                    return "Not enough coins. Kill enemies or clear a wave to earn more.";
                 case PlacementResult.NotNow:
-                    return "The layout can change only before the first wave.";
+                    return what == "tower" ? "Place the Core and a portal first." : "The layout can change only before the first wave.";
                 default:
                     return DefaultHint();
             }
@@ -477,6 +668,8 @@ namespace RealityForge.Gameplay.Defense
             _enemyViewGeneration = new int[_config.MaxEnemies];
             _boltViews = new GameObject[_config.MaxProjectiles];
             for (var i = 0; i < Mathf.Min(BoltPrewarm, _boltViews.Length); i++) _boltViews[i] = CreateBoltView();
+            _towerViews = new GameObject[Mathf.Max(1, _config.MaxTowers)];
+            _towerViewKind = new int[_towerViews.Length];
 
             for (var i = 0; i < BurstCount; i++) _bursts[i] = CreateBurstView();
 
@@ -531,6 +724,18 @@ namespace RealityForge.Gameplay.Defense
             view.Archetype = archetype;
             CreatedEnemyViews++;
             return view;
+        }
+
+        GameObject CreateTowerView(TowerKind kind)
+        {
+            var go = Spawn(kind != null ? kind.Prefab : null, "Tower_" + (kind != null ? kind.Id : "unknown"), PrimitiveType.Cylinder, new Vector3(0.03f, 0.02f, 0.03f));
+            if (kind != null && kind.Prefab == null)
+            {
+                var renderer = go.GetComponent<Renderer>();
+                if (renderer != null) renderer.material.color = kind.Color;
+            }
+
+            return go;
         }
 
         GameObject CreateBoltView() => Spawn(_boltPrefab, "Bolt", PrimitiveType.Sphere, Vector3.one * 0.015f);
@@ -631,6 +836,33 @@ namespace RealityForge.Gameplay.Defense
                 if (view == null) _boltViews[i] = view = CreateBoltView();
                 view.transform.position = p.Position;
                 if (!view.activeSelf) view.SetActive(true);
+            }
+
+            var towers = _game.Towers;
+            for (var i = 0; i < towers.Count && i < _towerViews.Length; i++)
+            {
+                var t = towers[i];
+                var view = _towerViews[i];
+                if (!t.Active)
+                {
+                    SetActive(view, false);
+                    continue;
+                }
+
+                if (view != null && _towerViewKind[i] != t.KindIndex)
+                {
+                    Destroy(view);
+                    view = null;
+                }
+
+                if (view == null)
+                {
+                    _towerViews[i] = view = CreateTowerView(t.Kind);
+                    _towerViewKind[i] = t.KindIndex;
+                }
+
+                view.transform.position = t.Position;
+                SetActive(view, true);
             }
 
             SetActive(_coreView, _game.HasCore);

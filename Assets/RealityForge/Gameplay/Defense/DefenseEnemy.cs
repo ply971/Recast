@@ -22,6 +22,9 @@ namespace RealityForge.Gameplay.Defense
         internal float NoProgressTime;
         internal int ShortRoutes;
 
+        /// <summary>Seconds without a route since it last had one. At BreachSeconds it launches itself at the Core.</summary>
+        internal float BlockedTime;
+
         internal DefenseEnemy(int slot)
         {
             Slot = slot;

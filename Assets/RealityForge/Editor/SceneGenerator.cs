@@ -50,6 +50,7 @@ namespace RealityForge.Editor
             ArAssetBuilder.BuildAll();
             BuilderAssetGenerator.BuildAll();
             TinyWorldAssetGenerator.BuildAll();
+            DefenseAssetGenerator.BuildAll();
             var paths = new List<string>();
 
             paths.Add(BuildBootstrap());
@@ -412,6 +413,7 @@ namespace RealityForge.Editor
             shell.transform.SetParent(canvas.transform, false);
             if (builder) BuildBuilder(hud.transform, proxies, lineMaterial);
             else if (m.Mode == GameMode.TinyWorld) BuildTinyWorld(hud.transform);
+            else if (m.Mode == GameMode.RealityDefense) BuildDefense(hud.transform);
             else BuildShellTools(hud.transform, shell, markerPrefab, lineMaterial);
             var arShell = shell.AddComponent<ArShellController>();
             Set(arShell, "_coaching", coaching);
@@ -457,7 +459,7 @@ namespace RealityForge.Editor
             resultsOverlay.gameObject.SetActive(false);
 
             SetEnum(view, "_mode", (int)m.Mode);
-            SetInt(view, "_comingInSprint", builder || m.Mode == GameMode.TinyWorld ? 0 : m.Sprint);
+            SetInt(view, "_comingInSprint", builder || m.Mode == GameMode.TinyWorld || m.Mode == GameMode.RealityDefense ? 0 : m.Sprint);
             Set(view, "_title", title);
             Set(view, "_subtitle", sub);
             Set(view, "_hud", hud);

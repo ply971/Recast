@@ -24,6 +24,10 @@ namespace RealityForge.Gameplay.Defense
         [SerializeField] float _radius = 0.02f;
 
         [SerializeField] int _scoreValue = 10;
+
+        /// <summary>Coins the player gets for killing it (S7-T03).</summary>
+        [SerializeField] int _bounty = 5;
+
         [SerializeField] GameObject _prefab;
 
         public string Id => _id;
@@ -33,6 +37,7 @@ namespace RealityForge.Gameplay.Defense
         public float CoreDamage => _coreDamage;
         public float Radius => _radius;
         public int ScoreValue => _scoreValue;
+        public int Bounty => _bounty;
 
         /// <summary>What the enemy looks like. Optional: the game runs without visuals in tests.</summary>
         public GameObject Prefab => _prefab;
@@ -50,6 +55,8 @@ namespace RealityForge.Gameplay.Defense
             _prefab = prefab;
         }
 
+        public void SetBounty(int coins) => _bounty = coins;
+
         /// <summary>Adds a sentence to the list for every number that would break a session.</summary>
         public void Validate(List<string> errors)
         {
@@ -61,6 +68,7 @@ namespace RealityForge.Gameplay.Defense
             if (!(_coreDamage > 0f)) errors.Add($"Enemy {name} needs positive Core damage.");
             if (!(_radius > 0f) || _radius > 0.1f) errors.Add($"Enemy {name} needs a radius between 0 and 0.1 m.");
             if (_scoreValue < 0) errors.Add($"Enemy {name} has a negative score value.");
+            if (_bounty < 0) errors.Add($"Enemy {name} has a negative bounty.");
         }
     }
 }

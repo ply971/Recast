@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3a6087711715574bbcfe87df5bcc6ed, type: 3}
+  m_Name: Enemy_Grunt
+  m_EditorClassIdentifier: RealityForge.Gameplay.Defense::RealityForge.Gameplay.Defense.EnemyArchetype
+  _id: grunt
+  _displayName: Grunt
+  _maxHealth: 70
+  _speed: 0.06
+  _coreDamage: 12
+  _radius: 0.02
+  _scoreValue: 15
+  _bounty: 6
+  _prefab: {fileID: 4340822803069527236, guid: 4765f034553fffd4a8853fd1002fb798, type: 3}
