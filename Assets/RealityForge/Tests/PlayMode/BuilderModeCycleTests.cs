@@ -113,7 +113,7 @@ namespace RealityForge.Tests.PlayMode
                 Assert.That(builder, Is.Not.Null, label + ": the scene has the Builder");
                 Assert.That(builder.Catalog, Is.Not.Null, label + ": with its palette");
                 Assert.That(Object.FindFirstObjectByType<BuilderView>(), Is.Not.Null, label + ": and its buttons");
-                Assert.That(input.SubscriberCount, Is.EqualTo(inputBaseline + 1), label + ": the Builder listens to gestures");
+                Assert.That(input.SubscriberCount, Is.EqualTo(inputBaseline + 2), label + ": the Builder and its Mark object tool listen to gestures");
 
                 var bookId = AddTrackedBook();
                 var tower = builder.PlaceAt(builder.Catalog.Find("tower"), new Vector3(0f, -0.96f, 0.6f), 0f);

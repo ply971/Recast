@@ -225,10 +225,12 @@ Sprint 5. Task S5-T04.
 
 ## D16 Twenty mode switches
 
-Sprint 5. Task S5-T05.
+Sprint 7. Task S7-T04 (was S5-T05).
 
-1. Switch across all four modes and back to the menu, 20 switches in one session.
+1. Switch across the three modes (Free Builder, Tiny World, Reality Defense) and back to the menu, 20 switches in one session.
 2. Watch for leftover enemies, proxies, bindings or UI.
+3. Each mode opens with its intro card. Tick "Don't show again" in one mode and check it stays hidden there, and that Settings > "Show mode intros again" brings it back.
+4. Listen for the sounds: button taps, placing, a marker card found and lost, tower shots and hits, win and lose.
 
 **Pass:** no stale objects or UI, no AR service corruption, no crash.
 
