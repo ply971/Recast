@@ -1,111 +1,163 @@
-# RealityForge AR: AI Agent Development Pack
+# RealityForge AR
 
-Android-first Unity AR game platform (iOS deferred until after the seminar). One shared ML-driven **Reality Engine** turns the live phone camera into a tracked world model of real objects and surfaces. Four modes run on top of it: Free Builder, Tiny World, Reality Defense, Reality Puzzle.
+An augmented reality game for Android phones. Your desk, or a patch of floor or lawn, becomes the level. Real
+objects become part of the game: a book is a wall the robot walks around, a mug is a rock the enemies must go round,
+and moving the real object changes the level while you play.
 
-This repository (working folder name `Recast`) currently holds the **agent development pack**: the specification, architecture, rules and executable task files that AI coding agents and the human hardware tester work from. The Unity project (S1-T01) is now in this repo: `Assets/`, `Packages/` and `ProjectSettings/` at the top level.
+Three modes:
 
-Source: "RealityForge AR: GDD + 6-Sprint Implementation Plan", v1.0, September 2026.
+| Mode | What you do |
+|------|-------------|
+| **Free Builder** | Place props (ramps, balls, crates, towers, lights) on the real surface. Balls roll off ramps and bounce off real objects. Save a build and load it later. |
+| **Tiny World** | Put down a robot and a flag. The robot collects energy cells on its way to the flag and walks around real objects. Move the objects to open a shorter path and earn up to 3 stars. |
+| **Reality Defense** | Put down the Core and an enemy portal. Build Blaster, Sniper and Mortar towers, start the waves and tap enemies to zap them. Real objects block the enemies' route. Five waves. |
 
-## Read order
+Real objects reach the game in two ways:
 
-| # | File | Purpose | Audience |
-|---|------|---------|----------|
-| 1 | [PROJECT_SPEC.md](PROJECT_SPEC.md) | Full game design document, agent-readable | Everyone |
-| 2 | [ARCHITECTURE.md](ARCHITECTURE.md) | Reality Engine layers, contracts, state machine, budgets | Agents, reviewers |
-| 3 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Hard rules for code, Unity, performance, tests | Agents, reviewers |
-| 4 | [AGENTS.md](AGENTS.md) | Permanent instructions for Codex and other agents | Agents |
-| 5 | [CLAUDE.md](CLAUDE.md) | Claude Code instructions | Claude Code |
-| 6 | [SPRINTS.md](SPRINTS.md) | Six sprints, goals, exit gates, task order | Planner, human |
-| 7 | [TASKS/](TASKS/) | One executable file per task, S1-T01 to S6-T06 (32 files) | Primary agent |
-| 8 | [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Definition of done per task, sprint and project | Reviewer, CI, human |
-| 9 | [DEVICE_TESTS.md](DEVICE_TESTS.md) | Tests the human runs on the reference phone | Human tester |
+- **Marker cards.** Print the cards and put one on top of a book, box or cup. The phone tracks the card, and the game
+  treats everything under it as a solid block, down to the table or ground.
+- **Mark object.** In any mode, tap *Mark object*, tap where a real object stands, set its size and confirm.
 
-## Start here: your first week
+There is also an optional on-device AI object detector (AI Vision). It is off by default and is not needed to play.
 
-You are the human gate. Do these in order before any agent writes code.
+## Install on a phone
 
-1. **Pick the reference phone.** One ARCore-supported Android phone. iOS is deferred until after the seminar, so no iPhone or Mac is needed yet. Any ARCore-supported Android phone works. Check Google's ARCore supported-devices list and whether it supports the Depth API. Write model, Android version and depth support into `Docs/PROJECT_DECISIONS.md`. Everything is optimized against this one device.
-2. **Freeze the deadline.** Map Sprints 1 to 6 to calendar dates in `SPRINTS.md` (a table is at the top). Twelve weeks is the plan. If you have fewer, compress the sprint length, never delete an exit gate.
-3. **Install tooling.** Unity Hub, the current Unity LTS with Android Build Support (SDK, NDK, OpenJDK), Git, Git LFS, and USB debugging on the phone. Confirm `adb devices` lists the phone.
-4. **Prepare the repo.** Commit this pack to `main`. On GitHub, protect `main` (require PR, require CI). Enable Git LFS.
-5. **Create the issues.** One issue per file in `TASKS/`, title from the file heading, body is the file content. Start with S1-T01 to S1-T05 only.
-6. **Choose your agents.** One primary implementation agent (Claude Code or Codex) and one reviewer from a different model family. Do not rotate agents mid-task.
-7. **Run S1-T01.** Give the primary agent `TASKS/S1-T01.md` and nothing else beyond the pack. Review, merge, then continue in dependency order (see [SPRINTS.md](SPRINTS.md)).
-8. **Build the Sprint 1 vertical slice on your phone before any ML work.** No exceptions. Model selection happens at Sprint 2 kickoff and is decided by measured latency on your phone.
+You need an Android phone that supports ARCore (Google's "ARCore supported devices" list) and *Google Play Services
+for AR*. The reference phone is a Samsung Galaxy A73 5G.
 
-## How agents work here
+1. Copy the APK (`RealityForge-<version>-<hash>.apk`) to the phone, or install it from a computer:
+   ```
+   adb install -r RealityForge-<version>-<hash>.apk
+   ```
+2. On the phone, allow installs from the source you used (Files app or browser) if Android asks.
+3. Open **RealityForge AR** and allow the camera.
 
-1. Take one task file. Branch `sprint-N/SN-TNN-slug`.
-2. Implement code, tests and docs. Run formatting, tests and build.
-3. Hand off using the OUTPUT block in the task file.
-4. Reviewer checks the diff against `ARCHITECTURE.md`, `CODING_STANDARDS.md` and the task acceptance criteria. Findings are BLOCKER, MAJOR or MINOR.
-5. Primary agent fixes blockers. CI must pass.
-6. Human runs the named device test and attaches evidence.
-7. Merge only with evidence attached.
+The app does not use the internet. Settings shows the version and build hash; quote them in any bug report.
 
-Never ask an agent to "build the whole app".
+## Print the marker cards
 
-## Build and test
+| Where you play | File | Print |
+|----------------|------|-------|
+| Desk or table | [Docs/Markers/marker-cards-A4.pdf](Docs/Markers/marker-cards-A4.pdf) | Cards A to D on one A4 page, 10 cm wide |
+| Floor or lawn | [Docs/Markers/ground-cards-A4.pdf](Docs/Markers/ground-cards-A4.pdf) | Ground cards A to D, one per A4 page, 18 cm wide |
 
-**Editor:** Unity `6000.3.24f1` (revision `4e7b9b5b6244`), pinned in `ProjectSettings/ProjectVersion.txt`. Do not upgrade without a task that says so.
+- Print at **100% / actual size**, not "fit to page". The game uses the printed size to measure distance.
+- Matte paper works better than glossy. Glare stops the phone seeing the card.
+- Keep the card flat. Tape it to a piece of cardboard if it curls.
+- Put a card on top of an object, face up. The block reaches from the card down to the surface, so any height works.
+- Each card letter can only be used once at a time.
 
-**Required Unity modules** (install through Unity Hub): Android Build Support with Android SDK & NDK Tools and OpenJDK. Nothing else is needed for the Android-only seminar scope.
+## Play
 
-**Pinned packages** (`Packages/manifest.json` and `packages-lock.json`): AR Foundation 6.6.2, Google ARCore XR Plugin 6.6.2, Input System 1.20.0, Universal RP 17.3.0, Test Framework 1.6.0, uGUI 2.0.0.
+1. Pick a mode. A short intro explains it. You can turn the intros back on in Settings.
+2. Point the phone at the desk (or the ground) and move it slowly until the surface lights up.
+3. Lay cards on objects, or use *Mark object*.
+4. Follow the mode's hint line at the bottom of the screen.
 
-**Android settings** (applied by `RealityForge > Setup > Apply Android Settings`, source in `Assets/RealityForge/Editor/ProjectSetup.cs`): IL2CPP, ARM64 only, minimum API 26, target API automatic, landscape left and right only, package id `com.realityforge.ar`. ARCore needs API 24 or higher, and the reference phone (Galaxy A73 5G) ships with Android 12 or newer.
+**Desk or ground.** Settings, *Play area*:
 
-**First-time setup on a fresh clone**
+- **Desk** (default): the level is about the size of a desk.
+- **Ground**: everything is four times bigger, for 3 to 4 metres of floor or lawn. Use the ground cards. Outdoors,
+  play in shade or on a cloudy day; strong sunlight and plain grass give the phone little to track.
+
+**Settings** also has the difficulty preset, volume, text size, reduced motion, high-contrast outlines and haptics.
+*Developer options* shows extra tools (AI Vision, hand tracking beta, log export) and a debug overlay.
+
+## Build from source
+
+**Editor:** Unity `6000.3.24f1` (revision `4e7b9b5b6244`), pinned in `ProjectSettings/ProjectVersion.txt`. Do not
+upgrade without a task that says so. Install it through Unity Hub with **Android Build Support** (Android SDK & NDK
+Tools, OpenJDK).
+
+**Pinned packages** (`Packages/manifest.json` and `packages-lock.json`): AR Foundation 6.6.2, Google ARCore XR Plugin
+6.6.2, Input System 1.20.0, Universal RP 17.3.0, Test Framework 1.6.0, uGUI 2.0.0.
+
+**First time on a fresh clone**
 
 ```
 git lfs install
+git lfs pull
 ```
 
-Open the folder in Unity Hub with the pinned editor version. The first import takes a few minutes. The repo never contains `Library/`.
+Open the folder in Unity Hub with the pinned editor. The first import takes a few minutes. The repo never contains
+`Library/`. Scenes are generated from code: `RealityForge > Setup > Generate Scenes`.
 
-**Command line** (replace the editor path if yours differs):
+**Builds** (editor menu `RealityForge > Build`, or batch mode):
+
+| Build | Menu | Batch method | Output |
+|-------|------|--------------|--------|
+| Release | Release Android APK | `RealityForge.Editor.BuildScript.BuildReleaseApkBatch` | `Builds/Android/RealityForge-<version>-<hash>.apk` |
+| Development | Development Android APK | `RealityForge.Editor.BuildScript.BuildDevelopmentApkBatch` | `Builds/Android/RealityForge-dev-<hash>.apk` |
+
+The release build is not debuggable and has no INTERNET permission; the build checks the merged Android manifest and
+fails if either is wrong. The development build adds the profiler connection and strict mode for device testing.
 
 ```
 $UNITY = "D:\Unity\Editors\6000.3.24f1\Editor\Unity.exe"
 
-# Compile and apply Android settings
-& $UNITY -batchmode -nographics -projectPath . -buildTarget Android -executeMethod RealityForge.Editor.ProjectSetup.ApplyAndroidSettingsBatch -logFile build.log
+# Release APK
+& $UNITY -batchmode -nographics -quit -projectPath . -buildTarget Android -executeMethod RealityForge.Editor.BuildScript.BuildReleaseApkBatch -logFile build.log
 
 # EditMode tests
 & $UNITY -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults Docs/TestResults/editmode.xml -logFile tests.log
+
+# PlayMode tests
+& $UNITY -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults Docs/TestResults/playmode.xml -logFile tests.log
 ```
 
-`Unity.exe` is a GUI program, so PowerShell returns immediately. Start it with `Start-Process` and wait for the process, or check the log and results file.
+`Unity.exe` is a GUI program, so PowerShell returns immediately. Start it with `Start-Process -PassThru` and wait for
+the process, or watch the log and results file. `Tools/run-unity.ps1` wraps this.
 
-**Assemblies and dependency rules.** One assembly per folder under `Assets/RealityForge/`, enforced by EditMode tests in `Tests/EditMode/LayeringTests.cs`:
+**Release signing.** Without a keystore set in Player Settings, Unity signs with the debug key. That is fine for
+installing by hand. A Play Store upload needs your own keystore.
 
-- Provider interfaces and data contracts live in `Core`, so game code never needs to reference `AR` or `Perception`.
-- Only `AR` may reference AR Foundation. `WorldModel` depends on `Core` only. Gameplay assemblies never reference `AR`, `Perception` or `Bootstrap`.
-- `Bootstrap` is the composition root. It references everything and wires implementations to interfaces. It is an addition to the source layout, needed to keep the dependency direction clean.
-- `Shell` holds the Sprint 1 AR experience shared by all four modes: camera permission, session start, coaching text, marker placement. It depends on the provider interfaces in `Core` only, never on `AR`. Real gameplay replaces it mode by mode in Sprints 4 and 5.
-- The `Physics/` folder builds the assembly `RealityForge.PhysicsProxies`. A namespace named `RealityForge.Physics` would shadow `UnityEngine.Physics` in all code under `RealityForge.*`.
+**AI Vision models (optional).** The detector models are not in git. `./Tools/install-models.ps1` downloads them with
+hash checks into a gitignored folder that the build bundles. Without them the game plays normally and AI Vision says
+no model is installed.
 
-## Sprint map
+**Marker images.** `python Tools/make_marker_cards.py` regenerates the card images and PDFs. The card images in the
+project and the printed sheets must come from the same run.
 
-| Sprint | Theme | Exit gate |
-|--------|-------|-----------|
-| 1 | Foundation + AR vertical slice | Installable APK: menu, AR camera, plane placement, back to menu. CI green. |
-| 2 | Perception + AI Vision | An object gets a stable track ID and a 3D debug proxy that stays attached. |
-| 3 | Reality Engine + dynamic interaction | Move a real object. Proxy follows. Virtual ball or path reacts. |
-| 4 | Free Builder + Tiny World | Builder usable. Tiny World tutorial completable. |
-| 5 | Reality Defense + Reality Puzzle | Both playable end to end on the shared engine only. |
-| 6 | Hardening + evaluation + delivery | Soak passes, metrics documented, release APK, demo kit. |
+## Test without a phone
 
-## Assumptions made writing this pack
+- **Simulated Desk** (`RealityForge > Play With Simulated Desk`): plays the game in the editor on a virtual desk with cards.
+- **PlayMode playthroughs** (`Tests/PlayMode/SimulatedDeskPlaythroughTests.cs`) finish every mode end to end.
+- **Quality tour** (`Tools/run-quality-tour.ps1`, see [Docs/QUALITY_TOUR.md](Docs/QUALITY_TOUR.md)) plays each feature,
+  takes phone- and tablet-sized screenshots and reports layout, touch-target and balance problems.
 
-These are not in the source document. Change them if wrong.
+None of this is evidence for the phone. Camera alignment, tracking, lighting and performance are only known after
+the device tests in [DEVICE_TESTS.md](DEVICE_TESTS.md).
 
-- The repo root is the Unity project root (`Assets/`, `Packages/`, `ProjectSettings/` at top level). The source layout shows a `RealityForge/` folder, which maps to the repo root here.
-- Per-task branch names, test commands and forbidden-scope lists are added by this pack. The source only gives a template. Requirement and acceptance bullets come from the source.
-- Decided: Unity 6000.3.24f1 (newest LTS in the Hub release list, not checked on Unity's site) and the Samsung Galaxy A73 5G as the reference phone. Still undecided: ML runtime and model. They are recorded in `Docs/PROJECT_DECISIONS.md`, never guessed by an agent.
-- Scope for the seminar is Android only, by owner decision. iOS is deferred until after the seminar (see SPRINTS.md). Code stays platform-neutral so iOS can be added later.
-- The source refers to device tests both as S1-D01 style and as D01 to D08. This pack uses the D01 to D08 IDs everywhere and maps the S-style IDs in [DEVICE_TESTS.md](DEVICE_TESTS.md).
+## Code layout
 
-## Final engineering principle
+One assembly per folder under `Assets/RealityForge/`, enforced by `Tests/EditMode/LayeringTests.cs`:
 
-Reliability of the Reality Engine beats feature count. One physical object that is detected, tracked, moved, mapped into stable game geometry and used by multiple games is the goal.
+- `Core` holds the provider interfaces and data contracts, so game code never references `AR` or `Perception`.
+- Only `AR` references AR Foundation. `WorldModel` (the `ObjectRegistry` of real objects) depends on `Core` only.
+  Gameplay assemblies never reference `AR`, `Perception` or `Bootstrap`.
+- `Bootstrap` is the composition root that wires implementations to interfaces.
+- `Shell` holds the AR experience shared by all modes: camera permission, session start, coaching, placement.
+- The `Physics/` folder builds `RealityForge.PhysicsProxies`; a namespace `RealityForge.Physics` would shadow
+  `UnityEngine.Physics`.
+
+Marker cards, marked objects and (when enabled) AI detections all feed the same `ObjectRegistry`. Proxies,
+navigation and the three games read only from it.
+
+## Project documents
+
+| File | Purpose |
+|------|---------|
+| [Docs/SEMINAR_NOTES.md](Docs/SEMINAR_NOTES.md) | Architecture, what was measured, limitations |
+| [Docs/SHIP_PLAN.md](Docs/SHIP_PLAN.md) | The final two-week scope. It overrides older plans where they differ |
+| [PROJECT_SPEC.md](PROJECT_SPEC.md) | Original game design document |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, contracts, state machine, budgets |
+| [CODING_STANDARDS.md](CODING_STANDARDS.md) | Rules for code, Unity, performance, tests |
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Instructions for AI coding agents |
+| [SPRINTS.md](SPRINTS.md), [TASKS/](TASKS/) | Sprint plan and one file per task |
+| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md), [DEVICE_TESTS.md](DEVICE_TESTS.md) | Definition of done; tests on the phone |
+| [Docs/DEVICE_QUICKSTART.md](Docs/DEVICE_QUICKSTART.md) | Putting a development build on the phone and collecting evidence |
+| [Docs/STATUS.md](Docs/STATUS.md), [Docs/PROJECT_DECISIONS.md](Docs/PROJECT_DECISIONS.md) | Progress log and decision log |
+
+## Licence and third-party assets
+
+See [Docs/THIRD_PARTY_ASSETS.md](Docs/THIRD_PARTY_ASSETS.md) and [Docs/MODEL_CARD.md](Docs/MODEL_CARD.md).
