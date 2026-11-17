@@ -442,8 +442,16 @@ namespace RealityForge.Editor
             var resultsPanel = UiBuilder.Box(resultsOverlay, "ResultsPanel", new Vector2(900f, 620f), UiBuilder.Panel);
             var resultsTitle = UiBuilder.Label(resultsPanel, "Title", "Results", 72, TextAnchor.UpperCenter);
             TopBar(resultsTitle.rectTransform, 110f);
-            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 380f), 24f, 0);
-            rcol.anchoredPosition = new Vector2(0f, -80f);
+            var resultsDetails = UiBuilder.Label(resultsPanel, "Details", "", 38, TextAnchor.UpperCenter);
+            var rdrt = resultsDetails.rectTransform;
+            rdrt.anchorMin = new Vector2(0f, 1f);
+            rdrt.anchorMax = new Vector2(1f, 1f);
+            rdrt.pivot = new Vector2(0.5f, 1f);
+            rdrt.anchoredPosition = new Vector2(0f, -120f);
+            rdrt.sizeDelta = new Vector2(-80f, 190f);
+            resultsDetails.raycastTarget = false;
+            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 260f), 24f, 0);
+            rcol.anchoredPosition = new Vector2(0f, -170f);
             var rRestart = UiBuilder.Button(rcol, "Replay", "Play again", 120f, UiBuilder.Accent);
             var rMenu = UiBuilder.Button(rcol, "ReturnToMenu", "Main menu", 120f, UiBuilder.AccentDark);
             resultsOverlay.gameObject.SetActive(false);
@@ -462,6 +470,8 @@ namespace RealityForge.Editor
             Set(view, "_resultsPanel", resultsOverlay.gameObject);
             Set(view, "_resultsRestart", rRestart);
             Set(view, "_resultsReturn", rMenu);
+            Set(view, "_resultsHeadline", resultsTitle);
+            Set(view, "_resultsDetails", resultsDetails);
 
             BuildConfirm(canvas.transform, Modal.ReturnConfirm, "ReturnDialog", "Leave and return to the main menu?", "Leave", "Stay");
 

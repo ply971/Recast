@@ -34,6 +34,8 @@ namespace RealityForge.Editor
             config.RobotPrefab = robot;
             config.GoalPrefab = goal;
             config.Robot ??= new RobotTuning();
+            config.Level ??= new TinyWorldRules();
+            config.PickupMaterial = Mat("Energy", new Color(1f, 0.85f, 0.15f), emissive: true);
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
             Debug.Log("[RealityForge] Tiny World assets built.");

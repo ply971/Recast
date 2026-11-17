@@ -42,6 +42,8 @@ namespace RealityForge.Tests.PlayMode
             public InputSource LastSource => InputSource.Simulated;
             public bool HandActive => false;
             public int Subscribers => Gesture?.GetInvocationList().Length ?? 0;
+
+            public void Tap(Vector2 screen) => Gesture?.Invoke(new InteractionEvent { Kind = GestureKind.Select, Position = screen });
         }
 
         static ClassMap Classes() => ClassMap.Parse("{\"version\":1,\"classes\":[{\"id\":73,\"label\":\"book\",\"roles\":[\"obstacle\"]}]}");
@@ -372,6 +374,85 @@ namespace RealityForge.Tests.PlayMode
             Assert.That(ObstacleListeners(), Is.EqualTo(0), "nothing listens to the field after teardown");
             Assert.That(Object.FindObjectsByType<TinyRobot>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
             Assert.That(GameObject.Find("GoalFlag"), Is.Null);
+        }
+
+        // ---- S7-T02: the level ----
+
+        TinyWorldMission AddMission(float resultsDelay = 0.1f)
+        {
+            _host.SetActive(false);
+            var mission = _host.AddComponent<TinyWorldMission>();
+            mission.SetController(_world);
+            mission.ResultsDelay = resultsDelay;
+            _host.SetActive(true);
+            return mission;
+        }
+
+        [UnityTest]
+        public IEnumerator TheLevelCollectsEveryCellAroundABookAndEndsWithThreeStars()
+        {
+            HoldBook(0, 120, Vector3.zero);
+            var results = new ModeResults();
+            Services.Current.Register(results);
+            yield return StartWorld();
+            yield return RunUntil(() => _field.ObstacleCount > 0, 2f);
+            var mission = AddMission();
+            yield return null;
+
+            Assert.That(_world.PlaceRobot(Start), Is.True);
+            Assert.That(_world.PlaceGoal(Goal), Is.True);
+            yield return null;
+            Assert.That(mission.Level.Phase, Is.EqualTo(TinyWorldPhase.Playing));
+            Assert.That(mission.Level.PickupTotal, Is.EqualTo(3));
+            Assert.That(_world.PlacementEnabled, Is.False, "taps no longer move the flag during the level");
+            Assert.That(mission.Status, Does.StartWith("Energy 0/3"));
+
+            yield return RunUntil(() => mission.Level.Phase == TinyWorldPhase.Finished, 25f, NeverInside(Vector3.zero, BookSize));
+            Assert.That(mission.Level.Phase, Is.EqualTo(TinyWorldPhase.Finished), "robot state " + _world.Robot.State);
+            Assert.That(mission.Level.Collected, Is.EqualTo(3));
+            Assert.That(mission.Level.Stars, Is.EqualTo(3));
+            Assert.That(Vector3.Distance(_world.RobotPosition, Goal), Is.LessThan(0.08f), "the level ends at the flag");
+
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(results.Headline, Does.Contain("made it"));
+            Assert.That(results.Details, Does.Contain("Energy  3/3"));
+        }
+
+        [UnityTest]
+        public IEnumerator TapsAreIgnoredWhileMarkingObjects()
+        {
+            var marking = new MarkingState();
+            Services.Current.Register(marking);
+            yield return StartWorld();
+            var before = _world.Hint;
+
+            marking.Set(true);
+            _input.Tap(new Vector2(100f, 100f));
+            Assert.That(_world.Hint, Is.EqualTo(before), "a tap while marking is not a Tiny World tap");
+
+            marking.Set(false);
+            _input.Tap(new Vector2(100f, 100f));
+            Assert.That(_world.Hint, Does.Contain("No desk"), "without marking, the tap reaches Tiny World (no plane provider in this test)");
+        }
+
+        [UnityTest]
+        public IEnumerator ResetDuringTheLevelReturnsToSetup()
+        {
+            yield return StartWorld();
+            var mission = AddMission();
+            _world.PlaceRobot(Start);
+            _world.PlaceGoal(Goal);
+            yield return null;
+            Assert.That(mission.Level.Phase, Is.EqualTo(TinyWorldPhase.Playing));
+            Assert.That(GameObject.Find("EnergyCell0"), Is.Not.Null);
+
+            mission.ResetLevel();
+            _world.ResetWorld();
+            yield return null;
+            Assert.That(mission.Level.Phase, Is.EqualTo(TinyWorldPhase.Setup));
+            Assert.That(_world.PlacementEnabled, Is.True);
+            Assert.That(GameObject.Find("EnergyCell0"), Is.Null);
+            Assert.That(mission.Status, Is.Empty);
         }
     }
 }

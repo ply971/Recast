@@ -9,7 +9,7 @@ namespace RealityForge.Editor
     /// <summary>Tiny World's part of the mode scene (S4-T03). Called from BuildModeShell with one dispatch line.</summary>
     public static partial class SceneGenerator
     {
-        /// <summary>Tiny World: the controller in the scene, a hint line and the reset button.</summary>
+        /// <summary>Tiny World: the controller and level in the scene, a hint line, the level status, Reset and Mark object.</summary>
         static void BuildTinyWorld(Transform hud)
         {
             var config = AssetDatabase.LoadAssetAtPath<TinyWorldConfig>(TinyWorldAssetGenerator.ConfigPath);
@@ -17,16 +17,26 @@ namespace RealityForge.Editor
 
             var controller = new GameObject("TinyWorld").AddComponent<TinyWorldController>();
             Set(controller, "_config", config);
+            var mission = controller.gameObject.AddComponent<TinyWorldMission>();
+            Set(mission, "_controller", controller);
 
             var holder = new GameObject("TinyWorldViewHolder", typeof(RectTransform));
             holder.transform.SetParent(hud, false);
             Stretch((RectTransform)holder.transform);
             var view = holder.AddComponent<TinyWorldView>();
             Set(view, "_controller", controller);
+            Set(view, "_mission", mission);
             Set(view, "_hint", TinyWorldHintLine(holder.transform));
+            var status = UiBuilder.Label(holder.transform, "LevelStatus", "", 40, TextAnchor.UpperLeft);
+            Anchor(status.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -140f), new Vector2(700f, 56f));
+            status.raycastTarget = false;
+            Set(view, "_status", status);
 
             // Bottom row, left of the shell's Reset AR button.
             Set(view, "_reset", BottomButton(holder.transform, "ResetWorld", "Reset", 40f, 240f, out _));
+
+            // Mark object (S7-T02), right of the shell's Reset AR button.
+            BuildMarkTool(hud, 800f, 300f);
         }
 
         /// <summary>The one-line hint above the bottom row.</summary>

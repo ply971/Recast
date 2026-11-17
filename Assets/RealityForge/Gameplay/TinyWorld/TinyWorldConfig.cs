@@ -12,5 +12,10 @@ namespace RealityForge.Gameplay.TinyWorld
         public RobotTuning Robot = new RobotTuning();
         public GameObject RobotPrefab;
         public GameObject GoalPrefab;
+
+        /// <summary>Level rules: pickups, par time (S7-T02).</summary>
+        public TinyWorldRules Level = new TinyWorldRules();
+
+        public Material PickupMaterial;
     }
 }

@@ -215,6 +215,10 @@ namespace RealityForge.Gameplay.TinyWorld
         void OnGesture(InteractionEvent e)
         {
             if (e.Kind != GestureKind.Select) return;
+
+            // While the player marks real objects, taps belong to the Mark object tool (S7-T02).
+            var marking = Get<MarkingState>();
+            if (marking != null && marking.Active) return;
             var flow = Get<AppFlow>();
             if (flow != null && flow.State != AppState.ModePlaying) return;
             TapAt(e.Position);

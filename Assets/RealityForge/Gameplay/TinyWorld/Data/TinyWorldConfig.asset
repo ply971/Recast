@@ -22,3 +22,9 @@ MonoBehaviour:
     ArriveSeconds: 1.2
   RobotPrefab: {fileID: 5525326168272465439, guid: b30a2aef233baca448fd3177e2a37018, type: 3}
   GoalPrefab: {fileID: 5241874940934972311, guid: 063a3749b0918314e8c3b94c68a1fcfb, type: 3}
+  Level:
+    PickupCount: 3
+    ParSeconds: 90
+    PickupRadius: 0.06
+    PickupSideOffset: 0.15
+  PickupMaterial: {fileID: 2100000, guid: 422c7ad645e1ffb4e9f77b7b33cd8d32, type: 2}
