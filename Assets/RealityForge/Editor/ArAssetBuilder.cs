@@ -53,7 +53,8 @@ namespace RealityForge.Editor
         static void BuildRigPrefab(GameObject planePrefab)
         {
             var root = new GameObject("ArRig", typeof(ArRigController), typeof(ArFoundationSession), typeof(ArFoundationPlanes), typeof(ArFoundationCamera),
-                typeof(ArFoundationFrameSource), typeof(ArFoundationDepth), typeof(ArFoundationViewProjector), typeof(PerceptionDriver));
+                typeof(ArFoundationFrameSource), typeof(ArFoundationDepth), typeof(ArFoundationViewProjector), typeof(PerceptionDriver),
+                typeof(ArFoundationImageMarkers));
 
             // AR Session stays disabled until the shell has camera permission and starts it.
             var sessionGo = new GameObject("AR Session", typeof(ARSession), typeof(ARInputManager));
@@ -61,7 +62,7 @@ namespace RealityForge.Editor
             var session = sessionGo.GetComponent<ARSession>();
             session.enabled = false;
 
-            var originGo = new GameObject("XR Origin", typeof(XROrigin), typeof(ARPlaneManager), typeof(ARRaycastManager));
+            var originGo = new GameObject("XR Origin", typeof(XROrigin), typeof(ARPlaneManager), typeof(ARRaycastManager), typeof(ARTrackedImageManager));
             originGo.transform.SetParent(root.transform, false);
             var offset = new GameObject("Camera Offset");
             offset.transform.SetParent(originGo.transform, false);
@@ -117,6 +118,13 @@ namespace RealityForge.Editor
             Set(root.GetComponent<ArRigController>(), "_frames", root.GetComponent<ArFoundationFrameSource>());
             Set(root.GetComponent<ArRigController>(), "_depth", root.GetComponent<ArFoundationDepth>());
             Set(root.GetComponent<ArRigController>(), "_projector", root.GetComponent<ArFoundationViewProjector>());
+
+            // Printed marker cards (S7-T01). The cards move with the objects they sit on, so moving-image tracking is on.
+            var images = originGo.GetComponent<ARTrackedImageManager>();
+            images.referenceLibrary = MarkerCardLibrary.Build();
+            images.requestedMaxNumberOfMovingImages = MarkerCardLibrary.Cards.Length;
+            Set(root.GetComponent<ArFoundationImageMarkers>(), "_images", images);
+            Set(root.GetComponent<ArRigController>(), "_markers", root.GetComponent<ArFoundationImageMarkers>());
 
             Save(root, RigPrefabPath);
         }
