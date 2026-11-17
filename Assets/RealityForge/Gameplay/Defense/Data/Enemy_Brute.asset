@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: RealityForge.Gameplay.Defense::RealityForge.Gameplay.Defense.EnemyArchetype
   _id: brute
   _displayName: Brute
-  _maxHealth: 200
+  _maxHealth: 260
   _speed: 0.04
   _coreDamage: 25
   _radius: 0.03
   _scoreValue: 40
-  _bounty: 15
+  _bounty: 12
   _prefab: {fileID: 8510193984755458055, guid: 9ce8688ef248e9b4996179d78f518ce3, type: 3}

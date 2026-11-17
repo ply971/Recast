@@ -30,17 +30,20 @@ namespace RealityForge.Editor
         {
             Directory.CreateDirectory(DataDir);
 
-            var scout = Enemy("scout", "Scout", 30f, 0.09f, 8f, 0.015f, 10, 4, new Color(0.45f, 0.95f, 0.4f));
-            var grunt = Enemy("grunt", "Grunt", 70f, 0.06f, 12f, 0.02f, 15, 6, new Color(0.95f, 0.6f, 0.2f));
-            var brute = Enemy("brute", "Brute", 200f, 0.04f, 25f, 0.03f, 40, 15, new Color(0.85f, 0.2f, 0.25f));
+            // Balance (S7-T07 quality tour, scripted players on the simulated desk): idle loses early, zapping alone or
+            // towers alone should be a close fight, towers and zaps together should win. Before this tuning towers
+            // alone won all five waves without a scratch and with coins to spare.
+            var scout = Enemy("scout", "Scout", 30f, 0.1f, 8f, 0.015f, 10, 3, new Color(0.45f, 0.95f, 0.4f));
+            var grunt = Enemy("grunt", "Grunt", 80f, 0.06f, 12f, 0.02f, 15, 5, new Color(0.95f, 0.6f, 0.2f));
+            var brute = Enemy("brute", "Brute", 260f, 0.04f, 25f, 0.03f, 40, 12, new Color(0.85f, 0.2f, 0.25f));
 
             var waves = new List<WaveDefinition>
             {
                 new WaveDefinition("Scouts", new SpawnGroup(scout, 6, 1f, 1.2f)),
                 new WaveDefinition("Grunts arrive", new SpawnGroup(scout, 6, 0f, 1f), new SpawnGroup(grunt, 3, 4f, 2f)),
                 new WaveDefinition("March", new SpawnGroup(grunt, 8, 0f, 1.5f), new SpawnGroup(scout, 4, 6f, 0.8f)),
-                new WaveDefinition("The first brute", new SpawnGroup(grunt, 8, 0f, 1.2f), new SpawnGroup(brute, 1, 2f, 1f), new SpawnGroup(scout, 6, 8f, 0.6f)),
-                new WaveDefinition("Siege", new SpawnGroup(brute, 3, 0f, 5f), new SpawnGroup(grunt, 10, 2f, 1f), new SpawnGroup(scout, 8, 6f, 0.5f)),
+                new WaveDefinition("The first brutes", new SpawnGroup(grunt, 10, 0f, 1.1f), new SpawnGroup(brute, 2, 2f, 4f), new SpawnGroup(scout, 8, 8f, 0.6f)),
+                new WaveDefinition("Siege", new SpawnGroup(brute, 5, 0f, 3.5f), new SpawnGroup(grunt, 14, 2f, 0.9f), new SpawnGroup(scout, 12, 5f, 0.45f)),
             };
 
             var towers = new List<TowerKind>
@@ -64,11 +67,13 @@ namespace RealityForge.Editor
             config.SetTowers(towers);
             config.SetCore(100f, 0.06f, 8f);
             config.SetLayout(0.25f, 0.1f);
-            config.SetZap(35f, 15f, 0.06f, 0.25f, 1.6f, 0.12f);
+            // A zap every 0.8 s is what an attentive player can tap; at 0.25 s zapping alone won every wave and
+            // towers did not matter (S7-T07 quality tour).
+            config.SetZap(30f, 10f, 0.06f, 0.8f, 1.6f, 0.12f);
             config.SetScoring(50, 5);
             config.SetLimits(32, 48, 4);
             config.SetNavigation(1f, 12f);
-            config.SetEconomy(60, 20, 8, 0.05f);
+            config.SetEconomy(60, 15, 6, 0.05f);
             config.SetBreach(6f);
             EditorUtility.SetDirty(config);
 

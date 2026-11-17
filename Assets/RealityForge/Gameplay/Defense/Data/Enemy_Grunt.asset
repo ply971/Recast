@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: RealityForge.Gameplay.Defense::RealityForge.Gameplay.Defense.EnemyArchetype
   _id: grunt
   _displayName: Grunt
-  _maxHealth: 70
+  _maxHealth: 80
   _speed: 0.06
   _coreDamage: 12
   _radius: 0.02
   _scoreValue: 15
-  _bounty: 6
+  _bounty: 5
   _prefab: {fileID: 4340822803069527236, guid: 4765f034553fffd4a8853fd1002fb798, type: 3}

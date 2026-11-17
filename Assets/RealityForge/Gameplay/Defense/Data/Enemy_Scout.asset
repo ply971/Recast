@@ -15,9 +15,9 @@ MonoBehaviour:
   _id: scout
   _displayName: Scout
   _maxHealth: 30
-  _speed: 0.09
+  _speed: 0.1
   _coreDamage: 8
   _radius: 0.015
   _scoreValue: 10
-  _bounty: 4
+  _bounty: 3
   _prefab: {fileID: 4909698527125431512, guid: 74895773d453a5840896fcc5f04f9229, type: 3}
