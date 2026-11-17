@@ -2,7 +2,8 @@
     "name": "RealityForge.Audio",
     "rootNamespace": "RealityForge.Audio",
     "references": [
-        "RealityForge.Core"
+        "RealityForge.Core",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

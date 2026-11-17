@@ -7,7 +7,10 @@ using UnityEngine.UI;
 
 namespace RealityForge.UI
 {
-    /// <summary>Settings modal. Every change is validated and saved immediately by SettingsService.</summary>
+    /// <summary>
+    /// Settings modal. Every change is validated and saved immediately by SettingsService. Developer items (detector
+    /// model, hand tracking, log export) show only while the debug overlay is on (S7-T04).
+    /// </summary>
     public sealed class SettingsView : FlowView
     {
         [SerializeField] GameObject _panel;
@@ -29,8 +32,17 @@ namespace RealityForge.UI
         [SerializeField] Slider _textScale;
         [SerializeField] Button _reset;
 
-        UnityAction _onClose, _onPreset, _onAiVision, _onModel, _onReset, _onExport;
-        UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics, _onDebug;
+        /// <summary>Lets ML detections act as real objects in the games (S7-T01). Optional.</summary>
+        [SerializeField] Toggle _aiObjects;
+
+        /// <summary>Forgets which mode intros were dismissed. Optional.</summary>
+        [SerializeField] Button _showIntros;
+
+        /// <summary>Shown only while the debug overlay is on.</summary>
+        [SerializeField] GameObject[] _developerItems = new GameObject[0];
+
+        UnityAction _onClose, _onPreset, _onAiVision, _onModel, _onReset, _onExport, _onShowIntros;
+        UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics, _onDebug, _onAiObjects;
         UnityAction<float> _onVolume, _onTextScale;
         bool _refreshing;
 
@@ -46,6 +58,8 @@ namespace RealityForge.UI
             _onContrast = v => Change(s => s.highContrast = v);
             _onHaptics = v => Change(s => s.hapticsEnabled = v);
             _onDebug = v => Change(s => s.debugOverlayEnabled = v);
+            _onAiObjects = v => Change(s => s.aiObjectsInGame = v);
+            _onShowIntros = () => Change(s => s.completedTutorials.RemoveAll(t => t.StartsWith(ModeIntroView.KeyPrefix, StringComparison.Ordinal)));
             _onExport = ExportLog;
             _onVolume = v => Change(s => s.masterVolume = v);
             _onTextScale = v => Change(s => s.textScale = v);
@@ -60,6 +74,8 @@ namespace RealityForge.UI
             _highContrast.onValueChanged.AddListener(_onContrast);
             _haptics.onValueChanged.AddListener(_onHaptics);
             _debugOverlay.onValueChanged.AddListener(_onDebug);
+            if (_aiObjects != null) _aiObjects.onValueChanged.AddListener(_onAiObjects);
+            if (_showIntros != null) _showIntros.onClick.AddListener(_onShowIntros);
             _exportLog.onClick.AddListener(_onExport);
             _masterVolume.onValueChanged.AddListener(_onVolume);
             _textScale.onValueChanged.AddListener(_onTextScale);
@@ -81,6 +97,8 @@ namespace RealityForge.UI
             _highContrast.onValueChanged.RemoveListener(_onContrast);
             _haptics.onValueChanged.RemoveListener(_onHaptics);
             _debugOverlay.onValueChanged.RemoveListener(_onDebug);
+            if (_aiObjects != null) _aiObjects.onValueChanged.RemoveListener(_onAiObjects);
+            if (_showIntros != null) _showIntros.onClick.RemoveListener(_onShowIntros);
             _exportLog.onClick.RemoveListener(_onExport);
             _masterVolume.onValueChanged.RemoveListener(_onVolume);
             _textScale.onValueChanged.RemoveListener(_onTextScale);
@@ -104,6 +122,10 @@ namespace RealityForge.UI
             _highContrast.isOn = s.highContrast;
             _haptics.isOn = s.hapticsEnabled;
             _debugOverlay.isOn = s.debugOverlayEnabled;
+            if (_aiObjects != null) _aiObjects.isOn = s.aiObjectsInGame;
+            if (_showIntros != null) _showIntros.interactable = s.completedTutorials.Exists(t => t.StartsWith(ModeIntroView.KeyPrefix, StringComparison.Ordinal));
+            foreach (var item in _developerItems)
+                if (item != null && item.activeSelf != s.debugOverlayEnabled) item.SetActive(s.debugOverlayEnabled);
             _masterVolume.value = s.masterVolume;
             _textScale.value = s.textScale;
             _refreshing = false;

@@ -183,6 +183,7 @@ namespace RealityForge.Gameplay.Builder
 
             _props.Add(prop);
             Log.Info(LogCategory.Game, $"builder placed {go.name} at {position.ToString("F2")}");
+            Sounds.Play(SoundId.Place);
             Changed?.Invoke();
             return prop;
         }
@@ -645,6 +646,7 @@ namespace RealityForge.Gameplay.Builder
         void OnGesture(InteractionEvent e)
         {
             if (!Playing) return;
+            if (Services.Current.TryGet(out MarkingState marking) && marking.Active) return;
             switch (e.Kind)
             {
                 case GestureKind.Select:

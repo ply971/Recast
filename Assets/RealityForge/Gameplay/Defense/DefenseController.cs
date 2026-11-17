@@ -172,6 +172,7 @@ namespace RealityForge.Gameplay.Defense
             _game.Changed += OnGameChanged;
             _game.EnemyRemoved += OnEnemyRemoved;
             _game.ProjectileEnded += OnProjectileEnded;
+            _game.ProjectileFired += OnProjectileFired;
             _game.SessionEnded += OnSessionEnded;
             _game.Field = Get<INavigationField>();
             _ = Progress;
@@ -187,6 +188,7 @@ namespace RealityForge.Gameplay.Defense
             _game.Changed -= OnGameChanged;
             _game.EnemyRemoved -= OnEnemyRemoved;
             _game.ProjectileEnded -= OnProjectileEnded;
+            _game.ProjectileFired -= OnProjectileFired;
             _game.SessionEnded -= OnSessionEnded;
         }
 
@@ -244,6 +246,7 @@ namespace RealityForge.Gameplay.Defense
             _game.Field = Get<INavigationField>();
             var result = _game.PlaceCore(point);
             if (result != PlacementResult.Ok) SetHint(PlacementMessage(result, "Core"));
+            else Sounds.Play(SoundId.Place);
             return result;
         }
 
@@ -252,6 +255,7 @@ namespace RealityForge.Gameplay.Defense
             if (_game == null) return PlacementResult.NotNow;
             _game.Field = Get<INavigationField>();
             var result = _game.PlacePortal(point);
+            if (result == PlacementResult.Ok) Sounds.Play(SoundId.Place);
             if (result != PlacementResult.Ok) SetHint(PlacementMessage(result, "portal"));
             else if (!_game.HasRoute(_game.PortalCount - 1))
                 SetHint("Real objects block this portal's way to the Core. Its enemies will wait until you open a path.");
@@ -312,6 +316,7 @@ namespace RealityForge.Gameplay.Defense
             }
 
             _selectedTower = -1;
+            Sounds.Play(SoundId.Place);
             RefreshHint(true);
             Changed?.Invoke();
             return result;
@@ -466,8 +471,11 @@ namespace RealityForge.Gameplay.Defense
             else if (reason == EnemyRemoval.ReachedCore) PlayBurst(_game.CorePosition, 0.16f, CoreFlash);
         }
 
+        static void OnProjectileFired(DefenseProjectile p) => Sounds.Play(SoundId.Fire);
+
         void OnProjectileEnded(DefenseProjectile p, ProjectileEnd end)
         {
+            if (end == ProjectileEnd.Hit) Sounds.Play(SoundId.Hit);
             if (end == ProjectileEnd.Hit) PlayBurst(p.Position, Mathf.Max(0.03f, p.SplashRadius * 2f), HitFlash);
             else if (end == ProjectileEnd.Blocked) PlayBurst(p.Position, 0.03f, CoverFlash);
         }
@@ -479,6 +487,7 @@ namespace RealityForge.Gameplay.Defense
             Log.Info(LogCategory.Game, $"defense records: best wave {best.bestWave}{(best.bestWaveWon ? " (won)" : string.Empty)}, best score {best.bestScore}, games {best.gamesPlayed}, saved {LastOutcome.Saved}");
             _selectedTower = -1;
             _resultsAt = Time.time + Mathf.Max(0f, ResultsDelay);
+            Sounds.Play(result.Won ? SoundId.Win : SoundId.Lose);
         }
 
         /// <summary>Fills the shared results panel and opens it.</summary>

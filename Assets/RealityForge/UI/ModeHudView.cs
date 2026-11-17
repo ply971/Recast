@@ -18,6 +18,8 @@ namespace RealityForge.UI
 
         [SerializeField] GameObject _hud;
         [SerializeField] Button _pause;
+
+        /// <summary>Developer shortcut to the results panel. Not generated since S7-T04; optional.</summary>
         [SerializeField] Button _finishDebug;
 
         [SerializeField] GameObject _pausePanel;
@@ -45,7 +47,7 @@ namespace RealityForge.UI
             _onReturn = () => Flow.RequestReturnToMenu();
 
             _pause.onClick.AddListener(_onPause);
-            _finishDebug.onClick.AddListener(_onFinish);
+            if (_finishDebug != null) _finishDebug.onClick.AddListener(_onFinish);
             _resume.onClick.AddListener(_onResume);
             _restart.onClick.AddListener(_onRestart);
             _returnToMenu.onClick.AddListener(_onReturn);
@@ -61,7 +63,7 @@ namespace RealityForge.UI
         protected override void Unbind()
         {
             _pause.onClick.RemoveListener(_onPause);
-            _finishDebug.onClick.RemoveListener(_onFinish);
+            if (_finishDebug != null) _finishDebug.onClick.RemoveListener(_onFinish);
             _resume.onClick.RemoveListener(_onResume);
             _restart.onClick.RemoveListener(_onRestart);
             _returnToMenu.onClick.RemoveListener(_onReturn);

@@ -39,7 +39,6 @@ namespace RealityForge.Editor
             new ModeScene { Mode = GameMode.FreeBuilder, SceneName = "Mode_FreeBuilder", Sprint = 4 },
             new ModeScene { Mode = GameMode.TinyWorld, SceneName = "Mode_TinyWorld", Sprint = 4 },
             new ModeScene { Mode = GameMode.RealityDefense, SceneName = "Mode_RealityDefense", Sprint = 5 },
-            new ModeScene { Mode = GameMode.RealityPuzzle, SceneName = "Mode_RealityPuzzle", Sprint = 5 },
         };
 
         [MenuItem("RealityForge/Setup/Generate Scenes")]
@@ -202,7 +201,6 @@ namespace RealityForge.Editor
             var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 96f, UiBuilder.Accent);
             var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 96f, UiBuilder.Accent);
             var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 96f, UiBuilder.Accent);
-            var puzzle = UiBuilder.Button(column, "RealityPuzzle", "Reality Puzzle", 96f, UiBuilder.Accent);
             var row = UiBuilder.Row(column, "SecondaryRow", 88f, 18f);
             var settings = UiBuilder.Button(row, "Settings", "Settings", 88f, UiBuilder.AccentDark);
             var exit = UiBuilder.Button(row, "Exit", "Exit", 88f, UiBuilder.AccentDark);
@@ -223,7 +221,6 @@ namespace RealityForge.Editor
             Set(view, "_freeBuilder", free);
             Set(view, "_tinyWorld", tiny);
             Set(view, "_defense", defense);
-            Set(view, "_puzzle", puzzle);
             Set(view, "_settings", settings);
             Set(view, "_exit", exit);
             Set(view, "_errorText", error);
@@ -233,6 +230,41 @@ namespace RealityForge.Editor
             BuildConfirm(canvas.transform, Modal.ExitConfirm, "ExitDialog", "Exit RealityForge?", "Exit", "Stay");
 
             return Save(scene, SceneModeLoader.MenuScene);
+        }
+
+        /// <summary>S7-T04: the setup card a mode opens with. Above the HUD, below the AR blocking screen and the pause menu.</summary>
+        static void BuildModeIntro(Transform canvas, GameMode mode)
+        {
+            var overlay = UiBuilder.Stretch(canvas, "IntroOverlay", UiBuilder.Dim);
+            var panel = UiBuilder.Box(overlay, "IntroPanel", new Vector2(1100f, 600f), UiBuilder.Panel);
+            var title = UiBuilder.Label(panel, "Title", "", 60, TextAnchor.UpperCenter);
+            TopBar(title.rectTransform, 100f);
+            var body = UiBuilder.Label(panel, "Body", "", 40, TextAnchor.UpperCenter);
+            var brt = body.rectTransform;
+            brt.anchorMin = new Vector2(0f, 1f);
+            brt.anchorMax = new Vector2(1f, 1f);
+            brt.pivot = new Vector2(0.5f, 1f);
+            brt.anchoredPosition = new Vector2(0f, -120f);
+            brt.sizeDelta = new Vector2(-100f, 230f);
+            var progress = UiBuilder.Label(panel, "Progress", "", 28, TextAnchor.MiddleLeft);
+            Anchor(progress.rectTransform, new Vector2(0f, 0f), new Vector2(50f, 150f), new Vector2(300f, 50f));
+            progress.color = new Color(1f, 1f, 1f, 0.7f);
+            var dontShow = UiBuilder.Toggle(panel, "DontShowAgain", "Don't show again", 60f);
+            Anchor((RectTransform)dontShow.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(560f, 90f));
+            var next = UiBuilder.Button(panel, "Next", "Next", 96f, UiBuilder.Accent, 40);
+            Anchor((RectTransform)next.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(360f, 96f));
+
+            var view = new GameObject("ModeIntroViewHolder").AddComponent<ModeIntroView>();
+            view.transform.SetParent(canvas, false);
+            SetEnum(view, "_mode", (int)mode);
+            Set(view, "_panel", overlay.gameObject);
+            Set(view, "_title", title);
+            Set(view, "_body", body);
+            Set(view, "_progress", progress);
+            Set(view, "_next", next);
+            Set(view, "_nextLabel", next.GetComponentInChildren<Text>());
+            Set(view, "_dontShowAgain", dontShow);
+            overlay.gameObject.SetActive(false);
         }
 
         static void BuildSettingsModal(Transform canvas)
@@ -247,23 +279,26 @@ namespace RealityForge.Editor
             trt.anchoredPosition = new Vector2(0f, -16f);
             trt.sizeDelta = new Vector2(0f, 80f);
 
-            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 800f), 8f, 0);
+            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 830f), 6f, 0);
             column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
             column.pivot = new Vector2(0.5f, 1f);
             column.anchoredPosition = new Vector2(0f, -100f);
 
-            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 66f, UiBuilder.Accent, 36);
-            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 66f, UiBuilder.Accent, 36);
-            var model = UiBuilder.Button(column, "DetectorModel", "Detector model: Nano", 66f, UiBuilder.Accent, 36);
-            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 54f);
-            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 54f);
-            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 54f);
-            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 54f);
-            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay", 54f);
-            var volume = UiBuilder.Slider(column, "MasterVolume", "Master volume", 54f, out _);
-            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 54f, out _);
-            var export = UiBuilder.Button(column, "ExportLog", "Export log", 66f, UiBuilder.AccentDark, 36);
-            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 34f);
+            // Player items first; the developer items below the debug toggle show only while it is on (S7-T04).
+            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 60f, UiBuilder.Accent, 34);
+            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 60f, UiBuilder.Accent, 34);
+            var aiObjects = UiBuilder.Toggle(column, "AiObjects", "AI objects in game (experimental)", 50f);
+            var volume = UiBuilder.Slider(column, "MasterVolume", "Volume", 50f, out _);
+            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 50f);
+            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 50f);
+            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 50f);
+            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 50f, out _);
+            var intros = UiBuilder.Button(column, "ShowIntros", "Show mode intros again", 60f, UiBuilder.AccentDark, 34);
+            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay and developer options", 50f);
+            var model = UiBuilder.Button(column, "DetectorModel", "Detector model: Nano", 60f, UiBuilder.AccentDark, 34);
+            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 50f);
+            var export = UiBuilder.Button(column, "ExportLog", "Export log", 60f, UiBuilder.AccentDark, 34);
+            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 30f);
             exportStatus.color = new Color(1f, 1f, 1f, 0.75f);
 
             var bottom = UiBuilder.Row(panel, "Bottom", 84f, 24f);
@@ -297,6 +332,9 @@ namespace RealityForge.Editor
             Set(view, "_masterVolume", volume);
             Set(view, "_textScale", textScale);
             Set(view, "_reset", reset);
+            Set(view, "_aiObjects", aiObjects);
+            Set(view, "_showIntros", intros);
+            SetArray(view, "_developerItems", new Object[] { model.gameObject, hand.gameObject, export.gameObject, exportStatus.gameObject });
             overlay.gameObject.SetActive(false);
         }
 
@@ -361,14 +399,12 @@ namespace RealityForge.Editor
             sub.color = new Color(1f, 1f, 1f, 0.75f);
             Anchor(sub.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -90f), new Vector2(900f, 44f));
 
-            // HUD: pause button (top right) and a debug finish button for testing the results flow.
+            // HUD: pause button (top right). Each mode fills the results panel itself (S7-T04 removed the debug Finish button).
             var hud = new GameObject("Hud", typeof(RectTransform));
             hud.transform.SetParent(canvas.transform, false);
             Stretch((RectTransform)hud.transform);
             var pause = UiBuilder.Button(hud.transform, "Pause", "Pause", 100f, UiBuilder.AccentDark, 40);
             Anchor((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(280f, 100f));
-            var finish = UiBuilder.Button(hud.transform, "FinishDebug", "Finish (test)", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)finish.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(320f, 90f));
 
             // AR shell: coaching text, tracking indicator, marker buttons and the blocking screen.
             var coachBox = UiBuilder.Box(hud.transform, "CoachingBox", new Vector2(1180f, 96f), new Color(0f, 0f, 0f, 0.55f));
@@ -387,6 +423,8 @@ namespace RealityForge.Editor
             var builder = m.Mode == GameMode.FreeBuilder;
             var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
             Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(builder ? 300f : 520f, 40f), new Vector2(builder ? 220f : 260f, 90f));
+
+            BuildModeIntro(canvas.transform, m.Mode);
 
             var blocking = UiBuilder.Stretch(canvas.transform, "ArBlockingOverlay", new Color(0.02f, 0.04f, 0.08f, 0.94f));
             var blockPanel = UiBuilder.Box(blocking, "Panel", new Vector2(1200f, 640f), UiBuilder.Panel);
@@ -464,7 +502,6 @@ namespace RealityForge.Editor
             Set(view, "_subtitle", sub);
             Set(view, "_hud", hud);
             Set(view, "_pause", pause);
-            Set(view, "_finishDebug", finish);
             Set(view, "_pausePanel", pauseOverlay.gameObject);
             Set(view, "_resume", resume);
             Set(view, "_restart", restart);
@@ -589,6 +626,9 @@ namespace RealityForge.Editor
             Set(view, "_statusLabel", statusLabel);
 
             BuildSavePanel(holder.transform, controller, props.Count);
+
+            // Mark object (S7-T04), at the right end of the bottom row.
+            BuildMarkTool(hud, 1560f, 320f);
         }
 
         /// <summary>S4-T02: the Saves button under the palette and the slot list it opens.</summary>
