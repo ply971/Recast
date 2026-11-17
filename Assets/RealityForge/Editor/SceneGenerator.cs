@@ -115,10 +115,11 @@ namespace RealityForge.Editor
             var boxRoot = UiBuilder.Stretch(canvas.transform, "Boxes", Color.clear);
             boxRoot.GetComponent<Image>().raycastTarget = false;
 
-            // Timing panel, shown in Full mode only. Sits under the mode title, top left.
-            var panel = UiBuilder.Box(canvas.transform, "TimingPanel", new Vector2(860f, 170f), new Color(0f, 0f, 0f, 0.55f));
-            Anchor(panel, new Vector2(0f, 1f), new Vector2(30f, -150f), new Vector2(860f, 170f));
-            var timing = UiBuilder.Label(panel, "TimingText", "", 27, TextAnchor.UpperLeft);
+            // Timing panel, shown in Full mode only. Right edge, middle: the one place no mode HUD uses. Top left hid the
+            // game status line and the Builder palette (S7-T07 quality tour).
+            var panel = UiBuilder.Box(canvas.transform, "TimingPanel", new Vector2(700f, 186f), new Color(0f, 0f, 0f, 0.55f));
+            Anchor(panel, new Vector2(1f, 0.5f), new Vector2(-30f, 60f), new Vector2(700f, 186f));
+            var timing = UiBuilder.Label(panel, "TimingText", "", 30, TextAnchor.UpperLeft);
             var trt = timing.rectTransform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
@@ -198,19 +199,19 @@ namespace RealityForge.Editor
             column.pivot = new Vector2(0.5f, 1f);
             column.anchoredPosition = new Vector2(0f, -175f);
 
-            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 96f, UiBuilder.Accent);
-            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 96f, UiBuilder.Accent);
-            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 96f, UiBuilder.Accent);
-            var row = UiBuilder.Row(column, "SecondaryRow", 88f, 18f);
-            var settings = UiBuilder.Button(row, "Settings", "Settings", 88f, UiBuilder.AccentDark);
-            var exit = UiBuilder.Button(row, "Exit", "Exit", 88f, UiBuilder.AccentDark);
+            var free = UiBuilder.Button(column, "FreeBuilder", "Free Builder", 112f, UiBuilder.Accent);
+            var tiny = UiBuilder.Button(column, "TinyWorld", "Tiny World", 112f, UiBuilder.Accent);
+            var defense = UiBuilder.Button(column, "RealityDefense", "Reality Defense", 112f, UiBuilder.Accent);
+            var row = UiBuilder.Row(column, "SecondaryRow", 112f, 18f);
+            var settings = UiBuilder.Button(row, "Settings", "Settings", 112f, UiBuilder.AccentDark);
+            var exit = UiBuilder.Button(row, "Exit", "Exit", 112f, UiBuilder.AccentDark);
 
             var error = UiBuilder.Label(canvas.transform, "Error", string.Empty, 36, TextAnchor.LowerCenter);
             error.color = new Color(1f, 0.6f, 0.5f);
             PlaceBottom(error.rectTransform, 90f, 70f);
             error.gameObject.SetActive(false);
 
-            var build = UiBuilder.Label(canvas.transform, "Build", "dev-local", 28, TextAnchor.LowerRight);
+            var build = UiBuilder.Label(canvas.transform, "Build", "dev-local", 30, TextAnchor.LowerRight);
             build.color = new Color(1f, 1f, 1f, 0.55f);
             var brt = build.rectTransform;
             brt.anchorMin = brt.anchorMax = new Vector2(1f, 0f);
@@ -246,13 +247,13 @@ namespace RealityForge.Editor
             brt.pivot = new Vector2(0.5f, 1f);
             brt.anchoredPosition = new Vector2(0f, -120f);
             brt.sizeDelta = new Vector2(-100f, 230f);
-            var progress = UiBuilder.Label(panel, "Progress", "", 28, TextAnchor.MiddleLeft);
-            Anchor(progress.rectTransform, new Vector2(0f, 0f), new Vector2(50f, 150f), new Vector2(300f, 50f));
+            var progress = UiBuilder.Label(panel, "Progress", "", 32, TextAnchor.MiddleLeft);
+            Anchor(progress.rectTransform, new Vector2(0f, 0f), new Vector2(50f, 165f), new Vector2(300f, 50f));
             progress.color = new Color(1f, 1f, 1f, 0.7f);
             var dontShow = UiBuilder.Toggle(panel, "DontShowAgain", "Don't show again", 60f);
-            Anchor((RectTransform)dontShow.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(560f, 90f));
-            var next = UiBuilder.Button(panel, "Next", "Next", 96f, UiBuilder.Accent, 40);
-            Anchor((RectTransform)next.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(360f, 96f));
+            Anchor((RectTransform)dontShow.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(560f, 110f));
+            var next = UiBuilder.Button(panel, "Next", "Next", 110f, UiBuilder.Accent, 40);
+            Anchor((RectTransform)next.transform, new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(360f, 110f));
 
             var view = new GameObject("ModeIntroViewHolder").AddComponent<ModeIntroView>();
             view.transform.SetParent(canvas, false);
@@ -270,7 +271,7 @@ namespace RealityForge.Editor
         static void BuildSettingsModal(Transform canvas)
         {
             var overlay = UiBuilder.Stretch(canvas, "SettingsOverlay", UiBuilder.Dim);
-            var panel = UiBuilder.Box(overlay, "SettingsPanel", new Vector2(1300f, 1040f), UiBuilder.Panel);
+            var panel = UiBuilder.Box(overlay, "SettingsPanel", new Vector2(1860f, 1040f), UiBuilder.Panel);
             var title = UiBuilder.Label(panel, "Title", "Settings", 60, TextAnchor.UpperCenter);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f);
@@ -279,37 +280,52 @@ namespace RealityForge.Editor
             trt.anchoredPosition = new Vector2(0f, -16f);
             trt.sizeDelta = new Vector2(0f, 80f);
 
-            var column = UiBuilder.Column(panel, "Controls", new Vector2(1180f, 830f), 6f, 0);
-            column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
-            column.pivot = new Vector2(0.5f, 1f);
-            column.anchoredPosition = new Vector2(0f, -100f);
+            // Three columns of 112 unit rows, about 43 dp on a 2400x1080 phone: game, comfort, and the developer items
+            // that show only while the debug overlay is on (S7-T04). One long list of 50 unit rows did not fit a 20:9
+            // phone and its toggles were too small to hit (S7-T07 quality tour).
+            const float rowHeight = 112f;
+            var game = SettingsColumn(panel, "GameColumn", -615f);
+            var comfort = SettingsColumn(panel, "ComfortColumn", 0f);
+            var developerColumn = SettingsColumn(panel, "DeveloperColumn", 615f);
 
-            // Player items first; the developer items below the debug toggle show only while it is on (S7-T04).
-            var preset = UiBuilder.Button(column, "Preset", "Performance: Balanced", 60f, UiBuilder.Accent, 34);
-            var ai = UiBuilder.Button(column, "AiVision", "AI Vision: Off", 60f, UiBuilder.Accent, 34);
-            var aiObjects = UiBuilder.Toggle(column, "AiObjects", "AI objects in game (experimental)", 50f);
-            var volume = UiBuilder.Slider(column, "MasterVolume", "Volume", 50f, out _);
-            var motion = UiBuilder.Toggle(column, "ReduceMotion", "Reduce motion", 50f);
-            var contrast = UiBuilder.Toggle(column, "HighContrast", "High-contrast UI outlines", 50f);
-            var haptics = UiBuilder.Toggle(column, "Haptics", "Haptics", 50f);
-            var textScale = UiBuilder.Slider(column, "TextSize", "Text size", 50f, out _);
-            var intros = UiBuilder.Button(column, "ShowIntros", "Show mode intros again", 60f, UiBuilder.AccentDark, 34);
-            var debug = UiBuilder.Toggle(column, "DebugOverlay", "Debug overlay and developer options", 50f);
-            var model = UiBuilder.Button(column, "DetectorModel", "Detector model: Nano", 60f, UiBuilder.AccentDark, 34);
-            var hand = UiBuilder.Toggle(column, "HandTracking", "Hand tracking (experimental)", 50f);
-            var export = UiBuilder.Button(column, "ExportLog", "Export log", 60f, UiBuilder.AccentDark, 34);
-            var exportStatus = UiBuilder.Label(column, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 30f);
+            var playArea = UiBuilder.Button(game, "PlayArea", "Play area: Desk", rowHeight, UiBuilder.Accent, 34);
+            var preset = UiBuilder.Button(game, "Preset", "Performance: Balanced", rowHeight, UiBuilder.Accent, 34);
+            var ai = UiBuilder.Button(game, "AiVision", "AI Vision: Off", rowHeight, UiBuilder.Accent, 34);
+            var intros = UiBuilder.Button(game, "ShowIntros", "Show mode intros again", rowHeight, UiBuilder.AccentDark, 34);
+
+            var volume = UiBuilder.Slider(comfort, "MasterVolume", "Volume", rowHeight, out _, 190f);
+            var textScale = UiBuilder.Slider(comfort, "TextSize", "Text size", rowHeight, out _, 190f);
+            var motion = UiBuilder.Toggle(comfort, "ReduceMotion", "Reduce motion", rowHeight);
+            var contrast = UiBuilder.Toggle(comfort, "HighContrast", "High-contrast outlines", rowHeight);
+            var haptics = UiBuilder.Toggle(comfort, "Haptics", "Haptics", rowHeight);
+            var debug = UiBuilder.Toggle(comfort, "DebugOverlay", "Developer options", rowHeight);
+
+            var aiObjects = UiBuilder.Toggle(developerColumn, "AiObjects", "AI objects in game", rowHeight);
+            var model = UiBuilder.Button(developerColumn, "DetectorModel", "Detector model: Nano", rowHeight, UiBuilder.AccentDark, 34);
+            var hand = UiBuilder.Toggle(developerColumn, "HandTracking", "Hand tracking (beta)", rowHeight);
+            var export = UiBuilder.Button(developerColumn, "ExportLog", "Export log", rowHeight, UiBuilder.AccentDark, 34);
+            var exportStatus = UiBuilder.Label(developerColumn, "ExportStatus", "", 28, TextAnchor.MiddleCenter, 60f);
             exportStatus.color = new Color(1f, 1f, 1f, 0.75f);
 
-            var bottom = UiBuilder.Row(panel, "Bottom", 84f, 24f);
+            var bottom = UiBuilder.Row(panel, "Bottom", 110f, 24f);
             var brt = (RectTransform)bottom;
             brt.anchorMin = new Vector2(0f, 0f);
             brt.anchorMax = new Vector2(1f, 0f);
             brt.pivot = new Vector2(0.5f, 0f);
-            brt.anchoredPosition = new Vector2(0f, 24f);
-            brt.sizeDelta = new Vector2(-100f, 84f);
-            var reset = UiBuilder.Button(bottom, "Reset", "Reset settings", 84f, UiBuilder.Danger, 36);
-            var close = UiBuilder.Button(bottom, "Close", "Close", 84f, UiBuilder.AccentDark, 36);
+            brt.anchoredPosition = new Vector2(0f, 30f);
+            brt.sizeDelta = new Vector2(-100f, 110f);
+            var reset = UiBuilder.Button(bottom, "Reset", "Reset settings", 110f, UiBuilder.Danger, 38);
+            var close = UiBuilder.Button(bottom, "Close", "Close", 110f, UiBuilder.Accent, 38);
+
+            // Version and build hash, top right, for bug reports (S7-T06 release).
+            var version = UiBuilder.Label(panel, "Version", "", 30, TextAnchor.UpperRight);
+            version.color = new Color(1f, 1f, 1f, 0.7f);
+            var vrt = version.rectTransform;
+            vrt.anchorMin = vrt.anchorMax = new Vector2(1f, 1f);
+            vrt.pivot = new Vector2(1f, 1f);
+            vrt.anchoredPosition = new Vector2(-40f, -30f);
+            vrt.sizeDelta = new Vector2(560f, 50f);
+            version.raycastTarget = false;
 
             // The view lives on an always-active holder so it keeps observing the flow while its panel is hidden.
             var view = new GameObject("SettingsViewHolder").AddComponent<SettingsView>();
@@ -334,8 +350,21 @@ namespace RealityForge.Editor
             Set(view, "_reset", reset);
             Set(view, "_aiObjects", aiObjects);
             Set(view, "_showIntros", intros);
-            SetArray(view, "_developerItems", new Object[] { model.gameObject, hand.gameObject, export.gameObject, exportStatus.gameObject });
+            Set(view, "_playArea", playArea);
+            Set(view, "_playAreaLabel", playArea.GetComponentInChildren<Text>());
+            Set(view, "_version", version);
+            SetArray(view, "_developerItems", new Object[] { aiObjects.gameObject, model.gameObject, hand.gameObject, export.gameObject, exportStatus.gameObject });
             overlay.gameObject.SetActive(false);
+        }
+
+        /// <summary>One settings column, 580 wide, hanging from below the title.</summary>
+        static RectTransform SettingsColumn(RectTransform panel, string name, float x)
+        {
+            var column = UiBuilder.Column(panel, name, new Vector2(580f, 760f), 14f, 0);
+            column.anchorMin = column.anchorMax = new Vector2(0.5f, 1f);
+            column.pivot = new Vector2(0.5f, 1f);
+            column.anchoredPosition = new Vector2(x, -110f);
+            return column;
         }
 
         static void BuildConfirm(Transform canvas, Modal modal, string name, string message, string yesLabel, string noLabel)
@@ -403,8 +432,8 @@ namespace RealityForge.Editor
             var hud = new GameObject("Hud", typeof(RectTransform));
             hud.transform.SetParent(canvas.transform, false);
             Stretch((RectTransform)hud.transform);
-            var pause = UiBuilder.Button(hud.transform, "Pause", "Pause", 100f, UiBuilder.AccentDark, 40);
-            Anchor((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(280f, 100f));
+            var pause = UiBuilder.Button(hud.transform, "Pause", "Pause", 110f, UiBuilder.AccentDark, 40);
+            Anchor((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(-40f, -35f), new Vector2(280f, 110f));
 
             // AR shell: coaching text, tracking indicator, marker buttons and the blocking screen.
             var coachBox = UiBuilder.Box(hud.transform, "CoachingBox", new Vector2(1180f, 96f), new Color(0f, 0f, 0f, 0.55f));
@@ -421,8 +450,8 @@ namespace RealityForge.Editor
 
             // Free Builder owns placement (S4-T01). The other modes keep the shell's test tools until their own sprint.
             var builder = m.Mode == GameMode.FreeBuilder;
-            var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(builder ? 300f : 520f, 40f), new Vector2(builder ? 220f : 260f, 90f));
+            var resetAr = UiBuilder.Button(hud.transform, "ResetAr", "Reset AR", 110f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)resetAr.transform, new Vector2(0f, 0f), new Vector2(builder ? 300f : 520f, 30f), new Vector2(builder ? 220f : 260f, 110f));
 
             BuildModeIntro(canvas.transform, m.Mode);
 
@@ -490,7 +519,7 @@ namespace RealityForge.Editor
             rdrt.anchoredPosition = new Vector2(0f, -120f);
             rdrt.sizeDelta = new Vector2(-80f, 190f);
             resultsDetails.raycastTarget = false;
-            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 260f), 24f, 0);
+            var rcol = UiBuilder.Column(resultsPanel, "Buttons", new Vector2(760f, 270f), 24f, 0);
             rcol.anchoredPosition = new Vector2(0f, -170f);
             var rRestart = UiBuilder.Button(rcol, "Replay", "Play again", 120f, UiBuilder.Accent);
             var rMenu = UiBuilder.Button(rcol, "ReturnToMenu", "Main menu", 120f, UiBuilder.AccentDark);
@@ -520,14 +549,14 @@ namespace RealityForge.Editor
         /// <summary>The Sprint 1 test tools: tap-to-place markers, the path probe between them and the ball dropper.</summary>
         static void BuildShellTools(Transform hud, GameObject shell, GameObject markerPrefab, Material lineMaterial)
         {
-            var undo = UiBuilder.Button(hud, "Undo", "Undo", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)undo.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(220f, 90f));
-            var clear = UiBuilder.Button(hud, "Clear", "Clear", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)clear.transform, new Vector2(0f, 0f), new Vector2(280f, 40f), new Vector2(220f, 90f));
-            var dropBall = UiBuilder.Button(hud, "DropBall", "Drop ball", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 40f), new Vector2(300f, 90f));
-            var clearBalls = UiBuilder.Button(hud, "ClearBalls", "Clear balls", 90f, UiBuilder.AccentDark, 34);
-            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 40f), new Vector2(300f, 90f));
+            var undo = UiBuilder.Button(hud, "Undo", "Undo", 110f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)undo.transform, new Vector2(0f, 0f), new Vector2(40f, 30f), new Vector2(220f, 110f));
+            var clear = UiBuilder.Button(hud, "Clear", "Clear", 110f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clear.transform, new Vector2(0f, 0f), new Vector2(280f, 30f), new Vector2(220f, 110f));
+            var dropBall = UiBuilder.Button(hud, "DropBall", "Drop ball", 110f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)dropBall.transform, new Vector2(0f, 0f), new Vector2(820f, 30f), new Vector2(300f, 110f));
+            var clearBalls = UiBuilder.Button(hud, "ClearBalls", "Clear balls", 110f, UiBuilder.AccentDark, 34);
+            Anchor((RectTransform)clearBalls.transform, new Vector2(0f, 0f), new Vector2(1140f, 30f), new Vector2(300f, 110f));
 
             var place = shell.AddComponent<TapPlaceController>();
             Set(place, "_markerPrefab", markerPrefab);
@@ -568,8 +597,8 @@ namespace RealityForge.Editor
             var palette = new Object[props.Count];
             for (var i = 0; i < props.Count; i++)
             {
-                var b = UiBuilder.Button(holder.transform, "Prop_" + props[i].Id, props[i].DisplayName, 80f, UiBuilder.AccentDark, 32);
-                Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(40f + (i % 2) * 162f, -150f - (i / 2) * 92f), new Vector2(150f, 80f));
+                var b = UiBuilder.Button(holder.transform, "Prop_" + props[i].Id, props[i].DisplayName, 110f, UiBuilder.AccentDark, 32);
+                Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(40f + (i % 2) * 182f, -150f - (i / 2) * 120f), new Vector2(170f, 110f));
                 palette[i] = b;
             }
 
@@ -635,8 +664,8 @@ namespace RealityForge.Editor
         static void BuildSavePanel(Transform holder, BuilderController controller, int paletteCount)
         {
             var rows = (paletteCount + 1) / 2;
-            var open = UiBuilder.Button(holder, "Saves", "Saves", 80f, UiBuilder.Accent, 32);
-            Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(40f, -150f - rows * 92f - 8f), new Vector2(312f, 80f));
+            var open = UiBuilder.Button(holder, "Saves", "Saves", 110f, UiBuilder.Accent, 32);
+            Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(40f, -150f - rows * 120f - 10f), new Vector2(352f, 110f));
 
             var panel = UiBuilder.Box(holder, "SavePanel", new Vector2(1180f, 800f), UiBuilder.Panel);
             Anchor(panel, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1180f, 800f));
@@ -720,8 +749,9 @@ namespace RealityForge.Editor
 
         static Button BottomButton(Transform parent, string name, string label, float x, float width, out Text text)
         {
-            var b = UiBuilder.Button(parent, name, label, 90f, UiBuilder.AccentDark, 32);
-            Anchor((RectTransform)b.transform, new Vector2(0f, 0f), new Vector2(x, 40f), new Vector2(width, 90f));
+            // 110 units is about 42 dp on a 2400x1080 phone; 90 was 34 dp (S7-T07 quality tour).
+            var b = UiBuilder.Button(parent, name, label, 110f, UiBuilder.AccentDark, 32);
+            Anchor((RectTransform)b.transform, new Vector2(0f, 0f), new Vector2(x, 30f), new Vector2(width, 110f));
             text = b.GetComponentInChildren<Text>();
             return b;
         }

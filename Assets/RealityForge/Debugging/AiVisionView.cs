@@ -79,7 +79,8 @@ namespace RealityForge.Debugging
             _timingKey = 0;
             for (var i = 0; i < _pool.Length; i++) _pool[i].Key = 0;
             if (_mode == AiVisionMode.Off) HideAll();
-            if (_panelRoot != null) _panelRoot.SetActive(_mode == AiVisionMode.Full);
+            // The timing panel shows once a mode's tracker is there (Draw), not as an empty box on the menu (S7-T07).
+            if (_panelRoot != null && _mode != AiVisionMode.Full) _panelRoot.SetActive(false);
         }
 
         void LateUpdate()
@@ -96,8 +97,11 @@ namespace RealityForge.Debugging
             if (!services.TryGet<IObjectTracker>(out var tracker) || !services.TryGet<IViewProjector>(out var projector))
             {
                 HideAll();
+                if (_panelRoot != null) _panelRoot.SetActive(false);
                 return;
             }
+
+            if (_panelRoot != null && _panelRoot.activeSelf != (_mode == AiVisionMode.Full)) _panelRoot.SetActive(_mode == AiVisionMode.Full);
 
             services.TryGet<ObservationStore>(out var store);
             services.TryGet<ICameraProvider>(out var camera);

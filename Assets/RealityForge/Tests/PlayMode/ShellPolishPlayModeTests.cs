@@ -149,12 +149,29 @@ namespace RealityForge.Tests.PlayMode
             yield return null;
             var model = GameObject.Find("DetectorModel");
             Assert.That(model, Is.Null, "the detector model is a developer item");
-            Assert.That(GameObject.Find("AiObjects"), Is.Not.Null, "AI objects in game is a player setting");
+            Assert.That(GameObject.Find("AiObjects"), Is.Null, "AI objects in game is a developer item since S7-T06");
+
+            // S7-T06: Play area is a player setting; the button cycles Desk and Ground and says which is on.
+            var playArea = GameObject.Find("PlayArea");
+            Assert.That(playArea, Is.Not.Null, "Play area is a player setting");
+            var areaBefore = _settings.Current.playArea;
+            playArea.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Assert.That(_settings.Current.playArea, Is.Not.EqualTo(areaBefore), "the button changes the play area");
+            Assert.That(playArea.GetComponentInChildren<UnityEngine.UI.Text>().text, Is.EqualTo(SettingsView.Label(_settings.Current.playArea)));
+            _settings.Update(s => s.playArea = areaBefore);
 
             _settings.Update(s => s.debugOverlayEnabled = true);
             yield return null;
             Assert.That(GameObject.Find("DetectorModel"), Is.Not.Null);
             Assert.That(GameObject.Find("ExportLog"), Is.Not.Null);
+
+            // With every item showing, the list still ends above the Reset and Close buttons.
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            ((RectTransform)GameObject.Find("ExportStatus").transform).GetWorldCorners(corners);
+            var listBottom = corners[0].y;
+            ((RectTransform)GameObject.Find("Reset").transform).GetWorldCorners(corners);
+            Assert.That(listBottom, Is.GreaterThanOrEqualTo(corners[1].y), "the settings list overlaps the bottom buttons");
 
             var aiObjects = GameObject.Find("AiObjects").GetComponent<UnityEngine.UI.Toggle>();
             var before = _settings.Current.aiObjectsInGame;

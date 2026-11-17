@@ -105,6 +105,15 @@ namespace RealityForge.Debugging
 
         void Update()
         {
+            // Steps aside while a modal (settings, a confirm) is open: it sat over the settings' developer column and
+            // took its taps (S7-T07 quality tour).
+            if (_settings != null)
+            {
+                var modalOpen = Services.Current.TryGet<AppFlow>(out var flow) && flow.Modal != Modal.None;
+                var wanted = _settings.Current.debugOverlayEnabled && !modalOpen;
+                if (_root.activeSelf != wanted) Show(wanted);
+            }
+
             if (!_root.activeSelf || Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + _refreshSeconds;
             Refresh();

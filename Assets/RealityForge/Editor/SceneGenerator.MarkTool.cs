@@ -21,16 +21,19 @@ namespace RealityForge.Editor
             Set(tool, "_toggle", toggle);
             Set(tool, "_toggleLabel", toggleLabel);
 
-            var panel = UiBuilder.Box(holder.transform, "MarkPanel", new Vector2(520f, 330f), UiBuilder.Panel);
-            Anchor(panel, new Vector2(1f, 0f), new Vector2(-40f, 260f), new Vector2(520f, 330f));
-            var status = UiBuilder.Label(panel, "Status", "", 26, TextAnchor.UpperLeft);
+            var panel = UiBuilder.Box(holder.transform, "MarkPanel", new Vector2(520f, 490f), UiBuilder.Panel);
+            Anchor(panel, new Vector2(1f, 0f), new Vector2(-40f, 260f), new Vector2(520f, 490f));
+            var status = UiBuilder.Label(panel, "Status", "", 30, TextAnchor.UpperLeft);
             var srt = status.rectTransform;
             srt.anchorMin = new Vector2(0f, 1f);
             srt.anchorMax = new Vector2(1f, 1f);
             srt.pivot = new Vector2(0.5f, 1f);
             srt.anchoredPosition = new Vector2(0f, -12f);
-            srt.sizeDelta = new Vector2(-32f, 80f);
+            srt.sizeDelta = new Vector2(-32f, 104f);
             status.raycastTarget = false;
+            status.resizeTextForBestFit = true;
+            status.resizeTextMinSize = 26;
+            status.resizeTextMaxSize = 30;
             Set(tool, "_status", status);
 
             Set(tool, "_wider", MarkButton(panel, "Wider", "Wider", 0, 0));
@@ -46,9 +49,9 @@ namespace RealityForge.Editor
 
         static Button MarkButton(RectTransform panel, string name, string label, int row, int column, Color? color = null, bool wide = false)
         {
-            var b = UiBuilder.Button(panel, name, label, 66f, color ?? UiBuilder.AccentDark, 28);
+            var b = UiBuilder.Button(panel, name, label, 110f, color ?? UiBuilder.AccentDark, 32);
             var width = wide ? 488f : 239f;
-            Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(16f + column * 249f, -100f - row * 76f), new Vector2(width, 66f));
+            Anchor((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(16f + column * 249f, -124f - row * 118f), new Vector2(width, 110f));
             return b;
         }
     }

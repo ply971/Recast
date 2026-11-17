@@ -35,13 +35,21 @@ namespace RealityForge.UI
         /// <summary>Lets ML detections act as real objects in the games (S7-T01). Optional.</summary>
         [SerializeField] Toggle _aiObjects;
 
+        /// <summary>Desk or Ground (S7-T06). Optional.</summary>
+        [SerializeField] Button _playArea;
+
+        [SerializeField] Text _playAreaLabel;
+
+        /// <summary>Version and build hash for bug reports (S7-T06). Optional.</summary>
+        [SerializeField] Text _version;
+
         /// <summary>Forgets which mode intros were dismissed. Optional.</summary>
         [SerializeField] Button _showIntros;
 
         /// <summary>Shown only while the debug overlay is on.</summary>
         [SerializeField] GameObject[] _developerItems = new GameObject[0];
 
-        UnityAction _onClose, _onPreset, _onAiVision, _onModel, _onReset, _onExport, _onShowIntros;
+        UnityAction _onClose, _onPreset, _onAiVision, _onModel, _onReset, _onExport, _onShowIntros, _onPlayArea;
         UnityAction<bool> _onHand, _onMotion, _onContrast, _onHaptics, _onDebug, _onAiObjects;
         UnityAction<float> _onVolume, _onTextScale;
         bool _refreshing;
@@ -59,6 +67,7 @@ namespace RealityForge.UI
             _onHaptics = v => Change(s => s.hapticsEnabled = v);
             _onDebug = v => Change(s => s.debugOverlayEnabled = v);
             _onAiObjects = v => Change(s => s.aiObjectsInGame = v);
+            _onPlayArea = () => Change(s => s.playArea = Next(s.playArea));
             _onShowIntros = () => Change(s => s.completedTutorials.RemoveAll(t => t.StartsWith(ModeIntroView.KeyPrefix, StringComparison.Ordinal)));
             _onExport = ExportLog;
             _onVolume = v => Change(s => s.masterVolume = v);
@@ -75,6 +84,7 @@ namespace RealityForge.UI
             _haptics.onValueChanged.AddListener(_onHaptics);
             _debugOverlay.onValueChanged.AddListener(_onDebug);
             if (_aiObjects != null) _aiObjects.onValueChanged.AddListener(_onAiObjects);
+            if (_playArea != null) _playArea.onClick.AddListener(_onPlayArea);
             if (_showIntros != null) _showIntros.onClick.AddListener(_onShowIntros);
             _exportLog.onClick.AddListener(_onExport);
             _masterVolume.onValueChanged.AddListener(_onVolume);
@@ -98,6 +108,7 @@ namespace RealityForge.UI
             _haptics.onValueChanged.RemoveListener(_onHaptics);
             _debugOverlay.onValueChanged.RemoveListener(_onDebug);
             if (_aiObjects != null) _aiObjects.onValueChanged.RemoveListener(_onAiObjects);
+            if (_playArea != null) _playArea.onClick.RemoveListener(_onPlayArea);
             if (_showIntros != null) _showIntros.onClick.RemoveListener(_onShowIntros);
             _exportLog.onClick.RemoveListener(_onExport);
             _masterVolume.onValueChanged.RemoveListener(_onVolume);
@@ -123,6 +134,8 @@ namespace RealityForge.UI
             _haptics.isOn = s.hapticsEnabled;
             _debugOverlay.isOn = s.debugOverlayEnabled;
             if (_aiObjects != null) _aiObjects.isOn = s.aiObjectsInGame;
+            if (_playAreaLabel != null) _playAreaLabel.text = Label(s.playArea);
+            if (_version != null) _version.text = VersionText(BuildMetadata.Current);
             if (_showIntros != null) _showIntros.interactable = s.completedTutorials.Exists(t => t.StartsWith(ModeIntroView.KeyPrefix, StringComparison.Ordinal));
             foreach (var item in _developerItems)
                 if (item != null && item.activeSelf != s.debugOverlayEnabled) item.SetActive(s.debugOverlayEnabled);
@@ -132,6 +145,10 @@ namespace RealityForge.UI
         }
 
         protected override void OnUnavailable() => _panel.SetActive(false);
+
+        /// <summary>"Version 1.0  build a1b2c3d": what a bug report needs to name the build.</summary>
+        public static string VersionText(BuildMetadata build) =>
+            build == null ? string.Empty : "Version " + build.version + "  build " + build.ShortHash;
 
         void OnSettingsChanged(AppSettings _) => Refresh();
 
@@ -168,6 +185,10 @@ namespace RealityForge.UI
 
         static string Label(PerformancePreset p) =>
             p == PerformancePreset.BatterySaver ? "Battery Saver" : p.ToString();
+
+        /// <summary>The Play area button's text.</summary>
+        public static string Label(PlayArea area) =>
+            area == PlayArea.Ground ? "Play area: Ground (floor or lawn, 4x bigger)" : "Play area: Desk";
 
         static string Label(AiVisionMode m)
         {

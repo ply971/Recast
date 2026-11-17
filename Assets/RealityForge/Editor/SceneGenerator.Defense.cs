@@ -49,8 +49,8 @@ namespace RealityForge.Editor
             for (var i = 0; i < count; i++)
             {
                 var kind = config.Towers[i];
-                var b = UiBuilder.Button(holder.transform, "Tower_" + kind.Id, $"{kind.DisplayName} {kind.Cost}", 96f, UiBuilder.AccentDark, 32);
-                Anchor((RectTransform)b.transform, new Vector2(0f, 0.5f), new Vector2(40f, 120f - i * 120f), new Vector2(300f, 96f));
+                var b = UiBuilder.Button(holder.transform, "Tower_" + kind.Id, $"{kind.DisplayName} {kind.Cost}", 110f, UiBuilder.AccentDark, 32);
+                Anchor((RectTransform)b.transform, new Vector2(0f, 0.5f), new Vector2(40f, 130f - i * 130f), new Vector2(300f, 110f));
                 buttons[i] = b;
                 labels[i] = b.GetComponentInChildren<Text>();
             }
