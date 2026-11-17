@@ -112,7 +112,7 @@ namespace RealityForge.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExportedLogNamesTheBuildAndKeepsSessionContext()
         {
-            _flow.SelectMode(GameMode.RealityPuzzle);
+            _flow.SelectMode(GameMode.RealityDefense);
             var end = Time.realtimeSinceStartup + 15f;
             while (_flow.State != AppState.ModePlaying)
             {
@@ -127,7 +127,7 @@ namespace RealityForge.Tests.PlayMode
                 var text = File.ReadAllText(path);
                 Assert.That(text, Does.Contain("build: " + BuildMetadata.Current.ShortHash));
                 Assert.That(text, Does.Contain("RealityForge started"));
-                Assert.That(text, Does.Contain("(RealityPuzzle)"));
+                Assert.That(text, Does.Contain("(RealityDefense)"));
             }
             finally
             {

@@ -20,9 +20,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/RealityForge/Scenes/Mode_RealityDefense.unity
     guid: 44588e91c952c874685f052f15bf82dc
-  - enabled: 1
-    path: Assets/RealityForge/Scenes/Mode_RealityPuzzle.unity
-    guid: b53971f8669a31a448870301261c94d3
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 80d0692c5eb4e3f409496898b2842eb6, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

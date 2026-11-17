@@ -23,7 +23,7 @@ namespace RealityForge.Tests.PlayMode
 
         static readonly GameMode[] AllModes =
         {
-            GameMode.FreeBuilder, GameMode.TinyWorld, GameMode.RealityDefense, GameMode.RealityPuzzle,
+            GameMode.FreeBuilder, GameMode.TinyWorld, GameMode.RealityDefense,
         };
 
         [UnitySetUp]
