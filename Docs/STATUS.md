@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-11-17: S7-T05 Simulated desk and end-to-end playthroughs
+
+- **What.** RealityForge > Play With Simulated Desk plays the whole app in the editor on a virtual desk with four virtual marker cards (two on boxes, two hidden; keys 1-4, arrows, Q/E, H move them; right-drag orbits). Only the AR providers are simulated; the menu, modes, world model, physics, navigation, games and UI are the real ones.
+- **Tests.** New PlayMode playthroughs go from the menu through each intro to the result: Tiny World around a card block, Reality Defense won with a tower riding a moved card, Free Builder dropping a prop on a card box and marking an object.
+- **Bug found and fixed.** Marker-card and marked blocks carried no navigation tags (they are not in the detector class map), so the robot and enemies walked through them. Every class from 1000 up is now an obstacle and cover.
+- **Tests.** EditMode 617: 613 passed, 0 failed, 4 GPU-only skips. PlayMode 120: 110 passed, 0 failed, 10 GPU-only skips.
+- **Device.** Simulation is not device evidence. The device pass (D24, D12/D13, D14, D16) is still the owner's.
+
 ## 2026-11-17: S7-T04 Product shell and polish
 
 - **Menu.** Free Builder, Tiny World, Reality Defense, Settings, Exit. Reality Puzzle is out of the menu and the build. The debug "Finish (test)" button is gone.
