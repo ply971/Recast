@@ -99,7 +99,10 @@ namespace RealityForge.WorldModel
             var now = Time.realtimeSinceStartupAsDouble;
             var hasDesk = _planes != null && _planes.TryGetSupportPlane(out _deskPlane);
             services.TryGet(out IImageMarkerProvider markers);
+            var tracking = _markers.TrackingCount;
             _markers.Feed(markers, hasDesk, _deskPlane, now);
+            if (_markers.TrackingCount > tracking) Sounds.Play(SoundId.MarkerFound);
+            else if (_markers.TrackingCount < tracking) Sounds.Play(SoundId.MarkerLost);
             _manual.Feed(hasDesk ? _deskPlane.normal : Vector3.up, now);
 
             _feeder.Feed();

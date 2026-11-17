@@ -115,6 +115,7 @@ namespace RealityForge.Gameplay.TinyWorld
             if (_detouring) _robot.Navigator.SetGoal(_detourTarget);
             else if (_goal != null) _robot.Navigator.SetGoal(_goal.position);
             Log.Info(LogCategory.Game, $"tiny world robot placed at {position.ToString("F2")}");
+            Sounds.Play(SoundId.Place);
             SetHint(DefaultHint());
             return true;
         }
@@ -132,6 +133,7 @@ namespace RealityForge.Gameplay.TinyWorld
             else _goal.position = position;
             if (_robot != null && !_detouring) _robot.Navigator.SetGoal(position);
             Log.Info(LogCategory.Game, $"tiny world goal placed at {position.ToString("F2")}");
+            Sounds.Play(SoundId.Place);
             SetHint(DefaultHint());
             return true;
         }

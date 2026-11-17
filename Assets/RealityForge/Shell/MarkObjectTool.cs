@@ -133,6 +133,7 @@ namespace RealityForge.Shell
             else
             {
                 _selected = _manual.Add(BaseFor(point, viewForward, ManualObjects.DefaultSize), ManualObjects.DefaultSize, YawFor(viewForward));
+                Sounds.Play(SoundId.Place);
                 Log.Info(LogCategory.Game, "marked object " + _selected + " at " + point.ToString("F2"));
             }
 

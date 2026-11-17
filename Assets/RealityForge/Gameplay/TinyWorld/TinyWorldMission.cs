@@ -164,6 +164,7 @@ namespace RealityForge.Gameplay.TinyWorld
         void ShowResults()
         {
             _resultsShown = true;
+            Sounds.Play(SoundId.Win);
             var stars = new string('*', _level.Stars) + new string('-', 3 - _level.Stars);
             var details = "Stars  " + stars + "\nEnergy  " + _level.Collected + "/" + _level.PickupTotal + "\nTime  " + TinyWorldLevel.FormatTime(_level.Elapsed)
                           + "  (par " + TinyWorldLevel.FormatTime(_level.Rules.ParSeconds) + ")";

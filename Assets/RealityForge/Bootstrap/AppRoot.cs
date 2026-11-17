@@ -55,6 +55,7 @@ namespace RealityForge.Bootstrap
             registry.Register(new PerceptionDemand());
             registry.Register(new ModeResults());
             registry.Register(new MarkingState());
+            registry.Register<ISoundPlayer>(gameObject.AddComponent<RealityForge.Audio.ProceduralSoundPlayer>());
 
             Log.Info(LogCategory.App, "RealityForge started. " + BuildMetadata.Current + " on " + LogExporter.DeviceInfo());
         }
@@ -82,6 +83,7 @@ namespace RealityForge.Bootstrap
             Services.Current.Unregister<PerformanceCounters>();
             Services.Current.Unregister<ModeResults>();
             Services.Current.Unregister<MarkingState>();
+            Services.Current.Unregister<ISoundPlayer>();
             LiveInstanceCount--;
             _instance = null;
         }
