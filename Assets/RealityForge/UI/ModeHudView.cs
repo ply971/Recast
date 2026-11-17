@@ -29,6 +29,11 @@ namespace RealityForge.UI
         [SerializeField] Button _resultsRestart;
         [SerializeField] Button _resultsReturn;
 
+        /// <summary>Filled from <see cref="ModeResults"/> when the mode ends (S7-T02). Optional.</summary>
+        [SerializeField] Text _resultsHeadline;
+
+        [SerializeField] Text _resultsDetails;
+
         UnityAction _onPause, _onFinish, _onResume, _onRestart, _onReturn;
 
         protected override void Bind()
@@ -47,6 +52,8 @@ namespace RealityForge.UI
             _resultsRestart.onClick.AddListener(_onRestart);
             _resultsReturn.onClick.AddListener(_onReturn);
 
+            // A new mode scene starts with empty results, so the panel never shows the previous mode's outcome.
+            if (Services.Current.TryGet(out ModeResults results)) results.Clear();
             if (_title != null) _title.text = DisplayName(_mode);
             if (_subtitle != null) _subtitle.text = _comingInSprint > 0 ? $"Coming in Sprint {_comingInSprint}" : string.Empty;
         }
@@ -69,6 +76,12 @@ namespace RealityForge.UI
             _hud.SetActive(state == AppState.ModePlaying);
             _pausePanel.SetActive(state == AppState.Paused);
             _resultsPanel.SetActive(state == AppState.Results);
+            if (state == AppState.Results && Services.Current.TryGet(out ModeResults results))
+            {
+                if (_resultsHeadline != null) _resultsHeadline.text = results.Headline;
+                if (_resultsDetails != null) _resultsDetails.text = results.Details;
+            }
+
             _resume.interactable = free;
             _restart.interactable = free;
             _returnToMenu.interactable = free;
