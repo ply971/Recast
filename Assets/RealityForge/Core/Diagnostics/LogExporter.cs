@@ -20,7 +20,7 @@ namespace RealityForge.Core
         public static string BuildText(LogRing ring, BuildMetadata build, string deviceInfo, DateTime utcNow)
         {
             var sb = new StringBuilder(8192);
-            sb.Append("RealityForge AR log export\n");
+            sb.Append("Recast log export\n");
             sb.Append("build: ").Append(build.ShortHash).Append("  version ").Append(build.version).Append("  built ").Append(build.buildDate).Append('\n');
             sb.Append("commit: ").Append(build.gitCommit).Append(build.dirty ? " (dirty working tree)" : string.Empty).Append('\n');
             sb.Append("device: ").Append(deviceInfo).Append('\n');

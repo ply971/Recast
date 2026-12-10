@@ -22,7 +22,7 @@ namespace RealityForge.Editor
     public static class ProjectSetup
     {
         public const string CompanyName = "RealityForge";
-        public const string ProductName = "RealityForge AR";
+        public const string ProductName = "Recast";
         public const string AndroidPackageId = "com.realityforge.ar";
 
         const string SettingsDir = "Assets/RealityForge/Settings";

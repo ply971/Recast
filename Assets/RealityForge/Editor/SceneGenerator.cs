@@ -186,7 +186,7 @@ namespace RealityForge.Editor
 
             // Title and buttons are both anchored to the top, so the buttons always start below the title on any
             // aspect ratio. Landscape phones are about 2.2:1, which leaves roughly 960 canvas units of height.
-            UiBuilder.Label(canvas.transform, "Title", "RealityForge AR", 84, TextAnchor.UpperCenter, 0f);
+            UiBuilder.Label(canvas.transform, "Title", "Recast", 84, TextAnchor.UpperCenter, 0f);
             var titleRt = canvas.transform.Find("Title") as RectTransform;
             titleRt.anchorMin = new Vector2(0f, 1f);
             titleRt.anchorMax = new Vector2(1f, 1f);

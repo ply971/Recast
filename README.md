@@ -1,4 +1,4 @@
-# RealityForge AR
+# Recast
 
 An augmented reality game for Android phones. Your desk, or a patch of floor or lawn, becomes the level. Real
 objects become part of the game: a book is a wall the robot walks around, a mug is a rock the enemies must go round,
@@ -30,7 +30,7 @@ for AR*. The reference phone is a Samsung Galaxy A73 5G.
    adb install -r RealityForge-<version>-<hash>.apk
    ```
 2. On the phone, allow installs from the source you used (Files app or browser) if Android asks.
-3. Open **RealityForge AR** and allow the camera.
+3. Open **Recast** and allow the camera.
 
 The app does not use the internet. Settings shows the version and build hash; quote them in any bug report.
 

@@ -12,7 +12,7 @@ namespace RealityForge.Tests.EditMode
             "package: name='com.realityforge.ar' versionCode='1' versionName='1.0' platformBuildVersionName='15'\n" +
             "sdkVersion:'26'\n" +
             "uses-permission: name='android.permission.CAMERA'\n" +
-            "application-label:'RealityForge AR'\n" +
+            "application-label:'Recast'\n" +
             "launchable-activity: name='com.unity3d.player.UnityPlayerGameActivity'\n";
 
         [Test]

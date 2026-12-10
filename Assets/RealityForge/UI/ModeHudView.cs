@@ -106,7 +106,7 @@ namespace RealityForge.UI
                 case GameMode.TinyWorld: return "Tiny World";
                 case GameMode.RealityDefense: return "Reality Defense";
                 case GameMode.RealityPuzzle: return "Reality Puzzle";
-                default: return "RealityForge AR";
+                default: return "Recast";
             }
         }
     }
